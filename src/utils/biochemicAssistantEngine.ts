@@ -1,0 +1,702 @@
+import {
+  AssistantBioCombinationRec,
+  AssistantClarifyingQuestion,
+  AssistantResponsePayload,
+  AssistantSaltRecommendation,
+  Language,
+} from '../types';
+import { TISSUE_SALTS } from '../data/saltsData';
+import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
+import { REPERTORY_CATEGORIES } from '../data/repertoryData';
+import { FACIAL_SIGNS } from '../data/facialSignsData';
+
+type SymptomDomain =
+  | 'respiratory_fever'
+  | 'head_nerves'
+  | 'digestive'
+  | 'pain_joints'
+  | 'skin_dental'
+  | 'womens_general';
+
+interface KeywordRule {
+  keywords: string[];
+  salts: Record<string, number>;
+  bcs: Record<string, number>;
+  domain: SymptomDomain;
+}
+
+const KEYWORD_RULES: KeywordRule[] = [
+  {
+    domain: 'respiratory_fever',
+    keywords: [
+      'fever', 'bukhar', 'bukhaar', 'tap', 'temperature', 'chill', 'thand', 'बुखार', 'ताप', 'ਬੁਖਾਰ',
+    ],
+    salts: { 'ferr-phos': 6, 'kali-mur': 3, 'nat-sulph': 2, 'kali-phos': 2 },
+    bcs: { 'BC-11': 7, 'BC-6': 2 },
+  },
+  {
+    domain: 'respiratory_fever',
+    keywords: [
+      'cold', 'cough', 'coryza', 'sneez', 'sardi', 'zukam', 'jukam', 'khansi', 'khasi', 'sinus',
+      'phlegm', 'balgam', 'chest', 'asthma', 'wheez', 'breath', 'saans', 'sans',
+      'सर्दी', 'जुकाम', 'खांसी', 'बलगम', 'दमा', 'सांस', 'ਜ਼ੁਕਾਮ', 'ਖੰਘ', 'ਦਮਾ',
+    ],
+    salts: { 'ferr-phos': 4, 'kali-mur': 4, 'kali-sulph': 3, 'nat-mur': 3, 'nat-sulph': 3 },
+    bcs: { 'BC-5': 5, 'BC-6': 6, 'BC-2': 4 },
+  },
+  {
+    domain: 'respiratory_fever',
+    keywords: [
+      'tonsil', 'throat', 'gala', 'kharash', 'hoarse', 'swallow', 'गला', 'टॉन्सिल', 'ਗਲਾ',
+    ],
+    salts: { 'ferr-phos': 5, 'kali-mur': 5, 'calc-fluor': 2 },
+    bcs: { 'BC-10': 7, 'BC-6': 2 },
+  },
+  {
+    domain: 'head_nerves',
+    keywords: [
+      'headache', 'migraine', 'head', 'sar dard', 'sir dard', 'sardard', 'sirdard', 'chakkar',
+      'dizziness', 'vertigo', 'सिरदर्द', 'सिर दर्द', 'माइग्रेन', 'चक्कर', 'ਸਿਰਦਰਦ', 'ਚੱਕਰ',
+    ],
+    salts: { 'kali-phos': 5, 'nat-mur': 4, 'mag-phos': 4, 'ferr-phos': 3, 'nat-sulph': 2 },
+    bcs: { 'BC-12': 7, 'BC-16': 2 },
+  },
+  {
+    domain: 'head_nerves',
+    keywords: [
+      'stress', 'anxiety', 'worry', 'tension', 'insomnia', 'sleep', 'neend', 'memory', 'brain',
+      'exam', 'study', 'weakness', 'fatigue', 'tired', 'kamzori', 'thakan', 'nerve', 'depression',
+      'चिंता', 'तनाव', 'नींद', 'अनिद्रा', 'कमजोरी', 'थकान', 'दिमाग', 'ਚਿੰਤਾ', 'ਨੀਂਦ', 'ਕਮਜ਼ੋਰੀ',
+    ],
+    salts: { 'kali-phos': 6, 'calc-phos': 4, 'nat-mur': 2 },
+    bcs: { 'BC-16': 6, 'BC-24': 5, 'BC-27': 4, 'BC-28': 3 },
+  },
+  {
+    domain: 'digestive',
+    keywords: [
+      'acid', 'acidity', 'gas', 'flatulence', 'bloating', 'indigestion', 'heartburn', 'sour',
+      'reflux', 'ulcer', 'stomach', 'pet', 'pait', 'jalan', 'khatti', 'dakar', 'vomit', 'nausea',
+      'एसिडिटी', 'गैस', 'पेट', 'जलन', 'अपच', 'खट्टी डकार', 'उल्टी', 'ਐਸਿਡਿਟੀ', 'ਗੈਸ', 'ਪੇਟ',
+    ],
+    salts: { 'nat-phos': 6, 'nat-sulph': 4, 'mag-phos': 3, 'kali-mur': 2 },
+    bcs: { 'BC-25': 7, 'BC-3': 3 },
+  },
+  {
+    domain: 'digestive',
+    keywords: [
+      'constipation', 'kabz', 'kabj', 'hard stool', 'piles', 'hemorrhoid', 'bawaseer', 'fissure',
+      'कब्ज', 'बवासीर', 'ਕਬਜ਼', 'ਬਵਾਸੀਰ',
+    ],
+    salts: { 'calc-fluor': 5, 'nat-mur': 4, 'silicea': 3, 'ferr-phos': 2 },
+    bcs: { 'BC-4': 6, 'BC-17': 6 },
+  },
+  {
+    domain: 'digestive',
+    keywords: [
+      'diarrhoea', 'diarrhea', 'loose motion', 'dast', 'dysentery', 'marod', 'colic', 'cramp',
+      'liver', 'bile', 'jaundice', 'दस्त', 'पेचिश', 'मरोड़', 'लिवर', 'ਦਸਤ', 'ਪੇਚਸ਼',
+    ],
+    salts: { 'nat-sulph': 5, 'ferr-phos': 4, 'mag-phos': 4, 'kali-phos': 3, 'kali-mur': 3 },
+    bcs: { 'BC-8': 5, 'BC-9': 5, 'BC-3': 5 },
+  },
+  {
+    domain: 'pain_joints',
+    keywords: [
+      'joint', 'arthritis', 'rheumat', 'knee', 'ghutna', 'ghutne', 'back', 'kamar', 'neck',
+      'shoulder', 'sciatica', 'gout', 'uric', 'stiff', 'swelling', 'muscle', 'spasm', 'pain', 'dard',
+      'जोड़', 'घुटने', 'कमर', 'गठिया', 'दर्द', 'ऐंठन', 'सूजन', 'ਜੋੜ', 'ਗੋਡੇ', 'ਕਮਰ', 'ਦਰਦ',
+    ],
+    salts: { 'mag-phos': 5, 'calc-fluor': 4, 'nat-phos': 4, 'calc-phos': 3, 'ferr-phos': 3 },
+    bcs: { 'BC-19': 7, 'BC-3': 2 },
+  },
+  {
+    domain: 'skin_dental',
+    keywords: [
+      'skin', 'acne', 'pimple', 'muhase', 'eczema', 'itch', 'khujli', 'rash', 'boil', 'abscess',
+      'pus', 'phoda', 'funsi', 'dandruff', 'hair', 'nail', 'crack', 'dry skin', 'psoriasis',
+      'त्वचा', 'दाने', 'मुंहासे', 'खुजली', 'फोड़ा', 'पस', 'रूसी', 'बाल', 'ਚਮੜੀ', 'ਖੁਜਲੀ', 'ਫਿਨਸੀ',
+    ],
+    salts: { 'calc-sulph': 5, 'silicea': 5, 'kali-sulph': 4, 'nat-mur': 3, 'calc-fluor': 3 },
+    bcs: { 'BC-20': 7 },
+  },
+  {
+    domain: 'skin_dental',
+    keywords: [
+      'tooth', 'teeth', 'dant', 'daant', 'dental', 'gum', 'masood', 'pyorrhoea', 'teething',
+      'cavity', 'ear', 'kaan', 'eye', 'aankh', 'दांत', 'मसूड़े', 'कान', 'आंख', 'ਦੰਦ', 'ਮਸੂੜੇ', 'ਕੰਨ',
+    ],
+    salts: { 'calc-phos': 5, 'calc-fluor': 4, 'ferr-phos': 4, 'mag-phos': 3, 'silicea': 3 },
+    bcs: { 'BC-23': 5, 'BC-18': 5, 'BC-21': 5 },
+  },
+  {
+    domain: 'womens_general',
+    keywords: [
+      'period', 'menses', 'menstru', 'mahwari', 'pcod', 'pcos', 'leucorrhoea', 'white discharge',
+      'safed pani', 'pregnancy', 'labour', 'anemia', 'anaemia', 'khoon', 'hemoglobin', 'diabetes',
+      'sugar', 'माहवारी', 'सफेद पानी', 'खून की कमी', 'मधुमेह', 'शुगर', 'ਮਹਾਵਾਰੀ', 'ਖੂਨ ਦੀ ਕਮੀ', 'ਸ਼ੂਗਰ',
+    ],
+    salts: { 'mag-phos': 4, 'calc-phos': 4, 'ferr-phos': 4, 'kali-phos': 3, 'nat-sulph': 3 },
+    bcs: { 'BC-15': 5, 'BC-13': 5, 'BC-1': 5, 'BC-7': 4, 'BC-26': 3 },
+  },
+];
+
+// Modality clues from clarifying answers or user free-text
+const MODALITY_BOOSTS: Array<{ patterns: string[]; salts: Record<string, number> }> = [
+  {
+    patterns: [
+      'acute', 'sudden', 'just started', 'early', 'red', 'hot', 'throbbing', 'bleed',
+      'अचानक', 'ताज़ा', 'शुरुआत', 'लाली', 'गर्म', 'ਅਚਾਨਕ', 'ਸ਼ੁਰੂ', 'ਲਾਲੀ',
+    ],
+    salts: { 'ferr-phos': 5 },
+  },
+  {
+    patterns: [
+      'warmth', 'warm', 'heat', 'pressure', 'pressing', 'rubbing', 'cramp', 'spasm', 'shooting',
+      'गर्माहट', 'सिकाई', 'दबाने', 'ऐंठन', 'गरम', 'ਸਿਕਾਈ', 'ਗਰਮਾਹਟ', 'ਦਬਾਉਣ',
+    ],
+    salts: { 'mag-phos': 6 },
+  },
+  {
+    patterns: [
+      'white tongue', 'thick white', 'swollen gland', 'greyish', 'stuffy', 'chronic cold',
+      'सफेद लेप', 'गाढ़ा सफेद', 'सूजी ग्रंथि', 'ਚਿੱਟੀ ਪਰਤ', 'ਗਾੜ੍ਹਾ ਚਿੱਟਾ',
+    ],
+    salts: { 'kali-mur': 6 },
+  },
+  {
+    patterns: [
+      'yellow', 'greenish', 'evening', 'warm room', 'open air', 'scaling', 'peeling',
+      'पीला', 'हरापन', 'शाम को', 'खुली हवा', 'ਪੀਲਾ', 'ਸ਼ਾਮ ਨੂੰ', 'ਖੁੱਲ੍ਹੀ ਹਵਾ',
+    ],
+    salts: { 'kali-sulph': 5, 'calc-sulph': 3 },
+  },
+  {
+    patterns: [
+      'sour', 'creamy yellow', 'rich food', 'acidic', 'heartburn',
+      'खट्टा', 'तली-भुनी', 'सुनहरा पीला', 'ਖੱਟਾ', 'ਤਲਿਆ',
+    ],
+    salts: { 'nat-phos': 6 },
+  },
+  {
+    patterns: [
+      'watery', 'clear', 'sunlight', '10 am', 'dry lips', 'salt', 'grief',
+      'पानी जैसा', 'धूप', 'सूखे होंठ', 'ਪਾਣੀ ਵਰਗਾ', 'ਧੁੱਪ', 'ਸੁੱਕੇ ਬੁੱਲ੍ਹ',
+    ],
+    salts: { 'nat-mur': 6 },
+  },
+  {
+    patterns: [
+      'damp', 'rainy', 'humid', 'bitter taste', 'morning loose',
+      'नमी', 'बारिश', 'कड़वा स्वाद', 'ਨਮੀ', 'ਮੀਂਹ', 'ਕੌੜਾ ਸੁਆਦ',
+    ],
+    salts: { 'nat-sulph': 6 },
+  },
+  {
+    patterns: [
+      'pus', 'sweaty feet', 'chilly', 'winter', 'weak nail', 'lingering',
+      'पस', 'मवाद', 'पसीना', 'ठंड लगना', 'ਪਸ', 'ਪਸੀਨਾ', 'ਠੰਡ ਲੱਗਣੀ',
+    ],
+    salts: { 'silicea': 5, 'calc-sulph': 4 },
+  },
+  {
+    patterns: [
+      'exhaust', 'brain fog', 'insomnia', 'worry', 'overwork', 'nervous',
+      'थकावट', 'चिंता', 'नींद न', 'ਦਿਮਾਗੀ ਥਕਾਵਟ', 'ਚਿੰਤਾ',
+    ],
+    salts: { 'kali-phos': 6 },
+  },
+  {
+    patterns: [
+      'hard', 'stone', 'elastic', 'crack', 'varicose', 'sprain',
+      'कठोर', 'दरार', 'नस', 'मोच', 'ਸਖ਼ਤ', 'ਤਰੇੜ', 'ਮੋਚ',
+    ],
+    salts: { 'calc-fluor': 5 },
+  },
+  {
+    patterns: [
+      'bone', 'growth', 'child', 'nutrition', 'convalescence', 'recovery',
+      'हड्डी', 'बच्चा', 'पोषण', 'कमजोरी से उबरना', 'ਹੱਡੀ', 'ਬੱਚਾ', 'ਪੋਸ਼ਣ',
+    ],
+    salts: { 'calc-phos': 5 },
+  },
+];
+
+function detectDomain(text: string): SymptomDomain {
+  const lower = text.toLowerCase();
+  const domainScores: Record<SymptomDomain, number> = {
+    respiratory_fever: 0,
+    head_nerves: 0,
+    digestive: 0,
+    pain_joints: 0,
+    skin_dental: 0,
+    womens_general: 0,
+  };
+
+  for (const rule of KEYWORD_RULES) {
+    for (const kw of rule.keywords) {
+      if (lower.includes(kw)) {
+        domainScores[rule.domain] += 1;
+      }
+    }
+  }
+
+  let best: SymptomDomain = 'womens_general';
+  let max = 0;
+  (Object.keys(domainScores) as SymptomDomain[]).forEach((d) => {
+    if (domainScores[d] > max) {
+      max = domainScores[d];
+      best = d;
+    }
+  });
+  return best;
+}
+
+function buildClarifyingQuestions(
+  domain: SymptomDomain,
+  lang: Language
+): { reply: string; questions: AssistantClarifyingQuestion[] } {
+  const replies: Record<Language, string> = {
+    hi: 'सटीक बायोकेमिक लवण चुनने के लिए कृपया नीचे दिए 2 छोटे बिंदुओं की पुष्टि करें:',
+    pa: 'ਸਹੀ ਬਾਇਓਕੈਮਿਕ ਲੂਣ ਚੁਣਨ ਲਈ ਕਿਰਪਾ ਕਰਕੇ ਹੇਠਾਂ ਦਿੱਤੇ 2 ਛੋਟੇ ਸਵਾਲਾਂ ਦੀ ਚੋਣ ਕਰੋ:',
+    en: 'To match the most accurate Schussler tissue salts, please confirm 2 quick details:',
+  };
+
+  const qStage: AssistantClarifyingQuestion = ({
+    hi: {
+      id: 'stage_onset',
+      question: '१. यह समस्या कब से और किस अवस्था में है?',
+      options: [
+        'अचानक / ताज़ा शुरुआत (1–3 दिन)',
+        'कुछ दिनों से गाढ़ा स्राव या जकड़न',
+        'पुरानी या बार-बार होने वाली समस्या',
+        'शारीरिक या मानसिक थकावट के साथ',
+      ],
+    },
+    pa: {
+      id: 'stage_onset',
+      question: '੧. ਇਹ ਸਮੱਸਿਆ ਕਦੋਂ ਤੋਂ ਅਤੇ ਕਿਸ ਅਵਸਥਾ ਵਿੱਚ ਹੈ?',
+      options: [
+        'ਅਚਾਨਕ / ਨਵੀਂ ਸ਼ੁਰੂਆਤ (1–3 ਦਿਨ)',
+        'ਕੁਝ ਦਿਨਾਂ ਤੋਂ ਗਾੜ੍ਹਾ ਰਸਾਅ ਜਾਂ ਜਕੜਨ',
+        'ਪੁਰਾਣੀ ਜਾਂ ਵਾਰ-ਵਾਰ ਹੋਣ ਵਾਲੀ ਸਮੱਸਿਆ',
+        'ਸਰੀਰਕ ਜਾਂ ਦਿਮਾਗੀ ਥਕਾਵਟ ਦੇ ਨਾਲ',
+      ],
+    },
+    en: {
+      id: 'stage_onset',
+      question: '1. How long has this been present and what stage is it?',
+      options: [
+        'Sudden / early acute onset (1–3 days)',
+        'Established stage with thick coating or congestion',
+        'Chronic or recurring for weeks/months',
+        'Accompanied by fatigue or nervous exhaustion',
+      ],
+    },
+  })[lang];
+
+  const domainQuestionByLang: Record<SymptomDomain, Record<Language, AssistantClarifyingQuestion>> = {
+    respiratory_fever: {
+      hi: {
+        id: 'modality_clue',
+        question: '२. कफ, नाक या जीभ का मुख्य लक्षण क्या है?',
+        options: [
+          'पानी जैसा पतला स्राव, छींकें या सूखे होंठ',
+          'गाढ़ा सफेद बलगम या जीभ पर सफेद परत',
+          'पीला-हरा स्राव, शाम को या गर्म कमरे में बढ़े',
+          'गले में लाली, जकड़न या शुरुआती बुखार',
+        ],
+      },
+      pa: {
+        id: 'modality_clue',
+        question: '੨. ਬਲਗਮ, ਨੱਕ ਜਾਂ ਜੀਭ ਦਾ ਮੁੱਖ ਲੱਛਣ ਕੀ ਹੈ?',
+        options: [
+          'ਪਾਣੀ ਵਰਗਾ ਪਤਲਾ ਰਸਾਅ ਜਾਂ ਛਿੱਕਾਂ',
+          'ਗਾੜ੍ਹਾ ਚਿੱਟਾ ਬਲਗਮ ਜਾਂ ਜੀਭ ਤੇ ਚਿੱਟੀ ਪਰਤ',
+          'ਪੀਲਾ-ਹਰਾ ਰਸਾਅ, ਸ਼ਾਮ ਨੂੰ ਜਾਂ ਗਰਮੀ ਵਿੱਚ ਵਧੇ',
+          'ਗਲੇ ਵਿੱਚ ਲਾਲੀ, ਦਰਦ ਜਾਂ ਸ਼ੁਰੂਆਤੀ ਬੁਖਾਰ',
+        ],
+      },
+      en: {
+        id: 'modality_clue',
+        question: '2. What best describes the discharge, tongue, or trigger?',
+        options: [
+          'Clear watery discharge, sneezing, or dry lips',
+          'Thick white mucus or white-coated tongue',
+          'Yellow-greenish discharge, worse in evening/warm room',
+          'Early redness, heat, or worse in damp rainy weather',
+        ],
+      },
+    },
+    head_nerves: {
+      hi: {
+        id: 'modality_clue',
+        question: '२. दर्द या कमजोरी किस स्थिति में बढ़ती या घटती है?',
+        options: [
+          'गर्म सिकाई और हल्के दबाव से आराम मिले',
+          'चिंता, पढ़ाई या नींद की कमी से बढ़े',
+          'धूप या सुबह 10 से दोपहर 3 बजे के बीच धड़कनदार दर्द',
+          'नमी/बारिश में बढ़े या मुंह में कड़वा स्वाद रहे',
+        ],
+      },
+      pa: {
+        id: 'modality_clue',
+        question: '੨. ਦਰਦ ਜਾਂ ਕਮਜ਼ੋਰੀ ਕਿਸ ਹਾਲਤ ਵਿੱਚ ਵਧਦੀ ਜਾਂ ਘਟਦੀ ਹੈ?',
+        options: [
+          'ਗਰਮ ਸਿਕਾਈ ਅਤੇ ਦਬਾਉਣ ਨਾਲ ਆਰਾਮ ਮਿਲੇ',
+          'ਚਿੰਤਾ, ਪੜ੍ਹਾਈ ਜਾਂ ਨੀਂਦ ਦੀ ਕਮੀ ਨਾਲ ਵਧੇ',
+          'ਧੁੱਪ ਜਾਂ ਸਵੇਰੇ 10 ਤੋਂ 3 ਵਜੇ ਤੱਕ ਤੇਜ਼ ਸਿਰਦਰਦ',
+          'ਨਮੀ/ਮੀਂਹ ਵਿੱਚ ਵਧੇ ਜਾਂ ਮੂੰਹ ਕੌੜਾ ਰਹੇ',
+        ],
+      },
+      en: {
+        id: 'modality_clue',
+        question: '2. What makes it noticeably better or worse?',
+        options: [
+          'Better with warmth and firm pressure',
+          'Worse with mental stress, overwork, or lack of sleep',
+          'Throbbing worse in sunlight or 10 AM–3 PM',
+          'Worse in damp weather or with bitter bilious taste',
+        ],
+      },
+    },
+    digestive: {
+      hi: {
+        id: 'modality_clue',
+        question: '२. पेट व पाचन से जुड़ा मुख्य संकेत चुनें:',
+        options: [
+          'खट्टी डकार, जलन व जीभ पर सुनहरा-पीला लेप',
+          'तेज मरोड़/ऐंठन जो गर्म सिकाई से शांत हो',
+          'नमी में बढ़े, कड़वा स्वाद या सुबह पतले दस्त',
+          'सूखापन, कठोर कब्ज या गैस से भारीपन',
+        ],
+      },
+      pa: {
+        id: 'modality_clue',
+        question: '੨. ਪੇਟ ਅਤੇ ਪਾਚਨ ਦਾ ਮੁੱਖ ਲੱਛਣ ਚੁਣੋ:',
+        options: [
+          'ਖੱਟੇ ਡਕਾਰ, ਜਲਣ ਅਤੇ ਜੀਭ ਤੇ ਸੁਨਹਿਰੀ ਪੀਲੀ ਪਰਤ',
+          'ਤੇਜ਼ ਮਰੋੜ/ਦਰਦ ਜੋ ਗਰਮ ਸਿਕਾਈ ਨਾਲ ਘਟੇ',
+          'ਮੂੰਹ ਕੌੜਾ, ਨਮੀ ਵਿੱਚ ਵਧੇ ਜਾਂ ਸਵੇਰੇ ਪਤਲੇ ਦਸਤ',
+          'ਸੁੱਕੀ ਸਖ਼ਤ ਕਬਜ਼ ਜਾਂ ਗੈਸ ਨਾਲ ਭਾਰੀਪਨ',
+        ],
+      },
+      en: {
+        id: 'modality_clue',
+        question: '2. Which digestive clue matches most closely?',
+        options: [
+          'Sour reflux, heartburn, or creamy yellow tongue',
+          'Sharp cramping colic relieved by warmth & pressure',
+          'Bitter taste, biliousness, or morning loose stools',
+          'Dry hard constipation or sluggish heavy bloating',
+        ],
+      },
+    },
+    pain_joints: {
+      hi: {
+        id: 'modality_clue',
+        question: '२. दर्द की प्रकृति और आराम का तरीका बताएं:',
+        options: [
+          'तीखा खिंचाव/ऐंठन जो गर्म सिकाई से घटे',
+          'कठोरपन, मोच या चलने की शुरुआत में दर्द',
+          'बारिश/नमी में बढ़े या यूरिक एसिड/खट्टापन हो',
+          'हड्डियों की कमजोरी या हल्की सूजन/गर्माहट',
+        ],
+      },
+      pa: {
+        id: 'modality_clue',
+        question: '੨. ਦਰਦ ਦਾ ਸੁਭਾਅ ਅਤੇ ਆਰਾਮ ਦਾ ਤਰੀਕਾ ਚੁਣੋ:',
+        options: [
+          'ਤੇਜ਼ ਖਿੱਚ ਜਾਂ ਕੜਵੱਲ ਜੋ ਗਰਮ ਸਿਕਾਈ ਨਾਲ ਘਟੇ',
+          'ਜਕੜਨ, ਮੋਚ ਜਾਂ ਤੁਰਨ ਵੇਲੇ ਸ਼ੁਰੂਆਤੀ ਦਰਦ',
+          'ਮੀਂਹ/ਨਮੀ ਵਿੱਚ ਵਧੇ ਜਾਂ ਯੂਰਿਕ ਐਸਿਡ ਦੀ ਸ਼ਿਕਾਇਤ',
+          'ਹੱਡੀਆਂ ਦੀ ਕਮਜ਼ੋਰੀ ਜਾਂ ਹਲਕੀ ਸੋਜ ਤੇ ਗਰਮੀ',
+        ],
+      },
+      en: {
+        id: 'modality_clue',
+        question: '2. How does the pain behave?',
+        options: [
+          'Sharp shooting or cramping pain better with warmth',
+          'Stiffness, cracked joints, or pain on first movement',
+          'Worse in damp rainy weather or with sour uric tendency',
+          'With local heat/redness or general bone weakness',
+        ],
+      },
+    },
+    skin_dental: {
+      hi: {
+        id: 'modality_clue',
+        question: '२. त्वचा या दांतों की मुख्य स्थिति कैसी है?',
+        options: [
+          'फोड़ा/दाने में पीला गाढ़ा पस या खुली फुंसी',
+          'पपड़ी/रूसी, पीली चिपचिपी परत या शाम को खुजली',
+          'कच्चा फोड़ा पकने की स्थिति या ठंड लगना/कमजोर नाखून',
+          'दांतों में टीस, मसूड़ों में सूजन या सूखी दरारें',
+        ],
+      },
+      pa: {
+        id: 'modality_clue',
+        question: '੨. ਚਮੜੀ ਜਾਂ ਦੰਦਾਂ ਦੀ ਮੁੱਖ ਹਾਲਤ ਕਿਵੇਂ ਦੀ ਹੈ?',
+        options: [
+          'ਫੋੜੇ/ਦਾਣੇ ਵਿੱਚ ਪੀਲੀ ਗਾੜ੍ਹੀ ਪਸ',
+          'ਸਿਕਰੀ, ਪੀਲੀ ਚਿਪਚਿਪੀ ਪਰਤ ਜਾਂ ਸ਼ਾਮ ਨੂੰ ਖੁਜਲੀ',
+          'ਪੱਕ ਰਿਹਾ ਫੋੜਾ ਜਾਂ ਠੰਡ ਲੱਗਣੀ ਤੇ ਕਮਜ਼ੋਰ ਨਹੁੰ',
+          'ਦੰਦਾਂ ਵਿੱਚ ਟੀਸ, ਮਸੂੜਿਆਂ ਦੀ ਸੋਜ ਜਾਂ ਸੁੱਕੀਆਂ ਤਰੇੜਾਂ',
+        ],
+      },
+      en: {
+        id: 'modality_clue',
+        question: '2. Which skin or dental sign fits best?',
+        options: [
+          'Yellow thick pus or slow-healing skin eruptions',
+          'Scaling, dandruff, or itching worse in warm room',
+          'Lingering boil needing ripening, chilly feeling, weak nails',
+          'Toothache, spongy gums, or hard cracked skin',
+        ],
+      },
+    },
+    womens_general: {
+      hi: {
+        id: 'modality_clue',
+        question: '२. साथ में मुख्य लक्षण कौन सा है?',
+        options: [
+          'ऐंठन/मरोड़ दर्द जो गर्म सिकाई से कम हो',
+          'खून की कमी, पीलापन या कमजोरी',
+          'चिंता, चिड़चिड़ापन या नींद न आना',
+          'सफेद/पीला स्राव या हल्की सूजन',
+        ],
+      },
+      pa: {
+        id: 'modality_clue',
+        question: '੨. ਨਾਲ ਮੁੱਖ ਲੱਛਣ ਕਿਹੜਾ ਹੈ?',
+        options: [
+          'ਦਰਦ ਜਾਂ ਕੜਵੱਲ ਜੋ ਗਰਮ ਸਿਕਾਈ ਨਾਲ ਘਟੇ',
+          'ਖੂਨ ਦੀ ਕਮੀ, ਪੀਲਾਪਨ ਜਾਂ ਸਰੀਰਕ ਕਮਜ਼ੋਰੀ',
+          'ਚਿੰਤਾ, ਚਿੜਚਿੜਾਪਨ ਜਾਂ ਨੀਂਦ ਦੀ ਕਮੀ',
+          'ਚਿੱਟਾ/ਪੀਲਾ ਰਸਾਅ ਜਾਂ ਹਲਕੀ ਸੋਜ',
+        ],
+      },
+      en: {
+        id: 'modality_clue',
+        question: '2. Which accompanying symptom is most noticeable?',
+        options: [
+          'Cramping pain relieved by warmth and rest',
+          'Pale fatigue, low vitality, or recovery weakness',
+          'Nervous irritability, stress, or restless sleep',
+          'White or yellowish discharge or mild inflammation',
+        ],
+      },
+    },
+  };
+
+  return {
+    reply: replies[lang],
+    questions: [qStage, domainQuestionByLang[domain][lang]],
+  };
+}
+
+export function runOfflineBiochemicEngine(params: {
+  messages: Array<{ sender: 'user' | 'assistant'; text: string }>;
+  lang: Language;
+  prakriti?: string;
+  forceRecommend?: boolean;
+}): AssistantResponsePayload {
+  const { messages, lang, prakriti, forceRecommend } = params;
+  const userMessages = messages.filter((m) => m.sender === 'user');
+  const combinedText = userMessages.map((m) => m.text).join(' ').toLowerCase();
+  const domain = detectDomain(combinedText);
+
+  // Stage 1: Interactive clarifying intake before recommending (unless already clarified or forced)
+  const hasRichClues =
+    combinedText.length > 90 &&
+    MODALITY_BOOSTS.some((b) => b.patterns.some((p) => combinedText.includes(p)));
+
+  if (userMessages.length === 1 && !forceRecommend && !hasRichClues) {
+    const { reply, questions } = buildClarifyingQuestions(domain, lang);
+    return {
+      stage: 'clarify',
+      reply,
+      clarifyingQuestions: questions,
+    };
+  }
+
+  // Stage 2: Score all 12 Tissue Salts & 28 Bio-Combinations
+  const saltScores: Record<string, number> = {};
+  const saltReasons: Record<string, Set<string>> = {};
+  const bcScores: Record<string, number> = {};
+
+  TISSUE_SALTS.forEach((s) => {
+    saltScores[s.id] = 0;
+    saltReasons[s.id] = new Set();
+  });
+
+  // 1. Keyword rule matching
+  for (const rule of KEYWORD_RULES) {
+    const hits = rule.keywords.filter((kw) => combinedText.includes(kw));
+    if (hits.length > 0) {
+      const weight = Math.min(2, hits.length);
+      Object.entries(rule.salts).forEach(([id, score]) => {
+        saltScores[id] = (saltScores[id] || 0) + score * weight;
+      });
+      Object.entries(rule.bcs).forEach(([code, score]) => {
+        bcScores[code] = (bcScores[code] || 0) + score * weight;
+      });
+    }
+  }
+
+  // 2. Modality & stage boosts
+  for (const mod of MODALITY_BOOSTS) {
+    if (mod.patterns.some((p) => combinedText.includes(p))) {
+      Object.entries(mod.salts).forEach(([id, score]) => {
+        saltScores[id] = (saltScores[id] || 0) + score;
+      });
+    }
+  }
+
+  // 3. Token overlap with Repertory, Salts guiding symptoms, Facial signs & Bio-Combinations
+  const tokens = combinedText
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 3);
+
+  for (const cat of REPERTORY_CATEGORIES) {
+    for (const sym of cat.symptoms) {
+      const hay = `${sym.label.en} ${sym.label.hi} ${sym.label.pa}`.toLowerCase();
+      let overlap = 0;
+      for (const tok of tokens) {
+        if (hay.includes(tok)) overlap++;
+      }
+      if (overlap >= 2) {
+        Object.entries(sym.saltWeights).forEach(([id, w]) => {
+          saltScores[id] = (saltScores[id] || 0) + w * Math.min(3, overlap);
+        });
+      }
+    }
+  }
+
+  for (const sign of FACIAL_SIGNS) {
+    const hay = `${sign.signName.en} ${sign.signName.hi} ${sign.visualDescription.en} ${sign.visualDescription.hi}`.toLowerCase();
+    let overlap = 0;
+    for (const tok of tokens) {
+      if (hay.includes(tok)) overlap++;
+    }
+    if (overlap >= 2) {
+      saltScores[sign.saltDeficiencyId] = (saltScores[sign.saltDeficiencyId] || 0) + 4;
+    }
+  }
+
+  for (const bc of BIO_COMBINATIONS) {
+    const hay = `${bc.title.en} ${bc.title.hi} ${bc.indications.en.join(' ')} ${bc.indications.hi.join(' ')}`.toLowerCase();
+    let overlap = 0;
+    for (const tok of tokens) {
+      if (hay.includes(tok)) overlap++;
+    }
+    if (overlap >= 1) {
+      bcScores[bc.code] = (bcScores[bc.code] || 0) + overlap * 2;
+    }
+  }
+
+  // 4. Gentle Prakriti constitutional alignment
+  if (prakriti) {
+    const p = prakriti.toLowerCase();
+    if (p.includes('vata')) {
+      saltScores['kali-phos'] += 1.5;
+      saltScores['mag-phos'] += 1.5;
+      saltScores['calc-fluor'] += 1;
+    }
+    if (p.includes('pitta')) {
+      saltScores['nat-phos'] += 1.5;
+      saltScores['ferr-phos'] += 1.5;
+      saltScores['nat-sulph'] += 1;
+    }
+    if (p.includes('kapha')) {
+      saltScores['kali-mur'] += 1.5;
+      saltScores['kali-sulph'] += 1.5;
+      saltScores['calc-sulph'] += 1;
+    }
+  }
+
+  // Fallback if query is very broad/unmatched -> constitutional vitality triad
+  const maxSaltScore = Math.max(...Object.values(saltScores));
+  if (maxSaltScore < 2) {
+    saltScores['ferr-phos'] += 4;
+    saltScores['kali-phos'] += 4;
+    saltScores['calc-phos'] += 3;
+    bcScores['BC-28'] = (bcScores['BC-28'] || 0) + 6;
+  }
+
+  const rankedSalts = TISSUE_SALTS.map((salt) => ({
+    salt,
+    score: saltScores[salt.id] || 0,
+  }))
+    .sort((a, b) => b.score - a.score)
+    .filter((item) => item.score > 0);
+
+  const primaryList = rankedSalts.slice(0, 2);
+  const supportiveList = rankedSalts.slice(2, 4);
+
+  const primarySalts: AssistantSaltRecommendation[] = primaryList.map(({ salt }) => ({
+    saltId: salt.id,
+    role: 'primary',
+    reason: `${salt.tagline[lang]} — ${salt.guidingSymptoms[lang][0] || salt.physiologicalAffinity[lang]}`,
+  }));
+
+  const supportiveSalts: AssistantSaltRecommendation[] = supportiveList.map(({ salt }) => ({
+    saltId: salt.id,
+    role: 'supportive',
+    reason: `${salt.tagline[lang]} — ${salt.guidingSymptoms[lang][0] || salt.physiologicalAffinity[lang]}`,
+  }));
+
+  const rankedBcs = Object.entries(bcScores)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map(([code]) => BIO_COMBINATIONS.find((b) => b.code === code))
+    .filter((b): b is NonNullable<typeof b> => Boolean(b));
+
+  const bioCombinations: AssistantBioCombinationRec[] = rankedBcs.map((bc) => ({
+    code: bc.code,
+    reason: `${bc.title[lang]} — ${bc.indications[lang].slice(0, 2).join(', ')}`,
+  }));
+
+  const replyText: Record<Language, string> = {
+    hi: 'आपके लक्षणों और अवस्था के आधार पर डॉ. शूस्लर बायोकेमिक पद्धति के अनुसार ये प्रमुख ऊतक लवण व बायो-योग उपयुक्त हैं:',
+    pa: 'ਤੁਹਾਡੇ ਲੱਛਣਾਂ ਅਤੇ ਅਵਸਥਾ ਦੇ ਆਧਾਰ ਤੇ ਡਾ. ਸ਼ੂਸਲਰ ਬਾਇਓਕੈਮਿਕ ਪ੍ਰਣਾਲੀ ਅਨੁਸਾਰ ਇਹ ਲੂਣ ਅਤੇ ਬਾਇਓ-ਯੋਗ ਢੁਕਵੇਂ ਹਨ:',
+    en: 'Based on your symptoms and modalities, here is the matched Dr. Schussler Biochemic tissue salt and Bio-Combination guidance:',
+  };
+
+  const potencyText: Record<Language, string> = {
+    hi: 'सामान्य शैक्षिक मार्गदर्शन: 6X क्षमता अधिकांश दैनिक व सामान्य लक्षणों में उपयोगी मानी जाती है (हल्के गुनगुने पानी में घोलकर या चिकित्सक के निर्देशानुसार लें)। तीव्र शुरुआत में चिकित्सक 3X/6X की अंतराल खुराक की सलाह देते हैं।',
+    pa: 'ਆਮ ਜਾਣਕਾਰੀ: 6X ਸ਼ਕਤੀ ਰੋਜ਼ਾਨਾ ਤੇ ਆਮ ਲੱਛਣਾਂ ਲਈ ਸਟੈਂਡਰਡ ਮੰਨੀ ਜਾਂਦੀ ਹੈ (ਕੋਸੇ ਪਾਣੀ ਵਿੱਚ ਘੋਲ ਕੇ ਜਾਂ ਡਾਕਟਰ ਦੀ ਸਲਾਹ ਅਨੁਸਾਰ ਲਓ)।',
+    en: 'General educational reference: 6X potency is standard for everyday tissue replenishment (dissolved in warm water or taken under practitioner guidance); 3X/12X is chosen according to acute vs. nerve affinity.',
+  };
+
+  const pediatricText: Record<Language, string> = {
+    hi: 'शिशु/बाल सुरक्षा: 0–5 वर्ष के छोटे बच्चों को कभी भी सूखी साबुत गोली न दें—गोलियां हमेशा स्वच्छ गुनगुने पानी में पूरी तरह घोलकर चम्मच से दें।',
+    pa: 'ਬਾਲ ਸੁਰੱਖਿਆ: 0–5 ਸਾਲ ਦੇ ਛੋਟੇ ਬੱਚਿਆਂ ਨੂੰ ਕਦੇ ਵੀ ਸੁੱਕੀ ਗੋਲੀ ਨਾ ਦਿਓ—ਹਮੇਸ਼ਾ ਸਾਫ਼ ਕੋਸੇ ਪਾਣੀ ਵਿੱਚ ਚੰਗੀ ਤਰ੍ਹਾਂ ਘੋਲ ਕੇ ਚਮਚ ਨਾਲ ਦਿਓ।',
+    en: 'Pediatric Safety: Never give whole dry tablets to children aged 0–5 years—always dissolve tablets completely in clean lukewarm water first.',
+  };
+
+  const lifestyleText: Record<Language, string> = {
+    hi: 'सहायक नियम: दवा लेने से 15 मिनट पहले और बाद में तेज गंध (कॉफी, कच्चा प्याज, पुदीना) से बचें तथा गुनगुना जल पिएं।',
+    pa: 'ਸਹਾਇਕ ਨਿਯਮ: ਦਵਾਈ ਤੋਂ 15 ਮਿੰਟ ਪਹਿਲਾਂ ਅਤੇ ਬਾਅਦ ਵਿੱਚ ਤੇਜ਼ ਖੁਸ਼ਬੂ/ਕੌਫੀ ਤੋਂ ਪਰਹੇਜ਼ ਕਰੋ ਅਤੇ ਕੋਸਾ ਪਾਣੀ ਪੀਓ।',
+    en: 'Supportive Care: Keep a 15-minute gap from strong flavors (coffee, mint, raw onion) and maintain steady warm hydration.',
+  };
+
+  const consultText: Record<Language, string> = {
+    hi: 'स्वास्थ्य अस्वीकरण: यह जानकारी केवल शैक्षिक मार्गदर्शन है। तेज बुखार, सांस की तकलीफ, सीने में दर्द, बेहोशी या 3 दिन से अधिक बने रहने वाले लक्षणों में तुरंत योग्य डॉक्टर से परामर्श लें।',
+    pa: 'ਸਿਹਤ ਸਲਾਹ: ਇਹ ਜਾਣਕਾਰੀ ਸਿਰਫ਼ ਸਿੱਖਿਆ ਲਈ ਹੈ। ਤੇਜ਼ ਬੁਖਾਰ, ਸਾਹ ਦੀ ਤਕਲੀਫ਼, ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਜਾਂ ਗੰਭੀਰ ਲੱਛਣਾਂ ਵਿੱਚ ਤੁਰੰਤ ਯੋਗ ਡਾਕਟਰ ਦੀ ਸਲਾਹ ਲਓ।',
+    en: 'Wellness Disclaimer: Educational reference only. Consult a qualified physician promptly for high fever, chest pain, breathing trouble, severe pain, or persistent symptoms.',
+  };
+
+  return {
+    stage: 'recommend',
+    reply: replyText[lang],
+    primarySalts,
+    supportiveSalts,
+    bioCombinations,
+    potencyGuidance: potencyText[lang],
+    pediatricSafety: pediatricText[lang],
+    lifestyleTip: lifestyleText[lang],
+    medicalConsultNote: consultText[lang],
+  };
+}

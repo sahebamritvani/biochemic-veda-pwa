@@ -1,0 +1,308 @@
+import { ClinicalCase } from '../types';
+
+export const CLINICAL_CASES: ClinicalCase[] = [
+  {
+    id: 'case_1',
+    caseNumber: 1,
+    title: {
+      en: 'Clinical Case: The Agonizing Spasmodic Colic',
+      hi: 'चिकित्सीय प्रकरण: तीव्र ऐंठनदार मासिक मरोड़',
+      pa: 'ਕਲੀਨਿਕਲ ਕੇਸ: ਮਾਹਵਾਰੀ ਦਾ ਤੇਜ਼ ਕੜਵੱਲ ਦਰਦ',
+    },
+    patientAge: 26,
+    gender: { en: 'Female', hi: 'महिला', pa: 'ਔਰਤ' },
+    complexion: {
+      en: 'Pale, nervous, sensitive physique with dark circles under eyes',
+      hi: 'पीलापन लिए, संवेदनशील तंत्रिका प्रकृति, आंखों के नीचे काले घेरे',
+      pa: 'ਪੀਲਾ ਚਿਹਰਾ, ਨਾਜ਼ੁਕ ਤੰਦਰੁਸਤੀ, ਅੱਖਾਂ ਹੇਠ ਕਾਲੇ ਘੇਰੇ',
+    },
+    chronicSensation: {
+      en: 'Darting, lightning-like shooting abdominal cramps forcing her to double up in bed; unbearable neuralgic pains.',
+      hi: 'बिजली के झटके जैसा अचानक चुभनदार दर्द जिससे वह बिस्तर पर आगे झुककर दोहरी हो जाती है।',
+      pa: 'ਬਿਜਲੀ ਦੇ ਝਟਕੇ ਵਰਗਾ ਤੇਜ਼ ਚੀਸਾਂ ਵਾਲਾ ਦਰਦ ਜਿਸ ਨਾਲ ਮਰੀਜ਼ ਦੂਹਰੀ ਹੋ ਜਾਵੇ।',
+    },
+    dischargeType: {
+      en: 'Dark stringy discharge preceded by severe cramping paroxysms',
+      hi: 'दर्द के तेज दौरों के साथ गाढ़ा कड़ा स्राव',
+      pa: 'ਤੇਜ਼ ਕੜਵੱਲਾਂ ਨਾਲ ਕਾਲਾ ਗਾੜ੍ਹਾ ਰੇਸ਼ਾ',
+    },
+    modalities: {
+      en: 'Aggravated by cold drafts and cold water; instantly ameloriated by hot water bottle and firm abdominal pressure.',
+      hi: 'ठंडी हवा व ठंडे पानी से दर्द बढ़ता है; गर्म पानी की थैली से सिकाई व जोर से दबाने पर तुरंत राहत।',
+      pa: 'ਠੰਡੀ ਹਵਾ ਨਾਲ ਦਰਦ ਵਧਦਾ ਹੈ; ਗਰਮ ਬੋਤਲ ਦੇ ਸੇਕ ਅਤੇ ਦਬਾਉਣ ਨਾਲ ਤੁਰੰਤ ਅਰਾਮ।',
+    },
+    correctSaltId: 'mag-phos',
+    options: ['mag-phos', 'calc-phos', 'ferr-phos', 'kali-phos'],
+    anatomicalExplanation: {
+      en: 'Magnesia Phosphorica (MgHPO₄) is the premier anti-spasmodic mineral salt found in white nerve fibers and smooth muscle cells. Deficiency impairs calcium-magnesium ATPase muscle pump relaxation, causing violent tonic spasms that melt away under thermal heat.',
+      hi: 'मैग्नेशिया फॉस्फोरिका (MgHPO₄) श्वेत तंत्रिका तंतुओं एवं चिकनी मांसपेशियों का मुख्य ऐंठन-निवारक लवण है। इसकी कमी से मांसपेशियों में तीव्र जकड़न होती है, जो गर्म तापमान की सिकाई से तुरंत शांत हो जाती है।',
+      pa: 'ਮੈਗਨੀਸ਼ੀਆ ਫ਼ਾਸਫ਼ੋਰੀਕਾ ਚਿੱਟੇ ਨਸ ਤੰਤੂਆਂ ਅਤੇ ਮਾਸਪੇਸ਼ੀਆਂ ਦਾ ਮੁੱਖ ਕੜਵੱਲ-ਨਿਵਾਰਕ ਲੂਣ ਹੈ। ਇਸਦੀ ਘਾਟ ਨਾਲ ਪੱਠੇ ਖਿੱਚੇ ਜਾਂਦੇ ਹਨ ਜੋ ਗਰਮ ਸੇਕ ਨਾਲ ਢਿੱਲੇ ਪੈ ਜਾਂਦੇ ਹਨ।',
+    },
+  },
+  {
+    id: 'case_2',
+    caseNumber: 2,
+    title: {
+      en: 'Clinical Case: The Sun-Triggered Hammering Headache',
+      hi: 'चिकित्सीय प्रकरण: धूप से बढ़ता हथौड़े जैसा सिरदर्द',
+      pa: 'ਕਲੀਨਿਕਲ ਕੇਸ: ਧੁੱਪ ਨਾਲ ਵਧਦਾ ਹਥੌੜਾ ਮਾਰਕ ਸਿਰਦਰਦ',
+    },
+    patientAge: 34,
+    gender: { en: 'Female', hi: 'महिला', pa: 'ਔਰਤ' },
+    complexion: {
+      en: 'Sallow, greasy skin, cracked lower lip with deep central vertical fissure',
+      hi: 'कांतिहीन तैलीय त्वचा, निचले होंठ के बीच में गहरा चीरा (फटा होंठ)',
+      pa: 'ਤੇਲ ਵਾਲੀ ਚਮੜੀ, ਹੇਠਲੇ ਬੁੱਲ੍ਹ ਦਾ ਵਿਚਕਾਰੋਂ ਪਾਟਣਾ',
+    },
+    chronicSensation: {
+      en: 'Violent throbbing headache as if thousands of little hammers were beating in brain, rising from 10 AM, peaking at midday.',
+      hi: 'हजारों छोटे हथौड़े चलने जैसा भयंकर सिरदर्द, जो सुबह १० बजे शुरू होकर दोपहर १२ बजे चरम पर पहुंचता है।',
+      pa: 'ਸਿਰ ਵਿੱਚ ਹਜ਼ਾਰਾਂ ਛੋਟੇ ਹਥੌੜੇ ਵੱਜਣ ਵਰਗੀ ਚੀਸ, ਜੋ ਸਵੇਰੇ ੧੦ ਵਜੇ ਸ਼ੁਰੂ ਹੁੰਦੀ ਹੈ।',
+    },
+    dischargeType: {
+      en: 'Clear watery acrid coryza resembling egg-white, intense unquenchable thirst for cold water',
+      hi: 'अंडे की सफेदी जैसा पानीदार पतला जुकाम, अत्यधिक प्यास तथा नमक की तीव्र चाह',
+      pa: 'ਅੰਡੇ ਦੀ ਸਫ਼ੈਦੀ ਵਰਗਾ ਪਾਣੀ ਵਾਲਾ ਜ਼ੁਕਾਮ ਅਤੇ ਲੂਣ ਖਾਣ ਦੀ ਬਹੁਤ ਤਾਂਘ',
+    },
+    modalities: {
+      en: 'Aggravated by bright sunshine, seaside air, and mental exertion; relieved by lying on something hard in a dark room.',
+      hi: 'तेज धूप, समुद्र तट व पढ़ाई से बढ़ता है; अंधेरे कमरे में किसी सख्त चीज पर सिर टिकाकर लेटने से आराम।',
+      pa: 'ਤੇਜ਼ ਧੁੱਪ ਨਾਲ ਵਧਦਾ ਹੈ; ਹਨੇਰੇ ਕਮਰੇ ਚ ਸਖ਼ਤ ਸਿਰਹਾਣੇ ਤੇ ਲੇਟਣ ਨਾਲ ਘਟਦਾ ਹੈ।',
+    },
+    correctSaltId: 'nat-mur',
+    options: ['nat-mur', 'ferr-phos', 'kali-mur', 'silicea'],
+    anatomicalExplanation: {
+      en: 'Natrum Muriaticum (NaCl) orchestrates cellular osmosis. Its tissue disturbance causes simultaneous dry mucous membranes and excessive watery fluid flux with classical hammer-beating cerebral arterial pulsations.',
+      hi: 'नेट्रम म्यूरिएटिकम (NaCl) कोशिकाओं में जल वितरण का प्रधान नियंत्रक है। इसके अभाव से मस्तिष्क की धमनियों में हथौड़े जैसी धड़कन, होठों का फटना और नमक की तीव्र भूख होती है।',
+      pa: 'ਨੈਟ੍ਰਮ ਮਿਊਰੀਏਟਿਕਮ ਸੈੱਲਾਂ ਵਿੱਚ ਪਾਣੀ ਦੀ ਆਵਾਜਾਈ ਨੂੰ ਨਿਯੰਤਰਿਤ ਕਰਦਾ ਹੈ। ਇਸਦੀ ਗੜਬੜੀ ਨਾਲ ਸਿਰਦਰਦ ਅਤੇ ਖੁਸ਼ਕੀ ਹੁੰਦੀ ਹੈ।',
+    },
+  },
+  {
+    id: 'case_3',
+    caseNumber: 3,
+    title: {
+      en: 'Clinical Case: The Wet-Weather Asthmatic Morning Crisis',
+      hi: 'चिकित्सीय प्रकरण: नम मौसम का दमा व प्रातःकालीन दस्त',
+      pa: 'ਕਲੀਨਿਕਲ ਕੇਸ: ਬਰਸਾਤੀ ਦਮਾ ਅਤੇ ਸਵੇਰ ਦੇ ਦਸਤ',
+    },
+    patientAge: 52,
+    gender: { en: 'Male', hi: 'पुरुष', pa: 'ਮਰਦ' },
+    complexion: {
+      en: 'Bloated, sallow yellowish complexion, sluggish liver habitus, living in damp ground floor flat',
+      hi: 'फूला हुआ पीलापन लिए चेहरा, सुस्त यकृत, सीलदार भूतल मकान का निवासी',
+      pa: 'ਸੁੱਜਿਆ ਪੀਲਾ ਚਿਹਰਾ, ਸੁਸਤ ਜਿਗਰ, ਸਿਲ੍ਹ ਵਾਲੇ ਕਮਰੇ ਚ ਰਹਿਣ ਵਾਲਾ',
+    },
+    chronicSensation: {
+      en: 'Painful rattling loose cough with sharp soreness in lower left chest; patient must compress the chest with both hands when coughing.',
+      hi: 'घड़घड़ाहट वाली ढीली खांसी, बाएं सीने के निचले भाग में तेज दर्द, खांसते समय सीने को दोनों हाथों से भींचना पड़ता है।',
+      pa: 'ਛਾਤੀ ਚ ਖੜਖੜਾਹਟ ਵਾਲੀ ਖੰਘ, ਖੱਬੇ ਪਾਸੇ ਤੇਜ਼ ਪੀੜ, ਖੰਘਦੇ ਸਮੇਂ ਛਾਤੀ ਨੂੰ ਹੱਥਾਂ ਨਾਲ ਫੜਨਾ ਪੈਂਦਾ ਹੈ।',
+    },
+    dischargeType: {
+      en: 'Dirty greenish-brown coating on tongue, morning sputtering loose gushing stool, bitter mouth taste',
+      hi: 'जीभ पर मैला हरा-भूरा लेप, सुबह बिस्तर छोड़ते ही आवाज के साथ तेज दस्त, मुंह का स्वाद कड़वा',
+      pa: 'ਜੀਭ ਤੇ ਗੰਦੀ ਹਰੀ ਪਰਤ, ਸਵੇਰੇ ਉੱਠਦਿਆਂ ਹੀ ਗੈਸ ਨਾਲ ਪਤਲੇ ਦਸਤ, ਕੌੜਾ ਮੂੰਹ',
+    },
+    modalities: {
+      en: 'Severely aggravated in damp rainy weather, near rivers or basement dampness; ameloriated by dry warm sunny climate.',
+      hi: 'बरसात, सीलन व नदी-तालाब के पास रोग भड़कता है; सूखे गर्म धूप वाले मौसम में स्वतः राहत।',
+      pa: 'ਮੀਂਹ-ਸਿਲ੍ਹ ਚ ਰੋਗ ਵਧਦਾ ਹੈ; ਸੁੱਕੇ ਗਰਮ ਮੌਸਮ ਵਿੱਚ ਅਰਾਮ ਮਿਲਦਾ ਹੈ।',
+    },
+    correctSaltId: 'nat-sulph',
+    options: ['nat-sulph', 'kali-sulph', 'calc-sulph', 'mag-phos'],
+    anatomicalExplanation: {
+      en: 'Natrum Sulphuricum (Na₂SO₄) is the master biochemical dehydrator that eliminates hydremic dampness from the liver and respiratory system. It reigns supreme in hydrogenoid constitutions with lower-left lung inflammation.',
+      hi: 'नेट्रम सल्फ्यूरिकम (Na₂SO₄) शरीर से अतिरिक्त दूषित जल व पित्त को बाहर निकालने वाला मुख्य लवण है। यह सीलन से बिगड़ने वाले रोगों व बाएं फेफड़े की जलन को ठीक करता है।',
+      pa: 'ਨੈਟ੍ਰਮ ਸਲਫ਼ਿਊਰਿਕਮ ਜਿਗਰ ਅਤੇ ਫੇਫੜਿਆਂ ਵਿੱਚੋਂ ਵਾਧੂ ਗੰਦਾ ਪਾਣੀ ਕੱਢਣ ਵਾਲਾ ਪ੍ਰਮੁੱਖ ਲੂਣ ਹੈ।',
+    },
+  },
+  {
+    id: 'case_4',
+    caseNumber: 4,
+    title: {
+      en: 'Clinical Case: The Burnout Exhaustion of the Final Exams',
+      hi: 'चिकित्सीय प्रकरण: अत्यधिक पढ़ाई से मानसिक पक्षाघात व अनिद्रा',
+      pa: 'ਕਲੀਨਿਕਲ ਕੇਸ: ਪੜ੍ਹਾਈ ਤੋਂ ਬਾਅਦ ਦਿਮਾਗੀ ਕਮਜ਼ੋਰੀ ਤੇ ਬੇਚੈਨੀ',
+    },
+    patientAge: 21,
+    gender: { en: 'Female', hi: 'महिला', pa: 'ਔਰਤ' },
+    complexion: {
+      en: 'Pale, haggard, nervous twitching of eyelids, cold extremities, trembling fingers',
+      hi: 'चेहरे पर गहरी थकावट, पलकों का फड़कना, हाथ-पैर ठंडे व उंगलियों में कंपन',
+      pa: 'ਥੱਕਿਆ ਚਿਹਰਾ, ਅੱਖਾਂ ਦੇ ਪਲਕਾਂ ਦਾ ਫੜਕਣਾ, ਹੱਥ-ਪੈਰ ਠੰਡੇ ਤੇ ਉਂਗਲਾਂ ਚ ਕੰਬਣੀ',
+    },
+    chronicSensation: {
+      en: 'Brain-fag; inability to articulate thoughts or remember read text; sinking "goneness" empty feeling in stomach pit relieved by eating.',
+      hi: 'स्मृति मंदी, मस्तिष्क सुन्न, पढ़ा हुआ भूल जाना; पेट के गड्ढे में गहरा खालीपन जो कुछ खाने से शांत हो।',
+      pa: 'ਦਿਮਾਗ ਸੁੰਨ ਹੋਣਾ, ਪੜ੍ਹਿਆ ਭੁੱਲ ਜਾਣਾ; ਢਿੱਡ ਚ ਖਾਲੀਪਣ ਦਾ ਅਹਿਸਾਸ ਜੋ ਕੁਝ ਖਾਣ ਨਾਲ ਘਟੇ।',
+    },
+    dischargeType: {
+      en: 'Foul breath (halitosis), offensive sweat smelling like old onions, nervous diarrhea before viva',
+      hi: 'मुंह की सांस में तीव्र दुर्गंध, पसीने में बदबू, परीक्षा से पूर्व घबराहट के दस्त',
+      pa: 'ਸਾਹ ਅਤੇ ਪਸੀਨੇ ਚੋਂ ਬਦਬੂ, ਇਮਤਿਹਾਨ ਤੋਂ ਪਹਿਲਾਂ ਘਬਰਾਹਟ ਦੇ ਦਸਤ',
+    },
+    modalities: {
+      en: 'Aggravated by mental effort, solitary brooding, cold air; relieved by warmth, rest, gentle reassurance.',
+      hi: 'मानसिक तनाव व अकेले रहने से बढ़ता है; गर्माहट, आराम व सांत्वना से शांति।',
+      pa: 'ਦਿਮਾਗੀ ਜ਼ੋਰ ਨਾਲ ਵਧਦਾ ਹੈ; ਨਿੱਘ ਅਤੇ ਆਰਾਮ ਨਾਲ ਰਾਹਤ ਮਿਲਦੀ ਹੈ।',
+    },
+    correctSaltId: 'kali-phos',
+    options: ['kali-phos', 'calc-phos', 'mag-phos', 'ferr-phos'],
+    anatomicalExplanation: {
+      en: 'Kali Phosphoricum (K₂HPO₄) is the vital mineral basis of nerve lecithin and grey brain matter. Its depletion leads to neurasthenia, mental prostration, and decomposition of bodily fluids causing fetid odor.',
+      hi: 'काली फॉस्फोरिकम (K₂HPO₄) मस्तिष्क के ग्रे मैटर तथा तंत्रिका कोशिकाओं का अनिवार्य घटक है। इसकी कमी से मानसिक टूटन, अत्यधिक घबराहट और शारीरिक स्रावों में दुर्गंध पैदा होती है।',
+      pa: 'ਕਾਲੀ ਫ਼ਾਸਫ਼ੋਰੀਕਮ ਦਿਮਾਗ ਦੇ ਸੈੱਲਾਂ ਦਾ ਮੁੱਖ ਖ਼ੁਰਾਕੀ ਲੂਣ ਹੈ। ਇਸਦੀ ਘਾਟ ਨਾਲ ਦਿਮਾਗੀ ਥਕਾਵਟ ਅਤੇ ਕਮਜ਼ੋਰੀ ਹੁੰਦੀ ਹੈ।',
+    },
+  },
+  {
+    id: 'case_5',
+    caseNumber: 5,
+    title: {
+      en: 'Clinical Case: The Deep Ripening Abscess with Embedded Splinter',
+      hi: 'चिकित्सीय प्रकरण: लकड़ी के कांटे से पका गहरा नासूर व बदबूदार पसीना',
+      pa: 'ਕਲੀਨਿਕਲ ਕੇਸ: ਡੂੰਘਾ ਪੱਕਿਆ ਫੋੜਾ ਅਤੇ ਪੈਰਾਂ ਦੀ ਬਦਬੂ',
+    },
+    patientAge: 40,
+    gender: { en: 'Male', hi: 'पुरुष', pa: 'ਮਰਦ' },
+    complexion: {
+      en: 'Pale, fragile, sensitive to cold, wrapped in heavy woolens even indoors',
+      hi: 'कमजोर, अत्यधिक शीत-संवेदनशील, कमरे के भीतर भी गर्म शॉल ओढ़े हुए',
+      pa: 'ਕਮਜ਼ੋਰ, ਠੰਡ ਬਹੁਤ ਲੱਗਦੀ, ਕਮਰੇ ਚ ਵੀ ਗਰਮ ਸ਼ਾਲ ਲਪੇਟੀ ਹੋਈ',
+    },
+    chronicSensation: {
+      en: 'Deep throbbing cellular pain in foot heel after stepping on wood splinter 2 weeks ago; wound closed over but pus is trapped inside.',
+      hi: 'पैर की एड़ी में कांटा चुभने के बाद अंदर ही अंदर मवाद भरना, तेज टीसें मारना, फोड़ा ऊपर से बंद हो गया है।',
+      pa: 'ਅੱਡੀ ਚ ਕੰਡਾ ਖੁੱਭਣ ਤੋਂ ਬਾਅਦ ਅੰਦਰੇ-ਅੰਦਰ ਪਾਕ ਭਰਨਾ ਤੇ ਟੀਸਾਂ ਪੈਣੀਆਂ।',
+    },
+    dischargeType: {
+      en: 'Profuse intensely offensive foot sweat destroying socks; brittle fingernails with white specks',
+      hi: 'पैरों से अत्यधिक बदबूदार पसीना जो जुराबों को गला दे; नाखूनों पर सफेद धब्बे व चटकन',
+      pa: 'ਪੈਰਾਂ ਚੋਂ ਤੇਜ਼ ਬਦਬੂਦਾਰ ਪਸੀਨਾ; ਨਹੁੰਆਂ ਤੇ ਚਿੱਟੇ ਦਾਗ਼ ਅਤੇ ਭੁਰਭੁਰਾਪਨ',
+    },
+    modalities: {
+      en: 'Aggravated by uncovering, cold drafts; relieved by wrapping head and feet in thick warm blankets.',
+      hi: 'हवा लगने या कपड़ा हटाने से बढ़ता है; सिर व पैरों को ऊनी कपड़े से लपेटने पर आराम।',
+      pa: 'ਕੱਪੜਾ ਹਟਾਉਣ ਤੇ ਵਧਦਾ ਹੈ; ਗਰਮ ਕੱਪੜੇ ਨਾਲ ਲਪੇਟਣ ਤੇ ਅਰਾਮ।',
+    },
+    correctSaltId: 'silicea',
+    options: ['silicea', 'calc-sulph', 'kali-mur', 'calc-fluor'],
+    anatomicalExplanation: {
+      en: 'Silicea (SiO₂) acts as nature’s surgical scalpel. It promotes suppurative cellular demarcation to expel foreign bodies and opens trapped deep-seated abscesses cleanly.',
+      hi: 'साइलीशिया (SiO₂) बायोकेमिक का प्राकृतिक सर्जन है। यह गहरे बंद फोड़े को पकाकर उसका मुंह खोलता है तथा अंदर धंसे हुए कांटे या कांच को बाहर निकाल फेंकता है।',
+      pa: 'ਸਾਈਲੀਸ਼ੀਆ ਕੁਦਰਤੀ ਸਰਜਨ ਦੀ ਤਰ੍ਹਾਂ ਕੰਮ ਕਰਦਾ ਹੈ। ਇਹ ਫੋੜੇ ਦਾ ਮੂੰਹ ਖੋਲ੍ਹ ਕੇ ਕੰਡੇ ਨੂੰ ਬਾਹਰ ਕੱਢਦਾ ਹੈ।',
+    },
+  },
+  {
+    id: 'case_6',
+    caseNumber: 6,
+    title: {
+      en: 'Clinical Case: The Thick White Tongue and Second-Stage Tonsillitis',
+      hi: 'चिकित्सीय प्रकरण: टॉन्सिल पर सफेद धब्बे व सफेद लेपदार जीभ',
+      pa: 'ਕਲੀਨਿਕਲ ਕੇਸ: ਟੌਂਸਿਲਾਂ ਤੇ ਚਿੱਟੇ ਨਿਸ਼ਾਨ ਅਤੇ ਚਿੱਟੀ ਜੀਭ',
+    },
+    patientAge: 15,
+    gender: { en: 'Male', hi: 'किशोर बालक', pa: 'ਮੁੰਡਾ' },
+    complexion: {
+      en: 'Flabby, sluggish glandular constitution, swollen submandibular lymph glands',
+      hi: 'थुलथुला शरीर, ग्रंथियों की सुस्ती, जबड़े के नीचे सूजी हुई गिल्टियां',
+      pa: 'ਮੋਟਾ ਸਰੀਰ, ਗਲੇ ਹੇਠ ਸੁੱਜੀਆਂ ਹੋਈਆਂ ਗੰਢਾਂ',
+    },
+    chronicSensation: {
+      en: 'Difficulty swallowing solids; sensation of plugging in middle ears with muffled hearing and clicking on swallowing.',
+      hi: 'निगलने में रुकावट; कानों में भारीपन व सनसनाहट, थूक निगलते समय कान में कट-कट आवाज।',
+      pa: 'ਕੁਝ ਲੰਘਾਉਣ ਚ ਦਿੱਕਤ; ਕੰਨ ਬੰਦ ਹੋਣਾ ਅਤੇ ਆਵਾਜ਼ ਘੱਟ ਸੁਣਨਾ।',
+    },
+    dischargeType: {
+      en: 'Thick, pasty, milk-white or grayish coating on base of tongue; thick white fibrinous phlegm',
+      hi: 'जीभ की जड़ पर आटानुमा मोटी सफेद परत; खांसने पर गाढ़ा दूध जैसा सफेद बलगम',
+      pa: 'ਜੀਭ ਤੇ ਮੋਟੀ ਚਿੱਟੀ ਪਰਤ; ਗਾੜ੍ਹਾ ਦੁੱਧ ਵਰਗਾ ਚਿੱਟਾ ਬਲਗਮ',
+    },
+    modalities: {
+      en: 'Aggravated by fatty foods, cold drinks, moving around; relieved by warm fluids and resting.',
+      hi: 'घी-तेल, पेस्ट्री, ठंडा पानी पीने से बढ़ता है; गर्म पानी से गरारे करने पर आराम।',
+      pa: 'ਤਲੀਆਂ ਚੀਜ਼ਾਂ ਅਤੇ ਠੰਡੇ ਪਾਣੀ ਨਾਲ ਵਧਦਾ ਹੈ; ਕੋਸੇ ਪਾਣੀ ਨਾਲ ਅਰਾਮ।',
+    },
+    correctSaltId: 'kali-mur',
+    options: ['kali-mur', 'ferr-phos', 'nat-mur', 'calc-fluor'],
+    anatomicalExplanation: {
+      en: 'Kali Muriaticum (KCl) regulates blood fibrin and mucous glandular secretion. In the second stage of inflammation, fibrin leaks into tissues producing the hallmark white coating and Eustachian tube blockages.',
+      hi: 'काली म्यूरिएटिकम (KCl) शरीर में फाइब्रिन तथा श्लेष्मा स्राव को नियंत्रित करता है। शोथ के दूसरे चरण में फाइब्रिन का जमाव होने से जीभ पर सफेद लेप और गाढ़ा कफ बनता है।',
+      pa: 'ਕਾਲੀ ਮਿਊਰੀਏਟਿਕਮ ਸਰੀਰ ਵਿੱਚ ਫਾਈਬਰਿਨ ਨੂੰ ਸੰਤੁਲਿਤ ਕਰਦਾ ਹੈ ਅਤੇ ਚਿੱਟੇ ਕਫ਼ ਨੂੰ ਪਤਲਾ ਕਰਦਾ ਹੈ।',
+    },
+  },
+  {
+    id: 'case_7',
+    caseNumber: 7,
+    title: {
+      en: 'Clinical Case: The Sour Vomiting Infant with Golden Tongue',
+      hi: 'चिकित्सीय प्रकरण: खट्टी उल्टी व तालू पर सुनहरी पीली मलाईदार परत',
+      pa: 'ਕਲੀਨਿਕਲ ਕੇਸ: ਖੱਟੀ ਉਲਟੀ ਅਤੇ ਸੁਨਹਿਰੀ ਪੀਲੀ ਜੀਭ',
+    },
+    patientAge: 4,
+    gender: { en: 'Child', hi: 'बालक', pa: 'ਬਾਲਕ' },
+    complexion: {
+      en: 'Restless child, rubbing nose, grinding teeth in sleep, sour curd-like body odor',
+      hi: 'बेचैन बच्चा, बार-बार नाक खुजलाना, नींद में दांत पीसना, शरीर से खट्टी गंध',
+      pa: 'ਬੇਚੈਨ ਬੱਚਾ, ਨੱਕ ਖੁਰਕਣਾ, ਨੀਂਦ ਚ ਦੰਦ ਪੀਸਣਾ, ਖੱਟੀ ਬਦਬੂ',
+    },
+    chronicSensation: {
+      en: 'Burning in tummy after milk, waking crying at night, intestinal worm agitation.',
+      hi: 'दूध पीते ही पेट में जलन व दर्द, रात को रोते हुए जागना, पेट में कीड़े होना।',
+      pa: 'ਦੁੱਧ ਪੀਂਦਿਆਂ ਹੀ ਢਿੱਡ ਚ ਜਲਣ, ਰਾਤ ਨੂੰ ਰੋਣਾ, ਢਿੱਡ ਚ ਕੀੜੇ।',
+    },
+    dischargeType: {
+      en: 'Golden-yellow creamy coating at back of tongue; sour-smelling curdy regurgitations and stools',
+      hi: 'जीभ के पिछले हिस्से पर सुनहरी पीली मलाई जैसी परत; खट्टी फटे दूध जैसी उल्टी व दस्त',
+      pa: 'ਜੀਭ ਤੇ ਸੁਨਹਿਰੀ ਪੀਲੀ ਪਰਤ; ਖੱਟੀ ਫਟੇ ਦੁੱਧ ਵਰਗੀ ਉਲਟੀ ਤੇ ਦਸਤ',
+    },
+    modalities: {
+      en: 'Aggravated by cows milk, sugar, pastries, thunderstorms; relieved by warm herbal drinks.',
+      hi: 'दूध, चीनी, मीठी चीजों व आंधी-तूफान के समय तकलीफ बढ़ती है; हल्के गर्म पेय से आराम।',
+      pa: 'ਦੁੱਧ, ਮਿੱਠੀਆਂ ਚੀਜ਼ਾਂ ਨਾਲ ਤਕਲੀਫ ਵਧਦੀ ਹੈ; ਹਲਕੇ ਗਰਮ ਪਾਣੀ ਨਾਲ ਅਰਾਮ।',
+    },
+    correctSaltId: 'nat-phos',
+    options: ['nat-phos', 'kali-phos', 'nat-sulph', 'calc-phos'],
+    anatomicalExplanation: {
+      en: 'Natrum Phosphoricum (Na₂HPO₄) neutralizes excess lactic acid and metabolizes fatty acids in the duodenum. Golden creamy tongue coating is its undeniable diagnostic keynote.',
+      hi: 'नेट्रम फॉस्फोरिकम (Na₂HPO₄) लैक्टिक एसिड को बेअसर करने वाला प्राकृतिक क्षार है। जीभ पर सुनहरी मलाईदार परत इसकी अचूक पहचान है।',
+      pa: 'ਨੈਟ੍ਰਮ ਫ਼ਾਸਫ਼ੋਰੀਕਮ ਤੇਜ਼ਾਬੀਪਨ ਨੂੰ ਖ਼ਤਮ ਕਰਨ ਵਾਲਾ ਲੂਣ ਹੈ। ਜੀਭ ਉੱਤੇ ਸੁਨਹਿਰੀ ਮਲਾਈ ਵਰਗੀ ਪਰਤ ਇਸਦੀ ਮੁੱਖ ਨਿਸ਼ਾਨੀ ਹੈ।',
+    },
+  },
+  {
+    id: 'case_8',
+    caseNumber: 8,
+    title: {
+      en: 'Clinical Case: Stony Hard Bony Spur and Deep Heel Cracks',
+      hi: 'चिकित्सीय प्रकरण: एड़ी की हड्डी का बढ़ना (कैल्केनियल स्पर) व गहरी बिवाइयां',
+      pa: 'ਕਲੀਨਿਕਲ ਕੇਸ: ਅੱਡੀ ਦੀ ਹੱਡੀ ਵਧਣਾ ਅਤੇ ਡੂੰਘੇ ਚੀਰੇ',
+    },
+    patientAge: 48,
+    gender: { en: 'Female', hi: 'महिला', pa: 'ਔਰਤ' },
+    complexion: {
+      en: 'Hard, rough skin, prominent tortuous bluish varicose veins on both calves',
+      hi: 'खुरदरी सख्त त्वचा, पिंडलियों पर नीली उभरी हुई मुड़ी-तुड़ी वैरिकोज़ नसें',
+      pa: 'ਖੁਰਦਰੀ ਸਖ਼ਤ ਚਮੜੀ, ਲੱਤਾਂ ਤੇ ਨੀਲੀਆਂ ਫੁੱਲੀਆਂ ਹੋਈਆਂ ਨਾੜਾਂ',
+    },
+    chronicSensation: {
+      en: 'Sharp nail-piercing pain in heel on stepping down in morning; relaxes somewhat after continued slow walking.',
+      hi: 'सुबह जमीन पर पहला पैर रखते ही एड़ी में कील चुभने जैसा दर्द; कुछ देर चलने पर दर्द कम होता है।',
+      pa: 'ਸਵੇਰੇ ਪੈਰ ਧਰਦਿਆਂ ਹੀ ਅੱਡੀ ਚ ਮੇਖ ਖੁੱਭਣ ਵਰਗੀ ਪੀੜ; ਥੋੜ੍ਹਾ ਤੁਰਨ ਤੋਂ ਬਾਅਦ ਘਟਦੀ ਹੈ।',
+    },
+    dischargeType: {
+      en: 'Deep painful bleeding fissures in soles and palms, hard horny crusts',
+      hi: 'एड़ियों में गहरे दर्दनाक खून रिसते चीरे, खुरदरी सींग जैसी सख्त त्वचा',
+      pa: 'ਅੱਡੀਆਂ ਦੇ ਡੂੰਘੇ ਲਹੂ ਵਗਦੇ ਚੀਰੇ, ਸਖ਼ਤ ਖੁਰਦਰੀ ਚਮੜੀ',
+    },
+    modalities: {
+      en: 'Aggravated at beginning of motion and during cold drafts; relieved by continued movement and heat.',
+      hi: 'चलना शुरू करते समय व ठंडी हवा से दर्द बढ़ता है; लगातार चलने व गर्म सिकाई से आराम।',
+      pa: 'ਤੁਰਨਾ ਸ਼ੁਰੂ ਕਰਦਿਆਂ ਦਰਦ ਵਧਦਾ ਹੈ; ਲਗਾਤਾਰ ਤੁਰਨ ਤੇ ਗਰਮ ਸੇਕ ਨਾਲ ਅਰਾਮ।',
+    },
+    correctSaltId: 'calc-fluor',
+    options: ['calc-fluor', 'calc-phos', 'silicea', 'mag-phos'],
+    anatomicalExplanation: {
+      en: 'Calcarea Fluorica (CaF₂) maintains elastic contractility in periosteum and venous walls. Deficiency causes ligament relaxation, compensatory osseous exostoses (calcaneal spurs), and deep structural skin cracking.',
+      hi: 'कैल्केरिया फ्लोरीका (CaF₂) अस्थि-आवरण तथा शिराओं की लोच का स्वामी है। इसकी कमी से हड्डियां बढ़ने लगती हैं (हील स्पर) और त्वचा में गहरी बिवाइयां फटती हैं।',
+      pa: 'ਕੈਲਕੇਰੀਆ ਫਲੋਰੀਕਾ ਹੱਡੀਆਂ ਅਤੇ ਨਾੜਾਂ ਦੀ ਲਚਕਤਾ ਨੂੰ ਕਾਇਮ ਰੱਖਦਾ ਹੈ। ਇਸਦੀ ਘਾਟ ਨਾਲ ਹੱਡੀਆਂ ਵਧਦੀਆਂ ਹਨ।',
+    },
+  },
+];

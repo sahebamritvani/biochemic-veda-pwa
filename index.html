@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Biochemic Veda</title>
+    <meta name="description" content="Vedic &amp; Schussler 12 Biochemic Tissue Salts Clinical Pothi, Intelligent Repertory Indicator &amp; Assessment Clinic" />
+    <meta property="og:title" content="Biochemic Veda" />
+    <meta property="og:description" content="Vedic &amp; Schussler 12 Biochemic Tissue Salts Clinical Pothi, Intelligent Repertory Indicator &amp; Assessment Clinic" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#004D40" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="BiochemVeda" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Noto+Serif+Devanagari:wght@400;600;700;800&family=Noto+Serif+Gurmukhi:wght@400;600;700&family=Yatra+One&display=swap" rel="stylesheet" />
+    <script>
+      // Capture early beforeinstallprompt before React mounts
+      window.deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        window.deferredPrompt = e;
+        window.dispatchEvent(new CustomEvent('pwa-deferred-prompt-ready'));
+      });
+      window.addEventListener('appinstalled', () => {
+        window.deferredPrompt = null;
+      });
+    </script>
+  </head>
+  <body class="overflow-x-clip antialiased select-none selection:bg-amber-500/20">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

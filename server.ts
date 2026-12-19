@@ -595,6 +595,10 @@ app.use('/api/*', (_req, res) => {
 
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
+    const g = globalThis as { __dirname?: string };
+    if (g.__dirname && !path.isAbsolute(g.__dirname)) {
+      delete g.__dirname;
+    }
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },

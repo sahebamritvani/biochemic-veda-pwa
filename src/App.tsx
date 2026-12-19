@@ -14,7 +14,6 @@ import {
   User,
   Layers,
   Eye,
-  Database,
   Menu,
   X,
   Sparkles,
@@ -32,7 +31,6 @@ import { VaultNotebook } from './components/VaultNotebook';
 import { VaultProfile } from './components/VaultProfile';
 import { VaultFAQ } from './components/VaultFAQ';
 import { VaultGlossary } from './components/VaultGlossary';
-import { VaultAdmin } from './components/VaultAdmin';
 import { VaultAmritvani } from './components/VaultAmritvani';
 import { FirstLaunchDisclaimer } from './components/FirstLaunchDisclaimer';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
@@ -178,7 +176,6 @@ export default function App() {
       quiz: 'Clinical Quiz',
       glossary: 'Glossary',
       faq: 'FAQ',
-      admin: 'Admin Vault',
       moreHeading: 'More Wellness Tools',
     },
     hi: {
@@ -195,7 +192,6 @@ export default function App() {
       quiz: 'क्लिनिकल क्विज़',
       glossary: 'शब्दावली',
       faq: 'सामान्य प्रश्न',
-      admin: 'एडमिन डेटा',
       moreHeading: 'अन्य स्वास्थ्य अनुभाग',
     },
     pa: {
@@ -212,7 +208,6 @@ export default function App() {
       quiz: 'ਕਵਿਜ਼',
       glossary: 'ਸ਼ਬਦਾਵਲੀ',
       faq: 'ਸਵਾਲ-ਜਵਾਬ',
-      admin: 'ਐਡਮਿਨ ਡਾਟਾ',
       moreHeading: 'ਹੋਰ ਸਿਹਤ ਭਾਗ',
     },
   }[lang];
@@ -223,8 +218,7 @@ export default function App() {
     activeTab === 'profile' ||
     activeTab === 'quiz' ||
     activeTab === 'glossary' ||
-    activeTab === 'faq' ||
-    activeTab === 'admin';
+    activeTab === 'faq';
 
   const moreItems: Array<{
     id: VaultTab;
@@ -235,7 +229,6 @@ export default function App() {
     { id: 'quiz', label: tabLabels.quiz, Icon: Trophy },
     { id: 'glossary', label: tabLabels.glossary, Icon: BookA },
     { id: 'faq', label: tabLabels.faq, Icon: HelpCircle },
-    { id: 'admin', label: tabLabels.admin, Icon: Database },
   ];
 
   return (
@@ -399,14 +392,6 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'admin' && (
-          <VaultAdmin
-            lang={lang}
-            onNavigateVault={navigateVault}
-            playChime={playChime}
-          />
-        )}
-
         {/* Sacred Anchor Footer inside document flow so it never covers the bottom dock */}
         <Footer lang={lang} />
       </main>
@@ -545,7 +530,7 @@ export default function App() {
 
       {/* Floating Scroll-to-Top Button */}
       <ScrollToTopButton
-        showInTabs={['pothi', 'repertory', 'biocombinations', 'facial', 'amritvani', 'faq', 'glossary', 'profile', 'admin']}
+        showInTabs={['pothi', 'repertory', 'biocombinations', 'facial', 'amritvani', 'faq', 'glossary', 'profile']}
         activeTab={activeTab}
       />
 

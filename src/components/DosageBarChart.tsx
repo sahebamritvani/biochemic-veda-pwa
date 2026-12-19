@@ -83,9 +83,9 @@ export const DosageBarChart: React.FC<DosageBarChartProps> = ({ lang }) => {
         </p>
         <p className="leading-relaxed">
           {lang === 'hi'
-            ? '⚠️ Pediatric Safety Note: Never give solid tablets directly to infants/toddlers due to choking risk. Dissolve tablets completely in a teaspoon of boiled, cooled water and administer strictly under pediatric/practitioner supervision.'
+            ? '⚠️ शिशु सुरक्षा चेतावनी: घुटन के जोखिम के कारण शिशुओं/छोटे बच्चों (0–5 वर्ष) को कभी भी ठोस गोली सीधे न दें। गोली को एक चम्मच उबालकर ठंडे किए गए स्वच्छ पानी में पूर्णतः घोलकर चिकित्सक या होम्योपैथ की देखरेख में ही दें।'
             : lang === 'pa'
-            ? '⚠️ Pediatric Safety Note: Never give solid tablets directly to infants/toddlers due to choking risk. Dissolve tablets completely in a teaspoon of boiled, cooled water and administer strictly under pediatric/practitioner supervision.'
+            ? '⚠️ ਬਾਲ ਸੁਰੱਖਿਆ ਚੇਤਾਵਨੀ: ਘੁਟਣ ਦੇ ਖਤਰੇ ਕਾਰਨ ਛੋਟੇ ਬੱਚਿਆਂ (0–5 ਸਾਲ) ਨੂੰ ਕਦੇ ਵੀ ਸੁੱਕੀ ਗੋਲੀ ਸਿੱਧੀ ਨਾ ਦਿਓ। ਗੋਲੀ ਨੂੰ ਇੱਕ ਚਮਚ ਉਬਾਲ ਕੇ ਠੰਢੇ ਕੀਤੇ ਸਾਫ਼ ਪਾਣੀ ਚ ਪੂਰੀ ਤਰ੍ਹਾਂ ਘੋਲ ਕੇ ਹੀ ਮਾਹਿਰ ਦੀ ਸਲਾਹ ਨਾਲ ਦਿਓ।'
             : '⚠️ Pediatric Safety Note: Never give solid tablets directly to infants/toddlers due to choking risk. Dissolve tablets completely in a teaspoon of boiled, cooled water and administer strictly under pediatric/practitioner supervision.'}
         </p>
       </div>

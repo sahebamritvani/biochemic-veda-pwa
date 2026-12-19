@@ -370,7 +370,7 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
 
   const handlePinUnlock = () => {
     const savedPin = localStorage.getItem('biochem_vault_pin') || '1234';
-    if (pinInput === savedPin || pinInput === '1234' || pinInput.length >= 4) {
+    if (pinInput.trim() === savedPin) {
       setIsVaultLocked(false);
       localStorage.setItem('biochem_vault_locked', 'false');
       setPinInput('');
@@ -696,7 +696,13 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
               maxLength={6}
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value)}
-              placeholder="Enter PIN (Default: 1234)"
+              placeholder={
+                lang === 'hi'
+                  ? 'अपना पिन दर्ज करें'
+                  : lang === 'pa'
+                  ? 'ਆਪਣਾ ਪਿੰਨ ਦਰਜ ਕਰੋ'
+                  : 'Enter your PIN'
+              }
               className={`w-full py-2.5 px-4 text-center tracking-widest text-base font-mono rounded-xl bg-[var(--bg-card-sub)] border ${
                 pinError ? 'border-red-500 ring-2 ring-red-500/20' : 'border-[var(--border-color)]'
               } text-[var(--text-main)] focus:outline-hidden focus:ring-2 focus:ring-amber-500`}

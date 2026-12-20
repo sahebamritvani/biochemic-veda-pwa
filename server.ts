@@ -10,6 +10,7 @@ const PORT = Number(process.env.PORT) || 3000;
 
 app.use('/api/biochemic-assistant', express.json({ limit: '64kb' }));
 app.use('/api/facial-diagnosis', express.json({ limit: '4mb' }));
+app.use('/api/lab-report-analyze', express.json({ limit: '6mb' }));
 
 function createGeminiClient(apiKey: string) {
   return new GoogleGenAI({
@@ -585,6 +586,243 @@ ${BIOCHEMIC_CATALOG_CONTEXT}`;
     res.status(502).json({
       error: 'AI_REQUEST_FAILED',
       message: 'Could not reach online AI scan right now. Your offline facial report remains ready below.',
+    });
+  }
+});
+
+app.post('/api/lab-report-analyze', async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      res.status(503).json({
+        error: 'GEMINI_API_NOT_CONFIGURED',
+        message: 'Optional online AI scan is not configured. Paste values and use Analyze Offline.',
+      });
+      return;
+    }
+
+    const body = req.body as {
+      lang?: unknown;
+      reportText?: unknown;
+      fileDataUrl?: unknown;
+    };
+
+    const lang: 'en' | 'hi' | 'pa' =
+      body.lang === 'hi' || body.lang === 'pa' || body.lang === 'en' ? body.lang : 'hi';
+    const reportText = typeof body.reportText === 'string' ? body.reportText.trim().slice(0, 6000) : '';
+
+    let filePart:
+      | { type: 'image' | 'document'; mime_type: string; data: string }
+      | null = null;
+
+    if (typeof body.fileDataUrl === 'string' && body.fileDataUrl.length > 0) {
+      const m = body.fileDataUrl.match(
+        /^data:((?:image\/(?:jpeg|png|webp))|application\/pdf);base64,([A-Za-z0-9+/=]+)$/
+      );
+      if (!m) {
+        res.status(400).json({
+          error: 'INVALID_FILE',
+          message: 'Only JPG, PNG, WebP images or PDF lab reports are supported.',
+        });
+        return;
+      }
+      if (m[2].length > 5_600_000) {
+        res.status(413).json({
+          error: 'FILE_TOO_LARGE',
+          message: 'Report file is too large. Please upload a smaller image or PDF under 4 MB.',
+        });
+        return;
+      }
+      filePart = {
+        type: m[1] === 'application/pdf' ? 'document' : 'image',
+        mime_type: m[1],
+        data: m[2],
+      };
+    }
+
+    if (!reportText && !filePart) {
+      res.status(400).json({
+        error: 'EMPTY_REQUEST',
+        message: 'Provide lab report text or upload a report photo/PDF.',
+      });
+      return;
+    }
+
+    const targetLanguageLabel =
+      lang === 'hi'
+        ? 'Hindi (clear Devanagari script)'
+        : lang === 'pa'
+        ? 'Punjabi (clear Gurmukhi script)'
+        : 'English';
+
+    const ai = createGeminiClient(apiKey);
+
+    const systemInstruction = `You are an educational medical-literacy & Dr. W.H. Schüssler Biochemic wellness assistant.
+Read the uploaded lab report/prescription image/PDF or text and extract ONLY real visible biomarkers (do NOT guess or fabricate numbers).
+Explain each marker in simple, jargon-free ${targetLanguageLabel}.
+Set redFlagDetected = true if any critical/dangerous value appears (e.g., Hb < 8.5, Platelets < 100000, Glucose < 60 or > 250, Creatinine > 2.0, WBC > 16000, severe infection).
+Always advise following the qualified physician's prescribed medicines—never tell the user to stop/change doctor treatment.
+Only suggest valid saltIds from the 12 Tissue Salts and valid BC-1..BC-28 codes as supportive educational companions.
+${BIOCHEMIC_CATALOG_CONTEXT}`;
+
+    const inputParts: Array<Record<string, unknown>> = [];
+    if (filePart) {
+      inputParts.push(filePart);
+    }
+    inputParts.push({
+      type: 'text',
+      text: `Analyze this lab report/prescription. Additional text notes: ${reportText || 'none'}. Return summary, findings (markerName, detectedValue, unit, referenceRange, status low/normal/high/unknown, explanation, lifestyleTip), supportiveSalts (saltId, reason), bioCombinations (BC codes), redFlagDetected, and disclaimer.`,
+    });
+
+    const interaction = await ai.interactions.create({
+      model: 'gemini-helium',
+      system_instruction: systemInstruction,
+      store: false,
+      input: inputParts as unknown as string,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            summary: { type: 'string' },
+            redFlagDetected: { type: 'boolean' },
+            findings: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  markerName: { type: 'string' },
+                  detectedValue: { type: 'string' },
+                  unit: { type: 'string' },
+                  referenceRange: { type: 'string' },
+                  status: { type: 'string' },
+                  explanation: { type: 'string' },
+                  lifestyleTip: { type: 'string' },
+                },
+                required: ['markerName', 'detectedValue', 'status', 'explanation'],
+              },
+            },
+            supportiveSalts: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  saltId: { type: 'string' },
+                  reason: { type: 'string' },
+                },
+                required: ['saltId', 'reason'],
+              },
+            },
+            bioCombinations: {
+              type: 'array',
+              items: { type: 'string' },
+            },
+            disclaimer: { type: 'string' },
+          },
+          required: ['summary', 'findings'],
+        },
+      },
+    });
+
+    const rawText = interaction.output_text?.trim();
+    if (!rawText) {
+      res.status(502).json({
+        error: 'EMPTY_MODEL_RESPONSE',
+        message: 'AI returned an empty analysis. Please paste values and use Analyze Offline.',
+      });
+      return;
+    }
+
+    const parsed = JSON.parse(rawText) as {
+      summary?: string;
+      redFlagDetected?: boolean;
+      findings?: Array<{
+        markerName?: string;
+        detectedValue?: string;
+        unit?: string;
+        referenceRange?: string;
+        status?: string;
+        explanation?: string;
+        lifestyleTip?: string;
+      }>;
+      supportiveSalts?: Array<{ saltId?: string; reason?: string }>;
+      bioCombinations?: string[];
+      disclaimer?: string;
+    };
+
+    const loc = (s: string) => ({ en: s, hi: s, pa: s });
+
+    const findings = Array.isArray(parsed.findings)
+      ? parsed.findings.slice(0, 18).map((f, idx) => ({
+          id: `ai_marker_${idx}`,
+          markerName: loc(typeof f.markerName === 'string' ? f.markerName.slice(0, 80) : 'Marker'),
+          detectedValue: typeof f.detectedValue === 'string' ? f.detectedValue.slice(0, 40) : '—',
+          unit: typeof f.unit === 'string' ? f.unit.slice(0, 24) : '',
+          referenceRange: typeof f.referenceRange === 'string' ? f.referenceRange.slice(0, 48) : '—',
+          status:
+            f.status === 'low' || f.status === 'high' || f.status === 'normal'
+              ? f.status
+              : 'unknown',
+          explanation: loc(typeof f.explanation === 'string' ? f.explanation.slice(0, 320) : ''),
+          supportiveSaltIds: [],
+          bioCombinations: [],
+          lifestyleTip: loc(typeof f.lifestyleTip === 'string' ? f.lifestyleTip.slice(0, 220) : ''),
+        }))
+      : [];
+
+    const supportiveSalts = Array.isArray(parsed.supportiveSalts)
+      ? parsed.supportiveSalts
+          .filter(
+            (s): s is { saltId: string; reason?: string } =>
+              typeof s?.saltId === 'string' && VALID_SALT_IDS.has(s.saltId)
+          )
+          .slice(0, 5)
+          .map((s) => ({
+            saltId: s.saltId,
+            reason: loc(typeof s.reason === 'string' ? s.reason.slice(0, 260) : ''),
+          }))
+      : [];
+
+    const bioCombinations = Array.isArray(parsed.bioCombinations)
+      ? parsed.bioCombinations
+          .filter((c): c is string => typeof c === 'string' && VALID_BC_CODES.has(c.toUpperCase()))
+          .map((c) => c.toUpperCase())
+          .slice(0, 4)
+      : [];
+
+    res.json({
+      result: {
+        engine: 'ai',
+        analyzedAt: new Date().toISOString(),
+        findings,
+        supportiveSalts,
+        bioCombinations,
+        redFlagDetected: parsed.redFlagDetected === true,
+        summary: loc(typeof parsed.summary === 'string' ? parsed.summary.slice(0, 420) : ''),
+        disclaimer: loc(
+          typeof parsed.disclaimer === 'string'
+            ? parsed.disclaimer.slice(0, 320)
+            : 'Educational reference only. Discuss all lab reports with a qualified doctor and never stop prescribed treatment.'
+        ),
+      },
+    });
+  } catch (err: unknown) {
+    const errObj = err as { status?: number; message?: string };
+    const status = typeof errObj?.status === 'number' && errObj.status >= 400 ? errObj.status : 500;
+    const rawMsg = typeof errObj?.message === 'string' ? errObj.message : '';
+
+    if (status === 429 || rawMsg.includes('RESOURCE_EXHAUSTED')) {
+      res.status(429).json({
+        error: 'QUOTA_EXCEEDED',
+        message: 'AI quota reached. Paste values above and use Analyze Offline.',
+      });
+      return;
+    }
+
+    res.status(502).json({
+      error: 'AI_REQUEST_FAILED',
+      message: 'Online AI lab scan is unavailable right now. Paste values above and use Analyze Offline.',
     });
   }
 });

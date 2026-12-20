@@ -1,0 +1,363 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Users,
+  Plus,
+  Trash2,
+  Check,
+  Printer,
+  ShieldCheck,
+  Calendar,
+  BookOpen,
+} from 'lucide-react';
+import { Language, VaultTab } from '../types';
+import { calculateZodiacSaltFromDob } from '../data/holisticSaltsData';
+import { TISSUE_SALTS } from '../data/saltsData';
+import { EmergencySafetyBanner } from './EmergencySafetyBanner';
+
+export type FamilyAgeGroup = 'infant' | 'child' | 'adult' | 'senior';
+
+export interface FamilyMember {
+  id: string;
+  name: string;
+  ageGroup: FamilyAgeGroup;
+  ageYears: number;
+  dob?: string;
+  notes?: string;
+}
+
+const STORAGE_KEY = 'biochemic_family_profiles_v1';
+const ACTIVE_KEY = 'biochemic_active_family_member_id';
+
+function getDefaultDosageByGroup(group: FamilyAgeGroup, lang: Language): string {
+  const map: Record<FamilyAgeGroup, Record<Language, string>> = {
+    infant: {
+      en: 'Infant (0–2 yrs): 1–2 tablets FULLY DISSOLVED in boiled, cooled water (never dry!). Consult pediatrician.',
+      hi: 'शिशु (०–२ वर्ष): १–२ गोलियां उबालकर ठंडे किए स्वच्छ पानी में पूर्णतः घोलकर ही दें (सूखी गोली कभी न दें)।',
+      pa: 'ਸ਼ਿਸ਼ੂ (0–2 ਸਾਲ): 1–2 ਗੋਲੀਆਂ ਉਬਾਲ ਕੇ ਠੰਢੇ ਕੀਤੇ ਪਾਣੀ ਵਿੱਚ ਪੂਰੀ ਤਰ੍ਹਾਂ ਘੋਲ ਕੇ ਹੀ ਦਿਓ।',
+    },
+    child: {
+      en: 'Child (2–12 yrs): 2 tablets (dissolved in warm water for ages 2–5), 2–3 times daily.',
+      hi: 'बालक (२–१२ वर्ष): २ गोलियां (२–५ वर्ष हेतु पानी में घोलकर), दिन में २–३ बार।',
+      pa: 'ਬੱਚੇ (2–12 ਸਾਲ): 2 ਗੋਲੀਆਂ (2–5 ਸਾਲ ਲਈ ਪਾਣੀ ਵਿੱਚ ਘੋਲ ਕੇ), ਦਿਨ ਵਿੱਚ 2–3 ਵਾਰ।',
+    },
+    adult: {
+      en: 'Adult (13–59 yrs): 4 tablets dissolved slowly under tongue or in warm water, 3 times daily.',
+      hi: 'वयस्क (१३–५९ वर्ष): ४ गोलियां जीभ के नीचे घोलें या गुनगुने पानी में, दिन में ३ बार।',
+      pa: 'ਬਾਲਗ (13–59 ਸਾਲ): 4 ਗੋਲੀਆਂ ਜੀਭ ਹੇਠਾਂ ਜਾਂ ਕੋਸੇ ਪਾਣੀ ਵਿੱਚ, ਦਿਨ ਵਿੱਚ 3 ਵਾਰ।',
+    },
+    senior: {
+      en: 'Senior (60+ yrs): 3–4 tablets dissolved gently in warm water, 2–3 times daily. Review with physician alongside regular meds.',
+      hi: 'वरिष्ठ (६०+ वर्ष): ३–४ गोलियां गुनगुने पानी में घोलकर दिन में २–३ बार। नियमित दवाओं के साथ डॉक्टर से जांच कराएं।',
+      pa: 'ਬਜ਼ੁਰਗ (60+ ਸਾਲ): 3–4 ਗੋਲੀਆਂ ਕੋਸੇ ਪਾਣੀ ਵਿੱਚ, ਦਿਨ ਵਿੱਚ 2–3 ਵਾਰ।',
+    },
+  };
+  return map[group][lang];
+}
+
+interface FamilyProfileManagerProps {
+  lang: Language;
+  onNavigateVault?: (tab: VaultTab, preselectedSaltId?: string) => void;
+  playChime?: () => void;
+}
+
+export const FamilyProfileManager: React.FC<FamilyProfileManagerProps> = ({
+  lang,
+  onNavigateVault,
+  playChime,
+}) => {
+  const [members, setMembers] = useState<FamilyMember[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore
+    }
+    return [
+      { id: 'mem_default', name: 'Primary Member', ageGroup: 'adult', ageYears: 32 },
+    ];
+  });
+
+  const [activeId, setActiveId] = useState<string>(() => {
+    try {
+      return localStorage.getItem(ACTIVE_KEY) || 'mem_default';
+    } catch {
+      return 'mem_default';
+    }
+  });
+
+  const [showAdd, setShowAdd] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newGroup, setNewGroup] = useState<FamilyAgeGroup>('adult');
+  const [newAge, setNewAge] = useState('30');
+  const [newDob, setNewDob] = useState('');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+      localStorage.setItem(ACTIVE_KEY, activeId);
+    } catch {
+      // ignore
+    }
+  }, [members, activeId]);
+
+  const activeMember = members.find((m) => m.id === activeId) || members[0];
+  const zodiacMatch = activeMember?.dob ? calculateZodiacSaltFromDob(activeMember.dob) : null;
+  const birthSalt = zodiacMatch ? TISSUE_SALTS.find((s) => s.id === zodiacMatch.saltId) : null;
+
+  const t = {
+    en: {
+      heading: 'Multi-Member Family Profiles',
+      sub: 'Quickly switch between Infant, Child, Adult, and Senior members for age-appropriate dosage guidance',
+      addBtn: 'Add Member',
+      namePh: 'Member name (e.g., Aarav, Maa, Dadaji)',
+      saveBtn: 'Save Member',
+      cancelBtn: 'Cancel',
+      activeLabel: 'Active Dosage Guidance:',
+      birthSaltLabel: 'Traditional DOB Cell Salt:',
+      printBtn: 'Print / Save Practitioner Summary PDF',
+      printNote: 'Private locked Caregiver Journal entries are excluded automatically for your privacy.',
+      groups: {
+        infant: 'Infant (0–2)',
+        child: 'Child (2–12)',
+        adult: 'Adult (13–59)',
+        senior: 'Senior (60+)',
+      },
+    },
+    hi: {
+      heading: 'परिवार सदस्य प्रोफाइल (Multi-Member)',
+      sub: 'शिशु, बालक, वयस्क और वरिष्ठ सदस्यों के लिए आयु-अनुसार सुरक्षित मात्रा मार्गदर्शन',
+      addBtn: 'सदस्य जोड़ें',
+      namePh: 'सदस्य का नाम (जैसे आरव, माताजी, दादाजी)',
+      saveBtn: 'सहेजें',
+      cancelBtn: 'रद्द करें',
+      activeLabel: 'सक्रिय आयु-अनुसार मात्रा संदर्भ:',
+      birthSaltLabel: 'जन्मतिथि अनुसार जन्म लवण:',
+      printBtn: 'चिकित्सक सारांश प्रिंट / PDF सहेजें',
+      printNote: 'आपकी गोपनीयता हेतु लॉक की गई निजी दैनिकी प्रविष्टियां इसमें शामिल नहीं होतीं।',
+      groups: {
+        infant: 'शिशु (0–2)',
+        child: 'बालक (2–12)',
+        adult: 'वयस्क (13–59)',
+        senior: 'वरिष्ठ (60+)',
+      },
+    },
+    pa: {
+      heading: 'ਪਰਿਵਾਰਕ ਮੈਂਬਰ ਪ੍ਰੋਫਾਈਲ',
+      sub: 'ਸ਼ਿਸ਼ੂ, ਬੱਚੇ, ਬਾਲਗ ਤੇ ਬਜ਼ੁਰਗਾਂ ਲਈ ਉਮਰ ਅਨੁਸਾਰ ਸੁਰੱਖਿਅਤ ਖੁਰਾਕ ਜਾਣਕਾਰੀ',
+      addBtn: 'ਮੈਂਬਰ ਸ਼ਾਮਲ ਕਰੋ',
+      namePh: 'ਨਾਮ (ਜਿਵੇਂ ਆਰਵ, ਮਾਤਾ ਜੀ, ਦਾਦਾ ਜੀ)',
+      saveBtn: 'ਸੇਵ ਕਰੋ',
+      cancelBtn: 'ਰੱਦ ਕਰੋ',
+      activeLabel: 'ਉਮਰ ਅਨੁਸਾਰ ਖੁਰਾਕ ਜਾਣਕਾਰੀ:',
+      birthSaltLabel: 'ਜਨਮ ਤਾਰੀਖ ਅਨੁਸਾਰ ਜਨਮ ਲੂਣ:',
+      printBtn: 'ਡਾਕਟਰੀ ਸਾਰ ਪ੍ਰਿੰਟ / PDF ਸੇਵ ਕਰੋ',
+      printNote: 'ਤੁਹਾਡੀ ਨਿੱਜਤਾ ਲਈ ਲੌਕ ਕੀਤੀਆਂ ਡਾਇਰੀ ਐਂਟਰੀਆਂ ਸ਼ਾਮਲ ਨਹੀਂ ਕੀਤੀਆਂ ਜਾਂਦੀਆਂ।',
+      groups: {
+        infant: 'ਸ਼ਿਸ਼ੂ (0–2)',
+        child: 'ਬੱਚੇ (2–12)',
+        adult: 'ਬਾਲਗ (13–59)',
+        senior: 'ਬਜ਼ੁਰਗ (60+)',
+      },
+    },
+  }[lang];
+
+  const handleAddMember = () => {
+    if (!newName.trim()) return;
+    const member: FamilyMember = {
+      id: 'mem_' + Date.now(),
+      name: newName.trim().slice(0, 40),
+      ageGroup: newGroup,
+      ageYears: Math.max(0, Number(newAge) || 0),
+      dob: newDob || undefined,
+    };
+    setMembers((prev) => [...prev, member]);
+    setActiveId(member.id);
+    setNewName('');
+    setNewDob('');
+    setShowAdd(false);
+    playChime?.();
+  };
+
+  const handleDelete = (id: string) => {
+    if (members.length <= 1) return;
+    const updated = members.filter((m) => m.id !== id);
+    setMembers(updated);
+    if (activeId === id) setActiveId(updated[0].id);
+    playChime?.();
+  };
+
+  const handlePrintSummary = () => {
+    playChime?.();
+    window.print();
+  };
+
+  return (
+    <section
+      aria-label={t.heading}
+      className="rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-5 space-y-4 mb-4"
+    >
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-color)] pb-3">
+        <div>
+          <h3 className="text-base font-bold font-serif text-[var(--text-main)] flex items-center gap-2">
+            <Users className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
+            <span>{t.heading}</span>
+          </h3>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">{t.sub}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowAdd((v) => !v)}
+          className="self-start min-h-[40px] px-3 rounded-xl bg-[var(--accent-primary)] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer no-print"
+        >
+          <Plus className="w-4 h-4" />
+          <span>{t.addBtn}</span>
+        </button>
+      </div>
+
+      {/* Add Member Form */}
+      {showAdd && (
+        <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-2.5 no-print">
+          <input
+            type="text"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            placeholder={t.namePh}
+            className="w-full min-h-[42px] px-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-main)]"
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <select
+              value={newGroup}
+              onChange={(e) => setNewGroup(e.target.value as FamilyAgeGroup)}
+              className="min-h-[42px] px-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-main)]"
+            >
+              <option value="infant">{t.groups.infant}</option>
+              <option value="child">{t.groups.child}</option>
+              <option value="adult">{t.groups.adult}</option>
+              <option value="senior">{t.groups.senior}</option>
+            </select>
+            <input
+              type="number"
+              min={0}
+              max={120}
+              value={newAge}
+              onChange={(e) => setNewAge(e.target.value)}
+              placeholder="Age"
+              className="min-h-[42px] px-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-main)]"
+            />
+            <input
+              type="date"
+              value={newDob}
+              onChange={(e) => setNewDob(e.target.value)}
+              className="min-h-[42px] px-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-main)]"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleAddMember}
+              className="min-h-[40px] px-4 rounded-xl bg-[var(--accent-primary)] text-white text-xs font-semibold cursor-pointer"
+            >
+              {t.saveBtn}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAdd(false)}
+              className="min-h-[40px] px-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-[var(--text-main)] text-xs font-semibold cursor-pointer"
+            >
+              {t.cancelBtn}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Member Chips */}
+      <div className="flex flex-wrap gap-2">
+        {members.map((m) => {
+          const active = m.id === activeMember.id;
+          return (
+            <div key={m.id} className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveId(m.id);
+                  playChime?.();
+                }}
+                className={`min-h-[40px] px-3 rounded-xl text-xs font-semibold border flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  active
+                    ? 'bg-amber-500/20 border-amber-600 text-[var(--text-main)]'
+                    : 'bg-[var(--bg-card-sub)] border-[var(--border-color)] text-[var(--text-muted)]'
+                }`}
+              >
+                {active && <Check className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />}
+                <span>{m.name}</span>
+                <span className="text-[10px] opacity-75">· {t.groups[m.ageGroup]}</span>
+              </button>
+              {members.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => handleDelete(m.id)}
+                  className="min-h-[40px] w-8 rounded-xl text-rose-600 hover:bg-rose-500/10 flex items-center justify-center cursor-pointer no-print"
+                  aria-label="Remove member"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Active Member Guidance Card (Also Prints Cleanly as Practitioner Summary) */}
+      <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-2 text-xs">
+        <div className="font-bold text-[var(--text-main)]">
+          {activeMember.name} · {t.groups[activeMember.ageGroup]} ({activeMember.ageYears} yrs)
+        </div>
+        <div>
+          <span className="font-semibold text-amber-800 dark:text-amber-300">{t.activeLabel} </span>
+          <span className="text-[var(--text-main)]">
+            {getDefaultDosageByGroup(activeMember.ageGroup, lang)}
+          </span>
+        </div>
+        {zodiacMatch && birthSalt && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Calendar className="w-3.5 h-3.5 text-amber-700" />
+            <span className="font-semibold">{t.birthSaltLabel}</span>
+            <span>
+              {zodiacMatch.symbol} {zodiacMatch.signName[lang]} → #{birthSalt.number} {birthSalt.latinName}
+            </span>
+            {onNavigateVault && (
+              <button
+                type="button"
+                onClick={() => onNavigateVault('pothi', birthSalt.id)}
+                className="text-[var(--accent-primary)] font-semibold hover:underline flex items-center gap-1 cursor-pointer no-print"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Pothi</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <EmergencySafetyBanner lang={lang} compact />
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 no-print">
+        <button
+          type="button"
+          onClick={handlePrintSummary}
+          className="min-h-[44px] px-4 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-main)] flex items-center justify-center gap-2 cursor-pointer hover:border-amber-500"
+        >
+          <Printer className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+          <span>{t.printBtn}</span>
+        </button>
+        <span className="text-[11px] text-[var(--text-muted)] flex items-center gap-1">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+          <span>{t.printNote}</span>
+        </span>
+      </div>
+    </section>
+  );
+};

@@ -10,6 +10,8 @@ interface HeaderProps {
   onThemeChange: (newTheme: ThemeMode) => void;
   audioEnabled: boolean;
   onToggleAudio: () => void;
+  seniorMode?: boolean;
+  onToggleSeniorMode?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -19,6 +21,8 @@ export const Header: React.FC<HeaderProps> = ({
   onThemeChange,
   audioEnabled,
   onToggleAudio,
+  seniorMode = false,
+  onToggleSeniorMode,
 }) => {
   const sacredTitles: Record<Language, string> = {
     hi: '🌿 ।।जैव-चिकित्सा वेद।। 🌿',
@@ -83,9 +87,26 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </div>
 
-          {/* Right Tools: PWA Button + Audio + Theme Modes */}
+          {/* Right Tools: PWA Button + Senior A+ + Audio + Theme Modes */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <PWAInstallButton lang={lang} />
+
+            {onToggleSeniorMode && (
+              <button
+                type="button"
+                onClick={onToggleSeniorMode}
+                className={`px-1.5 py-1 rounded-full text-[10px] sm:text-xs font-extrabold border transition-colors cursor-pointer shrink-0 ${
+                  seniorMode
+                    ? 'bg-amber-600 text-white border-amber-600'
+                    : 'bg-[var(--bg-card-sub)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
+                }`}
+                title={lang === 'hi' ? 'बड़े अक्षर (वरिष्ठ मोड)' : lang === 'pa' ? 'ਵੱਡੇ ਅੱਖਰ (ਬਜ਼ੁਰਗ ਮੋਡ)' : 'Senior Large Font Mode'}
+                aria-label="Toggle Senior Large Font Mode"
+                aria-pressed={seniorMode}
+              >
+                A+
+              </button>
+            )}
 
             {/* Audio chime toggle */}
             <button

@@ -35,6 +35,8 @@ import { VaultAmritvani } from './components/VaultAmritvani';
 import { FirstLaunchDisclaimer } from './components/FirstLaunchDisclaimer';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
 import { BiochemicAssistant } from './components/BiochemicAssistant';
+import { FamilyProfileManager } from './components/FamilyProfileManager';
+import { SmartDosageTimer } from './components/SmartDosageTimer';
 
 export default function App() {
   // Multilingual State (Hindi, Punjabi, English)
@@ -82,6 +84,32 @@ export default function App() {
       return true;
     }
   });
+
+  // Senior Mode (Large Font Scaling)
+  const [seniorMode, setSeniorMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('biochem_veda_senior_mode') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('senior-mode', seniorMode);
+  }, [seniorMode]);
+
+  const handleToggleSeniorMode = () => {
+    setSeniorMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('biochem_veda_senior_mode', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+    playChime();
+  };
 
   // Save language and theme to local storage
   const handleLanguageChange = (newLang: Language) => {
@@ -247,6 +275,8 @@ export default function App() {
         onThemeChange={handleThemeChange}
         audioEnabled={audioEnabled}
         onToggleAudio={handleToggleAudio}
+        seniorMode={seniorMode}
+        onToggleSeniorMode={handleToggleSeniorMode}
       />
 
       {/* Main Container Stage */}
@@ -354,20 +384,30 @@ export default function App() {
         )}
 
         {activeTab === 'notebook' && (
-          <VaultNotebook
-            lang={lang}
-            preselectedSaltId={preselectedSaltId}
-            assistantPrefill={assistantPrefill}
-            playChime={playChime}
-          />
+          <>
+            <SmartDosageTimer lang={lang} playChime={playChime} />
+            <VaultNotebook
+              lang={lang}
+              preselectedSaltId={preselectedSaltId}
+              assistantPrefill={assistantPrefill}
+              playChime={playChime}
+            />
+          </>
         )}
 
         {activeTab === 'profile' && (
-          <VaultProfile
-            lang={lang}
-            onNavigateVault={navigateVault}
-            playChime={playChime}
-          />
+          <>
+            <FamilyProfileManager
+              lang={lang}
+              onNavigateVault={navigateVault}
+              playChime={playChime}
+            />
+            <VaultProfile
+              lang={lang}
+              onNavigateVault={navigateVault}
+              playChime={playChime}
+            />
+          </>
         )}
 
         {activeTab === 'quiz' && (

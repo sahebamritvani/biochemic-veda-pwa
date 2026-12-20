@@ -706,12 +706,7 @@ export async function analyzeFaceImageOffline(dataUrl: string): Promise<{
     suggested.add('acne_blemishes');
   }
 
-  // Always offer at least 2 baseline indicators if lighting is very flat
-  if (suggested.size === 0) {
-    suggested.add('eye_shadows');
-    suggested.add('dry_cracked_lips');
-  }
-
+  // Keep suggested signs strictly evidence-based (empty array is valid under flat lighting)
   return {
     metrics,
     lighting,
@@ -745,10 +740,78 @@ export function buildFaceDiagnosisReport(
     }
   }
 
-  // Fallback gentle baseline if user clears every chip
-  if (Object.keys(saltScores).length === 0) {
-    saltScores['calc-phos'] = { score: 1, zones: new Set(['complexion_skin']) };
-    saltScores['nat-mur'] = { score: 1, zones: new Set(['lips_mouth']) };
+  // Strictly evidence-based: never fabricate default salts when 0 signs are confirmed
+  if (activeChips.length === 0) {
+    const zoneKeysEmpty: FacialZoneKey[] = [
+      'forehead',
+      'eyes',
+      'cheeks',
+      'nose',
+      'lips_mouth',
+      'complexion_skin',
+    ];
+    return {
+      engine,
+      analyzedAt: new Date().toISOString(),
+      lighting,
+      summary: {
+        en: 'No prominent facial deficiency sign is confirmed yet. Please review your face in natural daylight and tap any clearly visible signs below to generate an evidence-based tissue salt match.',
+        hi: 'अभी कोई प्रमुख मुखाकृति कमी संकेत पुष्ट नहीं हुआ है। कृपया प्राकृतिक रोशनी में दर्पण देखकर जो संकेत स्पष्ट दिखें, उन्हें नीचे चुनें—बिना पुष्ट संकेत के कोई भी दवा अनुमानित रूप से नहीं दिखाई जाएगी।',
+        pa: 'ਹਾਲੇ ਕੋਈ ਪ੍ਰਮੁੱਖ ਚਿਹਰਾ ਘਾਟ ਸੰਕੇਤ ਪੁਸ਼ਟ ਨਹੀਂ ਹੋਇਆ। ਕਿਰਪਾ ਕਰਕੇ ਕੁਦਰਤੀ ਰੋਸ਼ਨੀ ਵਿੱਚ ਜੋ ਸੰਕੇਤ ਸਾਫ਼ ਦਿਸਣ, ਉਨ੍ਹਾਂ ਨੂੰ ਹੇਠਾਂ ਚੁਣੋ—ਬਿਨਾਂ ਸਬੂਤ ਦੇ ਕੋਈ ਦਵਾਈ ਨਹੀਂ ਦਿਖਾਈ ਜਾਵੇਗੀ।',
+      },
+      detectedChipIds: [],
+      topSalts: [],
+      bioCombinations: [],
+      zoneRows: zoneKeysEmpty.map((zone) => {
+        const m = metrics.find((x) => x.zone === zone);
+        const lumText = m ? `${m.avgLuminance}` : '—';
+        const shinePct = m ? `${Math.round(m.shineRatio * 100)}%` : '—';
+        return {
+          zone,
+          label: ZONE_LABELS[zone],
+          metricSummary: m
+            ? {
+                en: `Brightness ${lumText} · Shine ${shinePct}${zone === 'eyes' ? ` · Shadow Δ${m.shadowContrast}` : ''}`,
+                hi: `चमक ${lumText} · शाइन ${shinePct}${zone === 'eyes' ? ` · छाया अंतर ${m.shadowContrast}` : ''}`,
+                pa: `ਰੋਸ਼ਨੀ ${lumText} · ਚਮਕ ${shinePct}${zone === 'eyes' ? ` · ਛਾਂ ਅੰਤਰ ${m.shadowContrast}` : ''}`,
+              }
+            : { en: 'Visual verification zone', hi: 'प्रत्यक्ष पुष्टि क्षेत्र', pa: 'ਸਿੱਧੀ ਪੁਸ਼ਟੀ ਖੇਤਰ' },
+          observedCue: {
+            en: 'Not confirmed — select visible signs below if present',
+            hi: 'पुष्टि नहीं — यदि संकेत दिखे तो नीचे से चुनें',
+            pa: 'ਪੁਸ਼ਟੀ ਨਹੀਂ — ਜੇ ਸੰਕੇਤ ਦਿਸੇ ਤਾਂ ਹੇਠਾਂ ਚੁਣੋ',
+          },
+          matchedSaltId: '',
+          confidence: 'mild',
+          tissueNote: {
+            en: 'Lighting and camera sensors cannot confirm subtle skin signs automatically.',
+            hi: 'रोशनी व कैमरा सेंसर सूक्ष्म त्वचा संकेतों की स्वतः पुष्टि नहीं कर सकते।',
+            pa: 'ਰੋਸ਼ਨੀ ਤੇ ਕੈਮਰਾ ਸੂਖਮ ਨਿਸ਼ਾਨਾਂ ਦੀ ਖੁਦ ਪੁਸ਼ਟੀ ਨਹੀਂ ਕਰ ਸਕਦੇ।',
+          },
+        };
+      }),
+      potencyGuidance: {
+        en: 'Select at least 1 confirmed facial sign above to view Dr. Schüssler potency guidance.',
+        hi: 'क्षमता व सेवन संदर्भ देखने हेतु कृपया ऊपर कम से कम १ स्पष्ट मुखाकृति संकेत चुनें।',
+        pa: 'ਖੁਰਾਕ ਜਾਣਕਾਰੀ ਲਈ ਘੱਟੋ-ਘੱਟ 1 ਸਪੱਸ਼ਟ ਚਿਹਰਾ ਸੰਕੇਤ ਚੁਣੋ।',
+      },
+      dietLifestyleTips: {
+        en: ['Retake your portrait in soft natural daylight facing a window without filters.'],
+        hi: ['बिना फिल्टर के खिड़की के पास दिन की प्राकृतिक रोशनी में स्पष्ट फोटो लें।'],
+        pa: ['ਬਿਨਾਂ ਫਿਲਟਰ ਦੇ ਕੁਦਰਤੀ ਰੋਸ਼ਨੀ ਵਿੱਚ ਸਾਫ਼ ਫੋਟੋ ਲਓ।'],
+      },
+      pediatricSafety: {
+        en: 'Pediatric Safety: Never give dry tablets directly to infants or toddlers (0–5 yrs). Always dissolve completely in clean lukewarm water under practitioner guidance.',
+        hi: 'शिशु सुरक्षा चेतावनी: छोटे बच्चों (0–5 वर्ष) को कभी भी सूखी गोली सीधे न दें। हमेशा उबालकर ठंडे किए स्वच्छ पानी में घोलकर चिकित्सक की देखरेख में ही दें।',
+        pa: 'ਬਾਲ ਸੁਰੱਖਿਆ: ਛੋਟੇ ਬੱਚਿਆਂ (0–5 ਸਾਲ) ਨੂੰ ਸੁੱਕੀ ਗੋਲੀ ਸਿੱਧੀ ਨਾ ਦਿਓ। ਹਮੇਸ਼ਾ ਸਾਫ਼ ਕੋਸੇ ਪਾਣੀ ਵਿੱਚ ਘੋਲ ਕੇ ਹੀ ਦਿਓ।',
+      },
+      medicalDisclaimer: {
+        en: 'Educational wellness reference only — optical pixel checks cannot medically diagnose disease. Consult a qualified doctor for persistent or severe symptoms.',
+        hi: 'केवल शैक्षणिक स्वास्थ्य संदर्भ — फोटो विश्लेषण चिकित्सा निदान नहीं है। गंभीर या लगातार लक्षणों हेतु योग्य चिकित्सक से परामर्श लें।',
+        pa: 'ਸਿਰਫ਼ ਵਿਦਿਅਕ ਸਿਹਤ ਜਾਣਕਾਰੀ — ਫੋਟੋ ਜਾਂਚ ਡਾਕਟਰੀ ਨਿਦਾਨ ਨਹੀਂ ਹੈ। ਗੰਭੀਰ ਲੱਛਣਾਂ ਲਈ ਡਾਕਟਰ ਦੀ ਸਲਾਹ ਲਓ।',
+      },
+      zoneMetrics: metrics,
+    };
   }
 
   const rankedSalts = Object.entries(saltScores)

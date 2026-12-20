@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+# Private reference charts (never commit or expose raw .webp charts publicly)
+private_charts/
+*.webp
+public/assets/aistudio/*.pdf
+private_charts/*.pdf
+

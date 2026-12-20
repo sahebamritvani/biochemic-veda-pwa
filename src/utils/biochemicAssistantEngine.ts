@@ -9,6 +9,26 @@ import { TISSUE_SALTS } from '../data/saltsData';
 import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
 import { REPERTORY_CATEGORIES } from '../data/repertoryData';
 import { FACIAL_SIGNS } from '../data/facialSignsData';
+import { TONGUE_SIGNS } from '../data/tongueSignsData';
+import { HOLISTIC_SALTS_DATA } from '../data/holisticSaltsData';
+import {
+  FIVE_ELEMENTS_HERBS_DATA,
+  PREGNANCY_MONTH_GUIDES,
+} from '../data/extendedHolisticCharts';
+import { EMERGENCY_COPY } from '../components/EmergencySafetyBanner';
+import {
+  BIOCHEMIC_HISTORY,
+  NEW_ERA_COMBINATIONS,
+  formatHistoryReplyText,
+} from '../data/biochemicFoundationsData';
+
+const RED_FLAG_PATTERNS = [
+  'chest pain', 'heart attack', 'can\'t breathe', 'cannot breathe', 'breathing trouble',
+  'shortness of breath', 'unconscious', 'fainted', '104', '105', 'seizure',
+  'pregnancy bleeding', 'heavy bleeding', 'severe infection', 'suicidal',
+  'सीने में दर्द', 'सांस नहीं', 'सांस की तकलीफ', 'बेहोश', '104°', 'गंभीर संक्रमण',
+  'ਛਾਤੀ ਵਿੱਚ ਦਰਦ', 'ਸਾਹ ਨਹੀਂ', 'ਬੇਹੋਸ਼',
+];
 
 type SymptomDomain =
   | 'respiratory_fever'
@@ -505,6 +525,32 @@ export function runOfflineBiochemicEngine(params: {
   const userMessages = messages.filter((m) => m.sender === 'user');
   const combinedText = userMessages.map((m) => m.text).join(' ').toLowerCase();
   const domain = detectDomain(combinedText);
+  const hasRedFlag = RED_FLAG_PATTERNS.some((kw) => combinedText.includes(kw));
+
+  // Immediate emergency red-flag response (bypass clarifying questions!)
+  if (hasRedFlag) {
+    const emergency = EMERGENCY_COPY[lang];
+    return {
+      stage: 'recommend',
+      reply: `🚨 ${emergency.title}: ${emergency.redFlags}`,
+      primarySalts: [],
+      supportiveSalts: [],
+      bioCombinations: [],
+      medicalConsultNote: emergency.disclaimer,
+    };
+  }
+
+  // Verified Biochemic origin, history, trituration & chemical-safety Q&A
+  if (BIOCHEMIC_HISTORY.searchKeywords.some((kw) => combinedText.includes(kw.toLowerCase()))) {
+    return {
+      stage: 'recommend',
+      reply: formatHistoryReplyText(lang),
+      primarySalts: [],
+      supportiveSalts: [],
+      bioCombinations: [],
+      medicalConsultNote: EMERGENCY_COPY[lang].disclaimer,
+    };
+  }
 
   // Stage 1: Interactive clarifying intake before recommending (unless already clarified or forced)
   const hasRichClues =
@@ -585,6 +631,68 @@ export function runOfflineBiochemicEngine(params: {
     }
   }
 
+  // 3b. Verified Tongue Diagnosis indicator matching
+  for (const ts of TONGUE_SIGNS) {
+    const hay = `${ts.shortLabel.en} ${ts.shortLabel.hi} ${ts.shortLabel.pa} ${ts.appearance.en} ${ts.tasteOrSensation.en}`.toLowerCase();
+    let overlap = 0;
+    for (const tok of tokens) {
+      if (hay.includes(tok)) overlap++;
+    }
+    if (overlap >= 2) {
+      Object.entries(ts.saltWeights).forEach(([id, w]) => {
+        saltScores[id] = (saltScores[id] || 0) + w * 1.5;
+      });
+      ts.bcCodes.forEach((c) => {
+        bcScores[c] = (bcScores[c] || 0) + 3;
+      });
+    }
+  }
+
+  // 3c. Expandable Holistic Encyclopedia (cravings, seasons, zodiac, education, lab terms)
+  for (const [sId, rec] of Object.entries(HOLISTIC_SALTS_DATA)) {
+    const hay = `${rec.cravingsAversions.en} ${rec.cravingsAversions.hi} ${rec.cravingsAversions.pa} ${rec.educationLearning.en} ${rec.timeSeasonsAges.season.en} ${rec.zodiacInfo.signName.en} ${rec.zodiacInfo.signName.hi} ${rec.zodiacInfo.signName.pa} ${rec.labCorrelations.en} ${rec.ayurvedaElementsChakras.dosha.en}`.toLowerCase();
+    let overlap = 0;
+    for (const tok of tokens) {
+      if (tok.length >= 4 && hay.includes(tok)) overlap++;
+    }
+    if (overlap >= 2) {
+      saltScores[sId] = (saltScores[sId] || 0) + Math.min(6, overlap * 1.5);
+    }
+  }
+
+  // 3d. Five Elements (Wu Xing), Organ Pairs & Ayurvedic Herbs matching
+  for (const [sId, entry] of Object.entries(FIVE_ELEMENTS_HERBS_DATA)) {
+    const hay = `${entry.wuXingElement.en} ${entry.wuXingElement.hi} ${entry.wuXingElement.pa} ${entry.organPair.en} ${entry.ayurvedicHerbs.en} ${entry.ayurvedicHerbs.hi} ${entry.ayurvedicHerbs.pa}`.toLowerCase();
+    let overlap = 0;
+    for (const tok of tokens) {
+      if (tok.length >= 4 && hay.includes(tok)) overlap++;
+    }
+    if (overlap >= 1) {
+      saltScores[sId] = (saltScores[sId] || 0) + Math.min(5, overlap * 2);
+    }
+  }
+
+  // 3e. Pregnancy Months 1–9 schedule matching (safety-first educational context)
+  const isPregnancyQuery =
+    combinedText.includes('pregnancy') ||
+    combinedText.includes('pregnant') ||
+    combinedText.includes('trimester') ||
+    combinedText.includes('गर्भ') ||
+    combinedText.includes('ਗਰਭ');
+  if (isPregnancyQuery) {
+    for (const m of PREGNANCY_MONTH_GUIDES) {
+      const monthMatch =
+        new RegExp(`\\bmonth\\s*${m.month}\\b`, 'i').test(combinedText) ||
+        combinedText.includes(`माह ${m.month}`) ||
+        combinedText.includes(`ਮਹੀਨਾ ${m.month}`);
+      if (monthMatch) {
+        m.recommendedSalts.forEach((id) => {
+          saltScores[id] = (saltScores[id] || 0) + 5;
+        });
+      }
+    }
+  }
+
   for (const bc of BIO_COMBINATIONS) {
     const hay = `${bc.title.en} ${bc.title.hi} ${bc.indications.en.join(' ')} ${bc.indications.hi.join(' ')}`.toLowerCase();
     let overlap = 0;
@@ -593,6 +701,22 @@ export function runOfflineBiochemicEngine(params: {
     }
     if (overlap >= 1) {
       bcScores[bc.code] = (bcScores[bc.code] || 0) + overlap * 2;
+    }
+  }
+
+  for (const combo of NEW_ERA_COMBINATIONS) {
+    const hay = `${combo.focus.en} ${combo.focus.hi} ${combo.focus.pa}`.toLowerCase();
+    let overlap = 0;
+    for (const tok of tokens) {
+      if (hay.includes(tok)) overlap++;
+    }
+    if (overlap >= 2) {
+      const boost = Math.min(4, overlap * 1.5);
+      for (const saltId of combo.saltIds) {
+        if (saltScores[saltId] !== undefined) {
+          saltScores[saltId] += boost;
+        }
+      }
     }
   }
 

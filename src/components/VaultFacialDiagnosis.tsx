@@ -14,6 +14,9 @@ import { FACIAL_SIGNS } from '../data/facialSignsData';
 import { TISSUE_SALTS } from '../data/saltsData';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
 import { FacePhotoAnalyzer } from './FacePhotoAnalyzer';
+import { TongueDiagnosisStudio } from './TongueDiagnosisStudio';
+import { LabReportAnalyzer } from './LabReportAnalyzer';
+import { FileText, ScanFace } from 'lucide-react';
 
 interface VaultFacialDiagnosisProps {
   lang: Language;
@@ -28,6 +31,7 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
   onOpenAssistantWithContext,
   playChime,
 }) => {
+  const [activeStudio, setActiveStudio] = useState<'face' | 'tongue' | 'lab'>('face');
   const [activeZone, setActiveZone] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [quickAddedSignId, setQuickAddedSignId] = useState<string | null>(null);
@@ -153,15 +157,89 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
 
   return (
     <div className="w-full pb-16 space-y-4">
-      {/* Offline-First Face Photo Analysis Studio */}
-      <FacePhotoAnalyzer
-        lang={lang}
-        onNavigateVault={onNavigateVault}
-        onOpenAssistantWithContext={onOpenAssistantWithContext}
-        playChime={playChime}
-      />
+      {/* Studio Switcher: Face | Tongue | Lab Report */}
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveStudio('face');
+            playChime?.();
+          }}
+          className={`min-h-[44px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+            activeStudio === 'face'
+              ? 'bg-[var(--accent-primary)] text-white'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+          }`}
+        >
+          <ScanFace className="w-4 h-4 shrink-0" />
+          <span className="truncate">
+            {lang === 'hi' ? 'मुखाकृति' : lang === 'pa' ? 'ਚਿਹਰਾ' : 'Face Photo'}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveStudio('tongue');
+            playChime?.();
+          }}
+          className={`min-h-[44px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+            activeStudio === 'tongue'
+              ? 'bg-[var(--accent-primary)] text-white'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+          }`}
+        >
+          <Sparkles className="w-4 h-4 shrink-0" />
+          <span className="truncate">
+            {lang === 'hi' ? 'जिह्वा परीक्षण' : lang === 'pa' ? 'ਜੀਭ ਜਾਂਚ' : 'Tongue'}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveStudio('lab');
+            playChime?.();
+          }}
+          className={`min-h-[44px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+            activeStudio === 'lab'
+              ? 'bg-[var(--accent-primary)] text-white'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+          }`}
+        >
+          <FileText className="w-4 h-4 shrink-0" />
+          <span className="truncate">
+            {lang === 'hi' ? 'लैब रिपोर्ट' : lang === 'pa' ? 'ਲੈਬ ਰਿਪੋਰਟ' : 'Lab Report'}
+          </span>
+        </button>
+      </div>
 
-      {/* Top Banner and Vault Headline */}
+      {activeStudio === 'tongue' && (
+        <TongueDiagnosisStudio
+          lang={lang}
+          onNavigateVault={onNavigateVault}
+          onOpenAssistantWithContext={onOpenAssistantWithContext}
+          playChime={playChime}
+        />
+      )}
+
+      {activeStudio === 'lab' && (
+        <LabReportAnalyzer
+          lang={lang}
+          onNavigateVault={onNavigateVault}
+          playChime={playChime}
+        />
+      )}
+
+      {activeStudio === 'face' && (
+        <>
+          {/* Offline-First Face Photo Analysis Studio */}
+          <FacePhotoAnalyzer
+            lang={lang}
+            onNavigateVault={onNavigateVault}
+            onOpenAssistantWithContext={onOpenAssistantWithContext}
+            playChime={playChime}
+          />
+
+          {/* Top Banner and Vault Headline */}
       <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-xs relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
@@ -334,6 +412,8 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
           );
         })}
       </div>
+        </>
+      )}
     </div>
   );
 };

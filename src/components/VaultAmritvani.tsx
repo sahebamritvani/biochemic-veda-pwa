@@ -20,6 +20,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { Language } from '../types';
+import { speakText, stopTts } from '../utils/speechTts';
 
 interface VaniItem {
   id: string;
@@ -132,7 +133,7 @@ const DAILY_AMRITVANI_30: VaniItem[] = [
     },
     vaniText: {
       en: 'Kaal kare so aaj kar, aaj kare so ab. Pal mein pralay hoegi, bahuri karega kab.',
-      hi: 'काल करे सो आज कर, आज करे सो अब। पल में प्रलय hoegi, bahuri karega kab॥',
+      hi: 'काल करे सो आज कर, आज करे सो अब। पल में प्रलय होएगी, बहुरि करेगा कब॥',
       pa: 'ਕਾਲ ਕਰੇ ਸੋ ਆਜ ਕਰ, ਆਜ ਕਰੇ ਸੋ ਅਬ। ਪਲ ਮੇਂ ਪਰਲੈ ਹੋਏਗੀ, ਬਹੁਰੀ ਕਰੇਗਾ ਕਬ॥',
     },
     bhavarth: {
@@ -747,6 +748,23 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
   const [activeVaniIndex, setActiveVaniIndex] = useState<number>(0);
   const [showAllLibrary, setShowAllLibrary] = useState<boolean>(false);
   const [canvasBgTheme, setCanvasBgTheme] = useState<'pothi' | 'blue' | 'white'>('pothi');
+  const [speakingVaniId, setSpeakingVaniId] = useState<string | null>(null);
+
+  const handleToggleSpeakVani = (item: VaniItem) => {
+    if (speakingVaniId === item.id) {
+      stopTts();
+      setSpeakingVaniId(null);
+      return;
+    }
+    const text = `${item.vaniText[lang]} ${item.bhavarth[lang]} ${item.healthWisdom[lang]}`;
+    setSpeakingVaniId(item.id);
+    const ok = speakText(text, lang, {
+      rate: lang === 'en' ? 0.88 : 0.82,
+      onEnd: () => setSpeakingVaniId(null),
+      onError: () => setSpeakingVaniId(null),
+    });
+    if (!ok) setSpeakingVaniId(null);
+  };
 
   // Daily 6:00 AM Notification Reminder state
   const [reminderEnabled, setReminderEnabled] = useState<boolean>(() => {
@@ -1709,7 +1727,28 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleToggleSpeakVani(item)}
+                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    speakingVaniId === item.id
+                      ? 'bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-300'
+                      : 'bg-[var(--bg-card-sub)] border-[var(--border-color)] hover:border-amber-500 text-[var(--text-main)]'
+                  }`}
+                >
+                  {speakingVaniId === item.id ? (
+                    <VolumeX className="w-4 h-4" />
+                  ) : (
+                    <Volume2 className="w-4 h-4 text-amber-600" />
+                  )}
+                  <span>
+                    {speakingVaniId === item.id
+                      ? lang === 'hi' ? 'रोकें' : lang === 'pa' ? 'ਰੋਕੋ' : 'Stop'
+                      : lang === 'hi' ? 'सुनें' : lang === 'pa' ? 'ਸੁਣੋ' : 'Listen'}
+                  </span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => handleShareText(item)}

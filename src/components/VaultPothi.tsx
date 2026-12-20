@@ -26,6 +26,9 @@ import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
 import { DosageBarChart } from './DosageBarChart';
 import { DailyVedicWisdomCard } from './DailyVedicWisdomCard';
 import { SaltImage } from './SaltImage';
+import { HolisticSaltSections } from './HolisticSaltSections';
+import { EmergencySafetyBanner } from './EmergencySafetyBanner';
+import { BiochemicFoundationsPanel } from './BiochemicFoundationsPanel';
 
 interface VaultPothiProps {
   lang: Language;
@@ -770,6 +773,16 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
 
                   {/* Visual Age-Group Dosage Ranges Bar Chart */}
                   <DosageBarChart lang={lang} />
+
+                  {/* Expandable 10-Domain Holistic Encyclopedia + DOB Calculator + 12 First-Aid Cards */}
+                  <HolisticSaltSections
+                    saltId={currentSalt.id}
+                    lang={lang}
+                    onJumpToSalt={jumpToSaltById}
+                    playChime={playChime}
+                  />
+
+                  <EmergencySafetyBanner lang={lang} compact className="mt-3" />
                 </div>
               </div>
 
@@ -1157,6 +1170,18 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
           </div>
         </div>
       )}
+      <BiochemicFoundationsPanel
+        lang={lang}
+        onJumpToSalt={(id) => {
+          const idx = TISSUE_SALTS.findIndex((s) => s.id === id);
+          if (idx >= 0) {
+            setCurrentIdx(idx);
+            setViewMode('book');
+            playChime?.();
+          }
+        }}
+        playChime={playChime}
+      />
     </div>
   );
 };

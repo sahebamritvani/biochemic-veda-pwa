@@ -40,6 +40,9 @@ import {
 } from '../utils/offlineFaceDiagnosis';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
 import { SaltImage } from './SaltImage';
+import { EmergencySafetyBanner } from './EmergencySafetyBanner';
+import { speakText, stopTts } from '../utils/speechTts';
+import { Volume2, VolumeX } from 'lucide-react';
 
 interface FacePhotoAnalyzerProps {
   lang: Language;
@@ -115,6 +118,7 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
   const [showZoneOverlay, setShowZoneOverlay] = useState(true);
   const [saveThumbnailOptIn, setSaveThumbnailOptIn] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   const stopCamera = () => {
     if (streamRef.current) {
@@ -130,6 +134,7 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
   useEffect(() => {
     return () => {
       stopCamera();
+      stopTts();
     };
   }, []);
 
@@ -534,11 +539,33 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
     playChime?.();
   };
 
+  const handleToggleSpeakReport = () => {
+    if (!report) return;
+    if (isSpeaking) {
+      stopTts();
+      setIsSpeaking(false);
+      return;
+    }
+    const saltNames = report.topSalts
+      .map((s) => TISSUE_SALTS.find((ts) => ts.id === s.saltId)?.latinName || s.saltId)
+      .join(', ');
+    const text = `${report.summary[lang]} ${saltNames ? `${t.topSaltsTitle}: ${saltNames}.` : ''} ${report.potencyGuidance[lang]}`;
+    setIsSpeaking(true);
+    const ok = speakText(text, lang, {
+      onEnd: () => setIsSpeaking(false),
+      onError: () => setIsSpeaking(false),
+    });
+    if (!ok) setIsSpeaking(false);
+  };
+
   return (
     <section
       aria-label={t.heading}
       className="rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-5 space-y-4"
     >
+      {/* Emergency Red-Flag Notice */}
+      <EmergencySafetyBanner lang={lang} compact />
+
       {/* Clean Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-color)] pb-3">
         <div>
@@ -851,12 +878,44 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
                     </span>
                   </span>
                 </div>
-                <p className="text-sm text-[var(--text-main)] leading-relaxed font-medium">
-                  {report.summary[lang]}
-                </p>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm text-[var(--text-main)] leading-relaxed font-medium">
+                    {report.summary[lang]}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleToggleSpeakReport}
+                    className="shrink-0 min-h-[38px] min-w-[38px] px-2.5 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] flex items-center justify-center gap-1 text-xs font-semibold cursor-pointer"
+                    aria-label={isSpeaking ? 'Stop reading' : 'Read aloud'}
+                  >
+                    {isSpeaking ? (
+                      <VolumeX className="w-4 h-4 text-rose-600" />
+                    ) : (
+                      <Volume2 className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+                    )}
+                  </button>
+                </div>
               </div>
 
-              {/* 1. Top Matching Tissue Salts */}
+              {/* 1. Top Matching Tissue Salts (Strictly Evidence-Based) */}
+              {report.topSalts.length === 0 ? (
+                <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-900 dark:text-amber-200 leading-relaxed space-y-1.5">
+                  <p className="font-bold">
+                    {lang === 'hi'
+                      ? 'कोई अनुमानित दवा नहीं दिखाई गई (० पुष्ट संकेत)'
+                      : lang === 'pa'
+                      ? 'ਕੋਈ ਅਨੁਮਾਨਿਤ ਦਵਾਈ ਨਹੀਂ ਦਿਖਾਈ ਗਈ (0 ਪੁਸ਼ਟ ਸੰਕੇਤ)'
+                      : 'No Blind Default Shown (0 Confirmed Signs)'}
+                  </p>
+                  <p>
+                    {lang === 'hi'
+                      ? 'कृपया दर्पण में देखकर नीचे दिए गए स्पष्ट संकेतों (जैसे सूखे होंठ, आंखों के नीचे छाया, तैलीय नाक, माथे की चमक) को चुनें। तभी प्रामाणिक डॉ. शूस्लर लवण मिलान दिखेगा।'
+                      : lang === 'pa'
+                      ? 'ਕਿਰਪਾ ਕਰਕੇ ਸ਼ੀਸ਼ੇ ਵਿੱਚ ਦੇਖ ਕੇ ਹੇਠਾਂ ਦਿੱਤੇ ਸਾਫ਼ ਸੰਕੇਤ (ਜਿਵੇਂ ਸੁੱਕੇ ਬੁੱਲ੍ਹ, ਅੱਖਾਂ ਹੇਠ ਛਾਂ, ਤੇਲੀ ਨੱਕ) ਚੁਣੋ।'
+                      : 'Please check your face in natural daylight and select any clearly visible sign chips on the left to display evidence-based Dr. Schüssler tissue salt matches.'}
+                  </p>
+                </div>
+              ) : (
               <div className="space-y-2.5">
                 <h4 className="text-sm font-bold font-serif text-[var(--text-main)]">
                   {t.topSaltsTitle}
@@ -916,6 +975,7 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
                   })}
                 </div>
               </div>
+              )}
 
               {/* 2. Relevant Bio-Combinations */}
               {report.bioCombinations.length > 0 && (
@@ -1043,8 +1103,9 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
                 <div className="flex flex-col sm:flex-row gap-2.5">
                   <button
                     type="button"
+                    disabled={report.topSalts.length === 0}
                     onClick={handleSaveToJournal}
-                    className={`flex-1 min-h-[48px] px-4 py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+                    className={`flex-1 min-h-[48px] px-4 py-2.5 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                       savedNotice
                         ? 'bg-emerald-700 text-white'
                         : 'bg-[var(--accent-primary)] hover:opacity-95 text-white'

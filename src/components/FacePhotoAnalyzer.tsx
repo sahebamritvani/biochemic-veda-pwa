@@ -299,7 +299,7 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
   const handleOpenCamera = async () => {
     setErrorMsg(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setErrorMsg(t.cameraDenied);
+      fileInputRef.current?.click();
       return;
     }
     try {
@@ -320,7 +320,7 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
         }
       }, 60);
     } catch {
-      setErrorMsg(t.cameraDenied);
+      fileInputRef.current?.click();
     }
   };
 

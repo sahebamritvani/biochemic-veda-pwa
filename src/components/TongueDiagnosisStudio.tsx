@@ -206,7 +206,7 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
   const handleOpenCamera = async () => {
     setErrorMsg(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      setErrorMsg(t.camError);
+      fileInputRef.current?.click();
       return;
     }
     try {
@@ -223,7 +223,7 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
         }
       }, 60);
     } catch {
-      setErrorMsg(t.camError);
+      fileInputRef.current?.click();
     }
   };
 

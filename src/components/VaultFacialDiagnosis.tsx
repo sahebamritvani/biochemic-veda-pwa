@@ -16,7 +16,8 @@ import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
 import { FacePhotoAnalyzer } from './FacePhotoAnalyzer';
 import { TongueDiagnosisStudio } from './TongueDiagnosisStudio';
 import { LabReportAnalyzer } from './LabReportAnalyzer';
-import { FileText, ScanFace } from 'lucide-react';
+import { FileText, ScanFace, ChevronDown, ChevronUp } from 'lucide-react';
+import { FACE_DIAGNOSIS_DAILY_ZONES, CLINICAL_SUMMARY_12 } from '../data/tenOriginAndChartsData';
 
 interface VaultFacialDiagnosisProps {
   lang: Language;
@@ -35,6 +36,7 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
   const [activeZone, setActiveZone] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [quickAddedSignId, setQuickAddedSignId] = useState<string | null>(null);
+  const [showQuickFaceTable, setShowQuickFaceTable] = useState<boolean>(false);
 
   const zones = [
     { id: 'all', icon: '👤', label: { en: 'All Zones', hi: 'समस्त मुखमंडल', pa: 'ਸਾਰਾ ਚਿਹਰਾ' } },
@@ -411,6 +413,69 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
             </div>
           );
         })}
+      </div>
+
+      {/* Daily 6-Zone Face Check & 12-Salt Quick Face Reference Table */}
+      <div className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setShowQuickFaceTable((v) => !v)}
+          className="w-full min-h-[46px] px-4 py-2.5 flex items-center justify-between text-xs font-bold text-[var(--text-main)] hover:bg-amber-500/5 cursor-pointer"
+        >
+          <span>
+            {lang === 'hi'
+              ? 'दैनिक 6-क्षेत्र चेहरा जांच व 12-लवण त्वरित तालिका'
+              : lang === 'pa'
+              ? 'ਰੋਜ਼ਾਨਾ 6-ਖੇਤਰ ਚਿਹਰਾ ਜਾਂਚ ਤੇ 12-ਲੂਣ ਤੁਰੰਤ ਸਾਰਣੀ'
+              : 'Daily 6-Zone Face Check & 12-Salt Quick Reference Table'}
+          </span>
+          {showQuickFaceTable ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+
+        {showQuickFaceTable && (
+          <div className="p-3.5 pt-1 space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {FACE_DIAGNOSIS_DAILY_ZONES.map((z, i) => (
+                <div
+                  key={i}
+                  className="p-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[10.5px]"
+                >
+                  <div className="font-bold text-amber-800 dark:text-amber-300">{z.zone[lang]}</div>
+                  <div className="text-[var(--text-muted)]">{z.check[lang]}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[10.5px]">
+              {Object.values(CLINICAL_SUMMARY_12)
+                .sort((a, b) => a.number - b.number)
+                .map((row) => {
+                  const s = TISSUE_SALTS.find((x) => x.id === row.saltId);
+                  return (
+                    <button
+                      key={row.saltId}
+                      type="button"
+                      onClick={() => onNavigateVault('pothi', row.saltId)}
+                      className="flex items-start justify-between gap-2 p-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] hover:border-amber-500 text-left cursor-pointer"
+                    >
+                      <div className="min-w-0">
+                        <span className="font-bold text-[var(--text-main)]">
+                          {row.number}. {s?.latinName || row.saltId}
+                        </span>
+                        <p className="text-[10px] text-[var(--text-muted)] leading-snug">
+                          {row.faceQuickSigns[lang]}
+                        </p>
+                      </div>
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0 mt-1"
+                        style={{ backgroundColor: row.colorCodeHex }}
+                      />
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+        )}
       </div>
         </>
       )}

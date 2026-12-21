@@ -42,6 +42,11 @@ import {
 } from '../data/extendedHolisticCharts';
 import { TISSUE_SALTS } from '../data/saltsData';
 import { speakText, stopTts } from '../utils/speechTts';
+import {
+  CLINICAL_SUMMARY_12,
+  TEN_ORIGIN_THEORY_STAGES,
+} from '../data/tenOriginAndChartsData';
+import { TenOriginAndChartsPanel } from './TenOriginAndChartsPanel';
 
 interface HolisticSaltSectionsProps {
   saltId: string;
@@ -68,6 +73,8 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
 
   const data = HOLISTIC_SALTS_DATA[saltId];
   const fiveElement = FIVE_ELEMENTS_HERBS_DATA[saltId];
+  const clinicalExt = CLINICAL_SUMMARY_12[saltId];
+  const tamStages = TEN_ORIGIN_THEORY_STAGES.filter((st) => st.saltIds.includes(saltId));
   const currentSalt = TISSUE_SALTS.find((s) => s.id === saltId);
   if (!data || !currentSalt) return null;
 
@@ -931,6 +938,94 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
           </div>
         )}
       </div>
+
+      {/* Per-Salt Clinical Summary, Ayurveda Sangam & Ten Origin (TAM) Card */}
+      {clinicalExt && (
+        <div className="rounded-2xl border border-amber-500/30 bg-[var(--bg-card)] p-3.5 space-y-2.5 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-serif font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+              <span
+                className="w-3 h-3 rounded-full inline-block border border-black/15 shrink-0"
+                style={{ backgroundColor: clinicalExt.colorCodeHex }}
+              />
+              <span>
+                {lang === 'hi'
+                  ? 'क्लिनिकल सारांश, मानसिक-आध्यात्मिक संकेत व TAM'
+                  : lang === 'pa'
+                  ? 'ਕਲੀਨੀਕਲ ਸਾਰ, ਮਾਨਸਿਕ ਸੰਕੇਤ ਤੇ TAM'
+                  : 'Clinical Summary, Ayurveda Sangam & TAM Stage'}
+              </span>
+            </span>
+            <span className="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-900 dark:text-amber-200 text-[10px] font-bold">
+              {clinicalExt.memoryKeyword[lang]}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="p-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-0.5">
+              <div className="text-[10px] font-bold text-[var(--text-muted)]">
+                {lang === 'hi' ? 'संवैधानिक विकार व मुख्य अंग' : lang === 'pa' ? 'ਮੁੱਖ ਵਿਕਾਰ ਤੇ ਅੰਗ' : 'Constitutional Disorder & Organs'}
+              </div>
+              <div className="text-[var(--text-main)]">{clinicalExt.constitutionalDisorder[lang]}</div>
+              <div className="text-[10.5px] text-[var(--text-muted)]">{clinicalExt.mainOrgans[lang]}</div>
+            </div>
+            <div className="p-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-0.5">
+              <div className="text-[10px] font-bold text-[var(--text-muted)]">
+                {lang === 'hi' ? 'घटन-वर्धन (Modalities)' : lang === 'pa' ? 'ਵਾਧਾ / ਘਾਟਾ' : 'Modalities (Worse / Better)'}
+              </div>
+              <div className="text-rose-800 dark:text-rose-300">
+                <strong>{lang === 'hi' ? 'बढ़े:' : lang === 'pa' ? 'ਵਧੇ:' : 'Worse:'}</strong> {clinicalExt.worseBy[lang]}
+              </div>
+              <div className="text-emerald-800 dark:text-emerald-300">
+                <strong>{lang === 'hi' ? 'आराम:' : lang === 'pa' ? 'ਆਰਾਮ:' : 'Better:'}</strong> {clinicalExt.betterBy[lang]}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="p-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-1">
+              <div className="text-[10px] font-bold text-[var(--text-muted)]">
+                {lang === 'hi' ? 'आयुर्वेद संगम व पंचमहाभूत' : lang === 'pa' ? 'ਆਯੁਰਵੇਦ ਸੰਗਮ ਤੇ ਪੰਜ-ਤੱਤ' : 'Ayurveda Sangam & Elements'}
+              </div>
+              <div className="text-[10.5px] text-[var(--text-main)]">
+                <strong>{lang === 'hi' ? 'धातु:' : lang === 'pa' ? 'ਧਾਤੂ:' : 'Dhatu:'}</strong> {clinicalExt.ayurvedaDhatu[lang]} ·{' '}
+                <strong>{lang === 'hi' ? 'दोष:' : lang === 'pa' ? 'ਦੋਸ਼:' : 'Dosha:'}</strong> {clinicalExt.ayurvedaDosha[lang]} ·{' '}
+                {clinicalExt.panchMahabhuta[lang]}
+              </div>
+              <div className="text-[10.5px] text-amber-800 dark:text-amber-300 italic">
+                “{clinicalExt.oneLineAffirmation[lang]}”
+              </div>
+            </div>
+            <div className="p-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-1">
+              <div className="text-[10px] font-bold text-[var(--text-muted)]">
+                {lang === 'hi' ? 'मानसिक संकेत व TAM अवस्था' : lang === 'pa' ? 'ਮਾਨਸਿਕ ਸੰਕੇਤ ਤੇ TAM' : 'Mental Indications & TAM Stage'}
+              </div>
+              <div className="text-[10.5px] text-[var(--text-main)]">
+                {clinicalExt.mentalSpiritual.map((m) => m[lang]).join(' · ')}
+              </div>
+              {tamStages.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {tamStages.map((st) => (
+                    <span
+                      key={st.stage}
+                      className="px-2 py-0.5 rounded bg-purple-500/15 text-purple-800 dark:text-purple-300 text-[9.5px] font-bold"
+                    >
+                      {st.title[lang]} ({st.nature.toUpperCase()})
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Extended Reference Charts Library (TAM, Cravings, Potency, Sangam, Conditions, Golden Rules) */}
+      <TenOriginAndChartsPanel
+        lang={lang}
+        onJumpToSalt={onJumpToSalt}
+        playChime={playChime}
+      />
 
       {/* Private Chart Knowledge Registry (Text-Only Status, Zero Raw Images Exposed) */}
       <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-sub)] overflow-hidden">

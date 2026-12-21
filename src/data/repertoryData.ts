@@ -417,4 +417,115 @@ export const REPERTORY_CATEGORIES: RepertoryCategory[] = [
       },
     ],
   },
+  {
+    id: 'cravings_spiritual',
+    name: {
+      en: 'Cravings, Mind & Ayurveda Signs',
+      hi: 'इच्छाएं, मानसिक व आध्यात्मिक संकेत',
+      pa: 'ਇੱਛਾਵਾਂ, ਮਾਨਸਿਕ ਤੇ ਅਧਿਆਤਮਕ ਸੰਕੇਤ',
+    },
+    iconName: 'Sparkles',
+    symptoms: [
+      {
+        id: 'cs_1',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Strong craving for fast food (pizza, burger, momos, noodles, bakery) & sour foods (lemon/vinegar)',
+          hi: 'फास्ट फूड (पिज़्ज़ा, बर्गर, मोमोज़, बेकरी) व खट्टी चीज़ों (नींबू/सिरका) की तीव्र इच्छा',
+          pa: 'ਫਾਸਟ ਫੂਡ (ਪੀਜ਼ਾ, ਬਰਗਰ, ਬੇਕਰੀ) ਤੇ ਖੱਟੀਆਂ ਚੀਜ਼ਾਂ (ਨਿੰਬੂ/ਸਿਰਕਾ) ਦੀ ਇੱਛਾ',
+        },
+        saltWeights: { 'nat-phos': 3, 'kali-phos': 1 },
+      },
+      {
+        id: 'cs_2',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Craving for chocolate, tea/coffee, energy drinks, emotional/stress eating or midnight snacking',
+          hi: 'चॉकलेट, चाय/कॉफी की इच्छा, तनाव में या रात को बार-बार खाने की प्रवृत्ति',
+          pa: 'ਚੌਕਲੇਟ, ਚਾਹ/ਕੌਫੀ ਦੀ ਇੱਛਾ, ਤਣਾਅ ਜਾਂ ਰਾਤ ਨੂੰ ਖਾਣ ਦੀ ਆਦਤ',
+        },
+        saltWeights: { 'kali-phos': 3, 'mag-phos': 2 },
+      },
+      {
+        id: 'cs_3',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Intense craving for salt, chips, pickles or suppressed grief & desire to be alone',
+          hi: 'नमक, चिप्स, अचार की तीव्र इच्छा; दबा हुआ दुख व अकेले रहने की प्रवृत्ति',
+          pa: 'ਲੂਣ, ਚਿਪਸ, ਅਚਾਰ ਦੀ ਇੱਛਾ; ਦੱਬਿਆ ਦੁੱਖ ਤੇ ਇਕੱਲੇ ਰਹਿਣਾ',
+        },
+        saltWeights: { 'nat-mur': 3, 'kali-phos': 1 },
+      },
+      {
+        id: 'cs_4',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Craving for milk, eggs, rice, nuts or sweets in growing children / dissatisfaction',
+          hi: 'दूध, मेवे, चावल, मीठे की इच्छा; बच्चों में कमजोरी या भविष्य की चिंता व अधीरता',
+          pa: 'ਦੁੱਧ, ਮੇਵੇ, ਚੌਲ ਜਾਂ ਮਿੱਠੇ ਦੀ ਇੱਛਾ; ਬੇਸਬਰੀ ਤੇ ਚਿੰਤਾ',
+        },
+        saltWeights: { 'calc-phos': 3, 'nat-phos': 1 },
+      },
+      {
+        id: 'cs_5',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Craving for butter, cream, heavy fatty food; suppresses emotions & dislikes expressing feelings',
+          hi: 'मक्खन, मलाई व गरिष्ठ भोजन की इच्छा; भावनाएं दबाना व मन की बात न कहना',
+          pa: 'ਮੱਖਣ, ਮਲਾਈ ਦੀ ਇੱਛਾ; ਭਾਵਨਾਵਾਂ ਦਬਾਉਣਾ',
+        },
+        saltWeights: { 'kali-mur': 3, 'nat-phos': 1 },
+      },
+      {
+        id: 'cs_6',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Craving for spicy/fried food; restlessness, frequent change of mind',
+          hi: 'मसालेदार व तले भोजन की इच्छा; बेचैनी व बार-बार मन बदलने की प्रवृत्ति',
+          pa: 'ਮਸਾਲੇਦਾਰ/ਤਲੇ ਭੋਜਨ ਦੀ ਇੱਛਾ; ਬੇਚੈਨੀ ਤੇ ਬਦਲਾਅ ਦੀ ਚਾਹ',
+        },
+        saltWeights: { 'kali-sulph': 3, 'calc-sulph': 1 },
+      },
+      {
+        id: 'cs_7',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Craving for ice cream, very cold water or sweet cold drinks; quick anger or damp gloom',
+          hi: 'आइसक्रीम, बहुत ठंडे पानी/कोल्ड ड्रिंक की इच्छा; जल्दी उत्तेजना या नमी में उदासी',
+          pa: 'ਆਈਸਕ੍ਰੀਮ ਤੇ ਠੰਢੇ ਪਾਣੀ ਦੀ ਇੱਛਾ; ਛੇਤੀ ਗੁੱਸਾ ਜਾਂ ਨਮੀ ਵਿੱਚ ਉਦਾਸੀ',
+        },
+        saltWeights: { 'ferr-phos': 2, 'nat-sulph': 3 },
+      },
+      {
+        id: 'cs_8',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Craving for chalk, clay or indigestible things (medical anemia check required); low self-confidence',
+          hi: 'मिट्टी, चॉक या अखाद्य वस्तुएं खाने की इच्छा (डॉक्टरी एनीमिया जांच अनिवार्य); आत्मविश्वास में कमी',
+          pa: 'ਮਿੱਟੀ ਜਾਂ ਚਾਕ ਖਾਣ ਦੀ ਇੱਛਾ (ਡਾਕਟਰੀ ਜਾਂਚ ਜ਼ਰੂਰੀ); ਆਤਮ-ਵਿਸ਼ਵਾਸ ਘੱਟ',
+        },
+        saltWeights: { 'silicea': 3, 'calc-phos': 1 },
+      },
+      {
+        id: 'cs_9',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Holds old griefs & complaints, heavy-hearted; craving crunchy foods & fear of change',
+          hi: 'पुरानी शिकायतें मन में रखना व भारीपन; या कुरकुरे भोजन की इच्छा व परिवर्तन से डर',
+          pa: 'ਪੁਰਾਣੀਆਂ ਸ਼ਿਕਾਇਤਾਂ ਮਨ ਵਿੱਚ ਰੱਖਣਾ ਜਾਂ ਬਦਲਾਅ ਤੋਂ ਡਰ',
+        },
+        saltWeights: { 'calc-sulph': 3, 'calc-fluor': 2 },
+      },
+      {
+        id: 'cs_10',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Sensitive nature holding stress inside; burning/tired eyes, dandruff or hair fall',
+          hi: 'संवेदनशील स्वभाव व तनाव भीतर रखना; आंखों में जलन/थकान, रूसी या बाल झड़ना',
+          pa: 'ਸੰਵੇਦਨਸ਼ੀਲ ਸੁਭਾਅ; ਅੱਖਾਂ ਵਿੱਚ ਜਲਣ, ਸਿਕਰੀ ਜਾਂ ਵਾਲ ਝੜਨਾ',
+        },
+        saltWeights: { 'mag-phos': 2, 'kali-phos': 2, 'silicea': 2 },
+      },
+    ],
+  },
 ];

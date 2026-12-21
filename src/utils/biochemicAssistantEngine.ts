@@ -24,6 +24,16 @@ import {
   NEW_ERA_COMBINATIONS,
   formatHistoryReplyText,
 } from '../data/biochemicFoundationsData';
+import {
+  TEN_ORIGIN_THEORY_STAGES,
+  MASTER_CRAVINGS_CATEGORIES,
+  POTENCY_SELECTION_TIERS,
+  POTENCY_DISCLAIMER,
+  TEN_GOLDEN_RULES,
+  CLINICAL_SUMMARY_12,
+  TRIDOSHA_AND_DHATU_MAP,
+  CRAVING_FINAL_REMINDER,
+} from '../data/tenOriginAndChartsData';
 
 const RED_FLAG_PATTERNS = [
   'chest pain', 'heart attack', 'can\'t breathe', 'cannot breathe', 'breathing trouble',
@@ -555,6 +565,79 @@ export function runOfflineBiochemicEngine(params: {
     };
   }
 
+  // Ten Origin Theory (TAM) — Yin/Yang/Balanced 10-stage framework
+  if (
+    /ten origin|\btam\b|yin\s*\/?\s*yang|origin stage|atma stage|दस मूल|यिन|यांग|ਦਸ ਮੂਲ/.test(
+      combinedText
+    )
+  ) {
+    const lines = TEN_ORIGIN_THEORY_STAGES.map(
+      (st) => `• ${st.title[lang]} [${st.natureLabel[lang]}] → ${st.saltIds.join(', ')}: ${st.matchReason[lang]}`
+    ).join('\n');
+    return {
+      stage: 'recommend',
+      reply:
+        lang === 'hi'
+          ? `दस मूल सिद्धांत (TAM) एवं 12 टिश्यू सॉल्ट्स:\n${lines}`
+          : lang === 'pa'
+          ? `ਦਸ ਮੂਲ ਸਿਧਾਂਤ (TAM) ਅਤੇ 12 ਟਿਸ਼ੂ ਸਾਲਟਸ:\n${lines}`
+          : `Ten Origin Theory (TAM) — 12 Tissue Salts:\n${lines}`,
+      primarySalts: [],
+      supportiveSalts: [],
+      bioCombinations: [],
+      medicalConsultNote: EMERGENCY_COPY[lang].disclaimer,
+    };
+  }
+
+  // Homeopathic Potency Selection Clinical Guide (High/Medium/Low)
+  if (
+    /potency selection|high potency|medium potency|low potency|\b1m\b|\b10m\b|\b200c\b|\b30c\b|\blm potency\b|पोटेंसी चयन|उच्च पोटेंसी|निम्न पोटेंसी|ਪੋਟੈਂਸੀ ਚੋਣ/.test(
+      combinedText
+    )
+  ) {
+    const summary = POTENCY_SELECTION_TIERS.map(
+      (tier) => `• ${tier.title[lang]} (${tier.range}): ${tier.points.map((p) => p[lang]).join('; ')}`
+    ).join('\n');
+    return {
+      stage: 'recommend',
+      reply: `${summary}\n\n${POTENCY_DISCLAIMER[lang]}`,
+      primarySalts: [],
+      supportiveSalts: [],
+      bioCombinations: [],
+      medicalConsultNote: POTENCY_DISCLAIMER[lang],
+    };
+  }
+
+  // 10 Golden Rules quick guide
+  if (/10 golden rules|golden rules|ten rules|सुनहरे नियम|ਸੁਨਹਿਰੀ ਨਿਯਮ/.test(combinedText)) {
+    return {
+      stage: 'recommend',
+      reply: TEN_GOLDEN_RULES.map((r) => r[lang]).join('\n'),
+      primarySalts: [],
+      supportiveSalts: [],
+      bioCombinations: [],
+      medicalConsultNote: EMERGENCY_COPY[lang].disclaimer,
+    };
+  }
+
+  // Ayurveda Sangam (Tridosha / Dhatu / Mental-Spiritual) quick guide
+  if (/ayurveda sangam|tridosha|sapta dhatu|dhatu nourishment|त्रिदोष|आयुर्वेद संगम|ਤ੍ਰਿਦੋਸ਼/.test(combinedText)) {
+    const dText = TRIDOSHA_AND_DHATU_MAP.tridosha
+      .map((d) => `• ${d.label[lang]} (${d.numbers.join(', ')}): ${d.saltIds.join(', ')}`)
+      .join('\n');
+    const dhText = TRIDOSHA_AND_DHATU_MAP.dhatus
+      .map((d) => `• ${d.label[lang]}: ${d.saltIds.join(', ')}`)
+      .join('\n');
+    return {
+      stage: 'recommend',
+      reply: `${dText}\n\n${dhText}`,
+      primarySalts: [],
+      supportiveSalts: [],
+      bioCombinations: [],
+      medicalConsultNote: EMERGENCY_COPY[lang].disclaimer,
+    };
+  }
+
   // Stage 1: Interactive clarifying intake before recommending (unless already clarified or forced)
   const hasRichClues =
     combinedText.length > 90 &&
@@ -697,6 +780,47 @@ export function runOfflineBiochemicEngine(params: {
     }
   }
 
+  // 3d3. Audited Batch 2: Food Cravings (11 categories), Clinical Summary & Mental/Spiritual Indications
+  const cravingStopWords = new Set([
+    'food', 'foods', 'items', 'item', 'drink', 'drinks', 'very', 'mix', 'high', 'protein',
+    'general', 'water', 'cold', 'hot', 'rich', 'fatty', 'sweet', 'sour', 'salt', 'table',
+    'soft', 'red', 'raw', 'eat', 'eating', 'stress', 'emotional', 'repeated', 'flavours',
+    'excess', 'things', 'check', 'too', 'doctor', 'medical', 'review', 'required', 'consult',
+    'diabetes', 'anemia', 'iron', 'for', 'and', 'the', 'with', 'bhajan',
+    'भोजन', 'चीज़ें', 'पेय', 'आइटम', 'वाला', 'कराएं', 'आवश्यक', 'जांच', 'इच्छा', 'मीठे', 'खट्टी',
+    'खारा', 'अधिक', 'कुछ', 'बार', 'खाने', 'तनाव', 'रात्रि', 'पानी', 'पीना', 'ठंडा', 'ठंडे', 'बहुत',
+    'ਭੋਜਨ', 'ਚੀਜ਼ਾਂ', 'ਇੱਛਾ', 'ਪਾਣੀ', 'ਪੀਣਾ', 'ਠੰਢੇ', 'ਠੰਢਾ', 'ਵਾਲਾ', 'ਜ਼ਰੂਰੀ', 'ਜਾਂਚ',
+  ]);
+  let cravingMatched = false;
+  for (const cat of MASTER_CRAVINGS_CATEGORIES) {
+    for (const item of cat.items) {
+      const stripNotes = (txt: string) => txt.replace(/\([^)]*\)/g, ' ');
+      const rawHay = `${stripNotes(item.item.en)} ${stripNotes(item.item.hi)} ${stripNotes(item.item.pa)}`.toLowerCase();
+      const distinctiveTokens = rawHay
+        .split(/[\s/,&-]+/)
+        .map((w) => w.trim())
+        .filter((w) => w.length >= 3 && !cravingStopWords.has(w));
+      if (distinctiveTokens.some((w) => combinedText.includes(w))) {
+        cravingMatched = true;
+        item.saltIds.forEach((id) => {
+          saltScores[id] = (saltScores[id] || 0) + 4.5;
+        });
+      }
+    }
+  }
+  for (const [sId, info] of Object.entries(CLINICAL_SUMMARY_12)) {
+    const hay = `${info.constitutionalDisorder.en} ${info.worseBy.en} ${info.betterBy.en} ${info.mentalSpiritual
+      .map((m) => `${m.en} ${m.hi} ${m.pa}`)
+      .join(' ')} ${info.faceQuickSigns.en} ${info.faceQuickSigns.hi}`.toLowerCase();
+    let overlap = 0;
+    for (const tok of tokens) {
+      if (tok.length >= 4 && hay.includes(tok)) overlap++;
+    }
+    if (overlap >= 2) {
+      saltScores[sId] = (saltScores[sId] || 0) + Math.min(5, overlap * 1.5);
+    }
+  }
+
   // 3e. Pregnancy Months 1–9 schedule matching (safety-first educational context)
   const isPregnancyQuery =
     combinedText.includes('pregnancy') ||
@@ -826,9 +950,15 @@ export function runOfflineBiochemicEngine(params: {
   };
 
   const lifestyleText: Record<Language, string> = {
-    hi: 'सहायक नियम: दवा लेने से 15 मिनट पहले और बाद में तेज गंध (कॉफी, कच्चा प्याज, पुदीना) से बचें तथा गुनगुना जल पिएं।',
-    pa: 'ਸਹਾਇਕ ਨਿਯਮ: ਦਵਾਈ ਤੋਂ 15 ਮਿੰਟ ਪਹਿਲਾਂ ਅਤੇ ਬਾਅਦ ਵਿੱਚ ਤੇਜ਼ ਖੁਸ਼ਬੂ/ਕੌਫੀ ਤੋਂ ਪਰਹੇਜ਼ ਕਰੋ ਅਤੇ ਕੋਸਾ ਪਾਣੀ ਪੀਓ।',
-    en: 'Supportive Care: Keep a 15-minute gap from strong flavors (coffee, mint, raw onion) and maintain steady warm hydration.',
+    hi: cravingMatched
+      ? `${CRAVING_FINAL_REMINDER.hi} · भोजन, चाय, कॉफी से 15–30 मिनट अंतर रखें।`
+      : 'सहायक नियम: दवा लेने से 15 मिनट पहले और बाद में तेज गंध (कॉफी, कच्चा प्याज, पुदीना) से बचें तथा गुनगुना जल पिएं।',
+    pa: cravingMatched
+      ? `${CRAVING_FINAL_REMINDER.pa} · ਖਾਣੇ ਤੇ ਚਾਹ/ਕੌਫੀ ਤੋਂ 15–30 ਮਿੰਟ ਫ਼ਰਕ ਰੱਖੋ।`
+      : 'ਸਹਾਇਕ ਨਿਯਮ: ਦਵਾਈ ਤੋਂ 15 ਮਿੰਟ ਪਹਿਲਾਂ ਅਤੇ ਬਾਅਦ ਵਿੱਚ ਤੇਜ਼ ਖੁਸ਼ਬੂ/ਕੌਫੀ ਤੋਂ ਪਰਹੇਜ਼ ਕਰੋ ਅਤੇ ਕੋਸਾ ਪਾਣੀ ਪੀਓ।',
+    en: cravingMatched
+      ? `${CRAVING_FINAL_REMINDER.en} · Keep a 15–30 min gap from food, coffee, and mint.`
+      : 'Supportive Care: Keep a 15-minute gap from strong flavors (coffee, mint, raw onion) and maintain steady warm hydration.',
   };
 
   const consultText: Record<Language, string> = {

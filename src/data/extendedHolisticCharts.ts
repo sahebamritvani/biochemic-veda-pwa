@@ -530,4 +530,51 @@ export const PRIVATE_CHART_KNOWLEDGE_SLOTS: PrivateChartKnowledgeRecord[] = [
     linkedSaltIds: ['ferr-phos'],
     status: 'verified',
   },
+  {
+    chartId: 'batch2_tam_ten_origin_and_cravings',
+    topic: {
+      en: 'Ten Origin Theory (TAM), Cravings Clinical Guide & Panch Mahabhuta',
+      hi: 'दस मूल सिद्धांत (TAM), भोजन इच्छा (Cravings) व पंचमहाभूत संहिता',
+      pa: 'ਦਸ ਮੂਲ ਸਿਧਾਂਤ (TAM), ਭੋਜਨ ਇੱਛਾਵਾਂ ਤੇ ਪੰਜ-ਮਹਾਭੂਤ ਸੰਹਿਤਾ',
+    },
+    sourceLabel: 'Ten Origin Theory (TAM) & Biochemic Cravings Master Guide (Audited)',
+    verifiedFacts: [
+      {
+        en: 'Adds all 10 TAM stages (Origin → Atma) with Yin/Yang/Balanced mappings, 11 food craving categories, 6-step Golden Clinical Formula, 4 clinical cases, and "Treat the Person, Not the Craving".',
+        hi: 'सभी १० TAM अवस्थाएं, ११ भोजन-इच्छा वर्ग, ६-चरणीय क्लिनिकल सूत्र व ४ उदाहरण जोड़े गए।',
+        pa: 'ਸਾਰੀਆਂ 10 TAM ਅਵਸਥਾਵਾਂ, 11 ਭੋਜਨ ਇੱਛਾ ਵਰਗ ਅਤੇ 6-ਪੜਾਵੀ ਸੂਤਰ ਸ਼ਾਮਲ।',
+      },
+    ],
+    linkedSaltIds: [
+      'calc-fluor', 'calc-phos', 'calc-sulph', 'ferr-phos', 'kali-mur', 'kali-phos',
+      'kali-sulph', 'mag-phos', 'nat-mur', 'nat-phos', 'nat-sulph', 'silicea',
+    ],
+    status: 'verified',
+  },
+  {
+    chartId: 'batch2_handbooks_potency_sangam_face',
+    topic: {
+      en: 'Clinical Summary, Mental/Spiritual Sangam, Potency Selection & Face Signs',
+      hi: 'क्लिनिकल सारांश, आयुर्वेद संगम, पोटेंसी चयन व मुखाकृति पहचान (सत्यापित)',
+      pa: 'ਕਲੀਨੀਕਲ ਸਾਰ, ਆਯੁਰਵੇਦ ਸੰਗਮ, ਪੋਟੈਂਸੀ ਚੋਣ ਤੇ ਚਿਹਰਾ ਪਛਾਣ',
+    },
+    sourceLabel: 'Handbooks, Potency Guide, Conditions Chart, Face Diagnosis & Ayurveda Sangam (Audited)',
+    verifiedFacts: [
+      {
+        en: 'Adds Constitutional Disorders, Worse/Better Modalities, Dhatu/Tridosha & 3 Satguru Kabir Saheb messages, Potency Selection (13 factors), System Conditions & Combinations, 10 Golden Rules, and 10 new face signs.',
+        hi: 'संवैधानिक विकार, घटन-वर्धन, धातु/त्रिदोष, ३ सतगुरु कबीर वाणी संदेश, १३-बिंदु पोटेंसी चयन, प्रणाली संयोजन व १० सुनहरे नियम जोड़े गए।',
+        pa: 'ਸੰਵਿਧਾਨਕ ਵਿਕਾਰ, ਧਾਤੂ/ਤ੍ਰਿਦੋਸ਼, 3 ਸਤਗੁਰੂ ਕਬੀਰ ਵਾਣੀ ਸੰਦੇਸ਼, 13-ਬਿੰਦੂ ਪੋਟੈਂਸੀ ਚੋਣ ਤੇ 10 ਸੁਨਹਿਰੀ ਨਿਯਮ ਸ਼ਾਮਲ।',
+      },
+      {
+        en: 'AUDIT CORRECTIONS: Fixed source chart typos ("Nali Phos"→Kali Phos, "Oalc Sulph"→Calc Sulph, duplicate Ferr Phos in Hair Fall→Kali Mur/Kali Sulph/Ferr Phos/Silicea, garbled Nat Phos OCR line→oily skin & blackheads) and kept strict medical/ER disclaimers.',
+        hi: 'त्रुटि सुधार: स्रोत चार्ट की मुद्रण त्रुटियां सुधारी गईं तथा गंभीर स्थितियों हेतु स्पष्ट चिकित्सकीय चेतावनी जोड़ी गई।',
+        pa: 'ਸੁਧਾਰ: ਸਰੋਤ ਚਾਰਟ ਦੀਆਂ ਗ਼ਲਤੀਆਂ ਸੁਧਾਰੀਆਂ ਗਈਆਂ ਅਤੇ ਸਖ਼ਤ ਡਾਕਟਰੀ ਚੇਤਾਵਨੀਆਂ ਜੋੜੀਆਂ ਗਈਆਂ।',
+      },
+    ],
+    linkedSaltIds: [
+      'calc-fluor', 'calc-phos', 'calc-sulph', 'ferr-phos', 'kali-mur', 'kali-phos',
+      'kali-sulph', 'mag-phos', 'nat-mur', 'nat-phos', 'nat-sulph', 'silicea',
+    ],
+    status: 'verified',
+  },
 ];

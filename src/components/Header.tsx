@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sun, BookOpen, Moon, Volume2, VolumeX, Sparkles } from 'lucide-react';
+import { Sun, BookOpen, Moon, Volume2, VolumeX, Sparkles, Menu } from 'lucide-react';
 import { Language, ThemeMode } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -12,6 +12,7 @@ interface HeaderProps {
   onToggleAudio: () => void;
   seniorMode?: boolean;
   onToggleSeniorMode?: () => void;
+  onOpenMenu?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -23,6 +24,7 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleAudio,
   seniorMode = false,
   onToggleSeniorMode,
+  onOpenMenu,
 }) => {
   const sacredTitles: Record<Language, string> = {
     hi: '🌿 ।।जैव-चिकित्सा वेद।। 🌿',
@@ -51,10 +53,24 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="sticky top-0 z-40 w-full border-b backdrop-blur-md transition-colors duration-300 bg-[var(--bg-card)]/95 border-[var(--border-color)] shadow-xs overflow-x-clip">
       <div className="max-w-4xl mx-auto px-2 sm:px-3 py-1.5 sm:py-2.5">
-        {/* Top Control Bar: Language, Audio, PWA, Themes - Arranged smoothly for mobile screens */}
+        {/* Top Control Bar: Menu, Language, Audio, PWA, Themes - Arranged smoothly for mobile screens */}
         <div className="flex items-center justify-between gap-1 sm:gap-2 mb-1 min-w-0">
-          {/* Language Selector */}
-          <div className="inline-flex items-center p-0.5 rounded-full bg-[var(--bg-card-sub)] border border-[var(--border-color)] shrink-0">
+          {/* Left Group: Hamburger Menu + Language Selector */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            {onOpenMenu && (
+              <button
+                type="button"
+                onClick={onOpenMenu}
+                className="p-1.5 rounded-full bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-amber-500 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
+                aria-label={lang === 'hi' ? 'मेनू खोलें' : lang === 'pa' ? 'ਮੇਨੂ ਖੋਲ੍ਹੋ' : 'Open Menu'}
+                title={lang === 'hi' ? 'मेनू खोलें' : lang === 'pa' ? 'ਮੇਨੂ ਖੋਲ੍ਹੋ' : 'Open Menu'}
+              >
+                <Menu className="w-4 h-4 text-amber-700 dark:text-amber-300" />
+              </button>
+            )}
+
+            {/* Language Selector */}
+            <div className="inline-flex items-center p-0.5 rounded-full bg-[var(--bg-card-sub)] border border-[var(--border-color)] shrink-0">
             <button
               onClick={() => onLanguageChange('hi')}
               className={`px-1.5 sm:px-2.5 py-0.5 text-[10px] sm:text-xs font-bold rounded-full transition-all cursor-pointer ${
@@ -85,6 +101,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               EN
             </button>
+            </div>
           </div>
 
           {/* Right Tools: PWA Button + Senior A+ + Audio + Theme Modes */}

@@ -1053,7 +1053,7 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
 
   const launcherStyle: React.CSSProperties = launcherPos
     ? { left: `${launcherPos.x}px`, top: `${launcherPos.y}px`, touchAction: 'none' }
-    : { left: '12px', bottom: '84px', touchAction: 'none' };
+    : { left: '12px', bottom: '135px', touchAction: 'none' };
 
   return (
     <>
@@ -1077,7 +1077,7 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
         aria-label={t.title}
         title={t.title}
       >
-        <span className="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-white border-2 border-amber-500/80 shadow-xl flex items-center justify-center overflow-hidden p-0.5 transition-transform group-hover:scale-105 group-active:scale-95">
+        <span className="w-11 h-11 rounded-full bg-white border-2 border-amber-500/80 shadow-xl flex items-center justify-center overflow-hidden p-0.5 transition-transform group-hover:scale-105 group-active:scale-95">
           <img
             src="/veda-logo-badge.jpg"
             alt={t.launcher}
@@ -1085,7 +1085,7 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
             className="w-full h-full object-contain rounded-full pointer-events-none"
           />
         </span>
-        <span className="px-1.5 py-0.5 rounded-md bg-teal-950/90 text-amber-200 border border-amber-400/50 text-[9.5px] font-bold leading-none shadow-sm whitespace-nowrap">
+        <span className="px-1.5 py-0.5 rounded-md bg-teal-950/90 text-amber-200 border border-amber-400/50 text-[9px] font-bold leading-none shadow-sm whitespace-nowrap opacity-95">
           {t.launcher}
         </span>
       </button>

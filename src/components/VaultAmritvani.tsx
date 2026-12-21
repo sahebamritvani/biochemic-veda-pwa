@@ -15,9 +15,79 @@ import {
   Play,
   Square,
   Clock,
+  Download,
+  Share2,
+  Palette,
 } from 'lucide-react';
 import { Language } from '../types';
 import { speakText, stopTts } from '../utils/speechTts';
+import {
+  RoseEmblem,
+  LotusBandagiEmblem,
+  drawRoseEmblemOnCanvas,
+  drawLotusBandagiOnCanvas,
+  stripPlainShareEmojis,
+} from './SacredEmblems';
+
+type ShareCardTheme = 'cream' | 'cosmic' | 'pearl';
+
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const cleaned = text.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return [];
+  const words = cleaned.split(' ');
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      if (current) {
+        lines.push(current);
+      }
+      if (ctx.measureText(word).width <= maxWidth) {
+        current = word;
+      } else {
+        // Soft break extremely long tokens
+        let chunk = '';
+        for (const ch of Array.from(word)) {
+          if (ctx.measureText(chunk + ch).width <= maxWidth) {
+            chunk += ch;
+          } else {
+            if (chunk) lines.push(chunk);
+            chunk = ch;
+          }
+        }
+        current = chunk;
+      }
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
 
 interface VaniItem {
   id: string;
@@ -706,7 +776,7 @@ const DAILY_AMRITVANI_30: VaniItem[] = [
     vaniText: {
       en: 'Satyanaam hirdai dharai, mitai bharam sandeh. Saheb bandagi karat hi, nirmal hovai deh.',
       hi: 'सत्यनाम हिरदै धरै, मिटै भरम संदेह। साहेब बंदगी करत ही, निर्मल होवै देह॥',
-      pa: 'ਸਤਯਨਾਮ ਹਿਰਦੈ ਧਰੈ, ਮਿਟੈ ਭਰਮ ਸੰਦੇਹ। ਸਾਹਿਬ ਬੰਦਗੀ ਕਰਤ ਹੀ, ਨਿਰਮਲ ਹੋਵੈ ਦੇਹ॥',
+      pa: 'ਸਤਯਨਾਮ ਹਿਰਦੈ ਧਰੈ, ਮਿਟੈ ਭਰਮ ਸੰਦੇਹ। ਸਾਹੇਬ ਬੰਦਗੀ ਕਰਤ ਹੀ, ਨਿਰਮਲ ਹੋਵੈ ਦੇਹ॥',
     },
     bhavarth: {
       en: 'Holding Satyanaam in the heart dispels doubt and fear, purifying both mind and body with lasting peace.',
@@ -801,6 +871,13 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
     title: string;
     body: string;
   } | null>(null);
+
+  // Share Card Generator state
+  const [shareCardVani, setShareCardVani] = useState<{ item: VaniItem; dayNum: number } | null>(null);
+  const [cardTheme, setCardTheme] = useState<ShareCardTheme>('cream');
+  const [cardDataUrl, setCardDataUrl] = useState<string | null>(null);
+  const [isGeneratingCard, setIsGeneratingCard] = useState<boolean>(false);
+  const shareCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Calculate Daily 12:00 AM Midnight Auto-Rotation across 30-day collection
   useEffect(() => {
@@ -935,10 +1012,10 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
         : '॥ सत्यनाम ॥ आज की अमृतवाणी — Biochemic Veda';
     const closing =
       lang === 'pa'
-        ? '।। ਸਾਹਿਬ ਬੰਦਗੀ ਸਾਹਿਬ ।। 🙏'
+        ? '।। ਸਾਹੇਬ ਬੰਦਗੀ ਸਾਹੇਬ ।।'
         : lang === 'en'
-        ? '।। SAHEB BANDAGI SAHEB ।। 🙏'
-        : '।। साहेब बंदगी साहेब ।। 🙏';
+        ? '|| Saheb Bandagi Saheb ||'
+        : '।। साहेब बंदगी साहेब ।।';
     const body = `${activeItem.vaniText[lang]}\n\n${closing}`;
 
     // Always play a gentle 528 Hz preview chime on test
@@ -1218,6 +1295,548 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
 
   const activeVani = vanis[activeVaniIndex] || vanis[0];
 
+  // Render crisp 1080×1350 Satguru Kabir Amritvani Share Card with Rose & Lotus-Bandagi emblems
+  // and mathematically balanced vertical centering between header and footer.
+  useEffect(() => {
+    if (!shareCardVani) {
+      setCardDataUrl(null);
+      return;
+    }
+
+    let cancelled = false;
+
+    const generateCard = async () => {
+      setIsGeneratingCard(true);
+      try {
+        if (typeof document !== 'undefined' && 'fonts' in document) {
+          await Promise.race([
+            document.fonts.ready,
+            new Promise((resolve) => setTimeout(resolve, 650)),
+          ]);
+        }
+      } catch {
+        // continue with fallback fonts
+      }
+      if (cancelled) return;
+
+      const canvas = shareCanvasRef.current || document.createElement('canvas');
+      shareCanvasRef.current = canvas;
+      const W = 1080;
+      const H = 1350;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        setIsGeneratingCard(false);
+        return;
+      }
+
+      const palette =
+        cardTheme === 'cosmic'
+          ? {
+              bgInner: '#12334a',
+              bgMid: '#0b2038',
+              bgOuter: '#061120',
+              outerBorder: '#d9a441',
+              innerBorder: 'rgba(252, 211, 77, 0.45)',
+              ornament: '#fbbf24',
+              headerText: '#fcd34d',
+              subText: 'rgba(226, 232, 240, 0.78)',
+              titlePillBg: 'rgba(251, 191, 36, 0.14)',
+              titlePillBorder: 'rgba(251, 191, 36, 0.4)',
+              titleText: '#fde68a',
+              coupletText: '#f8fafc',
+              cardBg: 'rgba(13, 33, 56, 0.86)',
+              cardBorder: 'rgba(251, 191, 36, 0.36)',
+              cardAccent: '#f59e0b',
+              bhavarthLabel: '#fcd34d',
+              healthLabel: '#5eead4',
+              bodyText: '#e2e8f0',
+              cardDivider: 'rgba(251, 191, 36, 0.22)',
+              footerText: '#fcd34d',
+              brandText: 'rgba(203, 213, 225, 0.72)',
+              shadowColor: 'rgba(0, 0, 0, 0.35)',
+            }
+          : cardTheme === 'pearl'
+          ? {
+              bgInner: '#ffffff',
+              bgMid: '#f6faf8',
+              bgOuter: '#ebf3ef',
+              outerBorder: '#0f766e',
+              innerBorder: 'rgba(180, 132, 46, 0.55)',
+              ornament: '#b4842e',
+              headerText: '#0f5f58',
+              subText: '#475569',
+              titlePillBg: 'rgba(15, 118, 110, 0.08)',
+              titlePillBorder: 'rgba(15, 118, 110, 0.28)',
+              titleText: '#0f5f58',
+              coupletText: '#0f172a',
+              cardBg: 'rgba(255, 255, 255, 0.94)',
+              cardBorder: 'rgba(15, 118, 110, 0.25)',
+              cardAccent: '#0f766e',
+              bhavarthLabel: '#92400e',
+              healthLabel: '#0f766e',
+              bodyText: '#1e293b',
+              cardDivider: 'rgba(15, 118, 110, 0.16)',
+              footerText: '#0f5f58',
+              brandText: '#64748b',
+              shadowColor: 'rgba(15, 76, 69, 0.08)',
+            }
+          : {
+              bgInner: '#fffdf7',
+              bgMid: '#fbf2df',
+              bgOuter: '#f2e0ba',
+              outerBorder: '#b47b24',
+              innerBorder: 'rgba(180, 123, 36, 0.48)',
+              ornament: '#b45309',
+              headerText: '#8c5508',
+              subText: '#5c4b32',
+              titlePillBg: 'rgba(180, 123, 36, 0.11)',
+              titlePillBorder: 'rgba(180, 123, 36, 0.36)',
+              titleText: '#7c4a07',
+              coupletText: '#1c242b',
+              cardBg: 'rgba(255, 252, 245, 0.94)',
+              cardBorder: 'rgba(180, 123, 36, 0.38)',
+              cardAccent: '#b47b24',
+              bhavarthLabel: '#8c5508',
+              healthLabel: '#0f6a5e',
+              bodyText: '#2c3338',
+              cardDivider: 'rgba(180, 123, 36, 0.22)',
+              footerText: '#8c5508',
+              brandText: '#6b5b43',
+              shadowColor: 'rgba(120, 74, 12, 0.09)',
+            };
+
+      const fontStack =
+        lang === 'pa'
+          ? "'Noto Serif Gurmukhi', 'Noto Serif Devanagari', Georgia, serif"
+          : lang === 'hi'
+          ? "'Noto Serif Devanagari', 'Noto Serif Gurmukhi', Georgia, serif"
+          : "'Cinzel', Georgia, serif";
+      const bodyFontStack =
+        lang === 'pa'
+          ? "'Noto Serif Gurmukhi', 'Noto Serif Devanagari', Georgia, sans-serif"
+          : lang === 'hi'
+          ? "'Noto Serif Devanagari', Georgia, sans-serif"
+          : "Georgia, 'Times New Roman', serif";
+
+      // 1. Background gradient
+      const bgGrad = ctx.createRadialGradient(W / 2, H * 0.42, 80, W / 2, H / 2, H * 0.72);
+      bgGrad.addColorStop(0, palette.bgInner);
+      bgGrad.addColorStop(0.58, palette.bgMid);
+      bgGrad.addColorStop(1, palette.bgOuter);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle radiant mandala watermark behind center
+      ctx.save();
+      ctx.translate(W / 2, H * 0.49);
+      ctx.strokeStyle = palette.innerBorder;
+      ctx.globalAlpha = cardTheme === 'cosmic' ? 0.1 : 0.12;
+      ctx.lineWidth = 1.5;
+      for (const radius of [220, 290, 360]) {
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2. Ornamental double borders + corner diamonds
+      ctx.strokeStyle = palette.outerBorder;
+      ctx.lineWidth = 4;
+      drawRoundedRectPath(ctx, 44, 44, W - 88, H - 88, 34);
+      ctx.stroke();
+
+      ctx.strokeStyle = palette.innerBorder;
+      ctx.lineWidth = 2;
+      drawRoundedRectPath(ctx, 60, 60, W - 120, H - 120, 24);
+      ctx.stroke();
+
+      const corners: [number, number][] = [
+        [60, 60],
+        [W - 60, 60],
+        [60, H - 60],
+        [W - 60, H - 60],
+      ];
+      ctx.fillStyle = palette.ornament;
+      for (const [cx, cy] of corners) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 8);
+        ctx.lineTo(cx + 8, cy);
+        ctx.lineTo(cx, cy + 8);
+        ctx.lineTo(cx - 8, cy);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 3. Fixed Top Header (Satyanaam flanked by crisp Rose emblems)
+      const headerCenterY = 136;
+      const headerText =
+        lang === 'pa' ? '।। ਸਤਯਨਾਮ ।।' : lang === 'en' ? '|| Satyanaam ||' : '।। सत्यनाम ।।';
+      const headerSub =
+        lang === 'pa'
+          ? 'ਸਤਗੁਰੂ ਕਬੀਰ ਅੰਮ੍ਰਿਤਵਾਣੀ · ਸਿਹਤ ਬੋਧ'
+          : lang === 'en'
+          ? 'Satguru Kabir Amritvani · Health Wisdom'
+          : 'सतगुरु कबीर अमृतवाणी · स्वास्थ्य बोध';
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `700 44px ${fontStack}`;
+      ctx.fillStyle = palette.headerText;
+      ctx.fillText(headerText, W / 2, headerCenterY);
+
+      const headerWidth = ctx.measureText(headerText).width;
+      const roseSize = 52;
+      const roseOffset = headerWidth / 2 + 46;
+      drawRoseEmblemOnCanvas(ctx, W / 2 - roseOffset, headerCenterY - 2, roseSize);
+      drawRoseEmblemOnCanvas(ctx, W / 2 + roseOffset, headerCenterY - 2, roseSize);
+
+      ctx.font = `600 22px ${bodyFontStack}`;
+      ctx.fillStyle = palette.subText;
+      ctx.fillText(headerSub, W / 2, headerCenterY + 52);
+
+      // Header hairline divider
+      const headerBottomY = 224;
+      ctx.strokeStyle = palette.innerBorder;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(150, headerBottomY);
+      ctx.lineTo(W - 150, headerBottomY);
+      ctx.stroke();
+
+      // 4. Fixed Bottom Footer (Saheb Bandagi flanked by crisp Lotus-Bandagi emblems)
+      const footerTopY = 1136;
+      ctx.strokeStyle = palette.innerBorder;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(150, footerTopY);
+      ctx.lineTo(W - 150, footerTopY);
+      ctx.stroke();
+
+      const footerCenterY = 1202;
+      const footerText =
+        lang === 'pa'
+          ? '।। ਸਾਹੇਬ ਬੰਦਗੀ ਸਾਹੇਬ ।।'
+          : lang === 'en'
+          ? '|| Saheb Bandagi Saheb ||'
+          : '।। साहेब बंदगी साहेब ।।';
+      const brandCaption =
+        lang === 'pa'
+          ? 'Biochemic Veda · ਜੈਵਿਕ ਚਿਕਿਤਸਾ ਵੇਦ'
+          : lang === 'en'
+          ? 'Biochemic Veda · Holistic Tissue Salt Wisdom'
+          : 'Biochemic Veda · जैव-चिकित्सा वेद';
+
+      ctx.font = `700 38px ${fontStack}`;
+      ctx.fillStyle = palette.footerText;
+      ctx.fillText(footerText, W / 2, footerCenterY);
+
+      const footerWidth = ctx.measureText(footerText).width;
+      const lotusSize = 54;
+      const lotusOffset = footerWidth / 2 + 48;
+      drawLotusBandagiOnCanvas(ctx, W / 2 - lotusOffset, footerCenterY - 2, lotusSize);
+      drawLotusBandagiOnCanvas(ctx, W / 2 + lotusOffset, footerCenterY - 2, lotusSize);
+
+      ctx.font = `500 19px ${bodyFontStack}`;
+      ctx.fillStyle = palette.brandText;
+      ctx.fillText(brandCaption, W / 2, footerCenterY + 50);
+
+      // 5. Measure middle content block & vertically center evenly between headerBottomY and footerTopY
+      const availableTop = headerBottomY + 26;
+      const availableBottom = footerTopY - 26;
+      const availableHeight = availableBottom - availableTop;
+
+      const { item, dayNum } = shareCardVani;
+      const cleanCouplet = `“${stripPlainShareEmojis(item.vaniText[lang])}”`;
+      const cleanBhavarth = stripPlainShareEmojis(item.bhavarth[lang]);
+      const cleanHealth = item.healthWisdom ? stripPlainShareEmojis(item.healthWisdom[lang]) : '';
+      const pillLabel =
+        lang === 'pa'
+          ? `ਅੰਮ੍ਰਿਤਵਾਣੀ · ਦਿਨ ${dayNum}`
+          : lang === 'en'
+          ? `AMRITVANI · DAY ${dayNum}`
+          : `अमृतवाणी · दिन ${dayNum}`;
+      const bhavarthHeading =
+        lang === 'pa' ? 'ਭਾਵ-ਅਰਥ' : lang === 'en' ? 'INNER MEANING (BHAVARTH)' : 'भावार्थ';
+      const healthHeading =
+        lang === 'pa' ? 'ਸਿਹਤ ਬੋਧ' : lang === 'en' ? 'HEALTH INSIGHT' : 'स्वास्थ्य बोध';
+
+      const cardX = 108;
+      const cardW = W - cardX * 2;
+      const cardPadX = 48;
+      const cardTextMaxW = cardW - cardPadX * 2;
+      const coupletMaxW = W - 180;
+
+      const computeMetrics = (scale: number) => {
+        const coupletFontSize = Math.round((lang === 'en' ? 42 : 46) * scale);
+        const coupletLineH = Math.round(coupletFontSize * 1.5);
+        ctx.font = `700 ${coupletFontSize}px ${bodyFontStack}`;
+        const coupletLines = wrapCanvasText(ctx, cleanCouplet, coupletMaxW);
+
+        const bodyFontSize = Math.round(27 * scale);
+        const bodyLineH = Math.round(bodyFontSize * 1.52);
+        const headingFontSize = Math.round(22 * scale);
+
+        ctx.font = `500 ${bodyFontSize}px ${bodyFontStack}`;
+        const bhavarthLines = wrapCanvasText(ctx, cleanBhavarth, cardTextMaxW);
+        const healthLines = cleanHealth ? wrapCanvasText(ctx, cleanHealth, cardTextMaxW) : [];
+
+        const pillH = Math.round(44 * scale);
+        const gapPillToCouplet = Math.round(40 * scale);
+        const coupletBlockH = coupletLines.length * coupletLineH;
+        const gapCoupletToDivider = Math.round(40 * scale);
+        const dividerH = 18;
+        const gapDividerToCard = Math.round(40 * scale);
+
+        const cardPadY = Math.round(40 * scale);
+        const headingLineH = Math.round(headingFontSize * 1.45);
+        const sectionGap = Math.round(28 * scale);
+
+        let cardInnerH = headingLineH + Math.round(12 * scale) + bhavarthLines.length * bodyLineH;
+        if (healthLines.length > 0) {
+          cardInnerH +=
+            sectionGap * 2 +
+            headingLineH +
+            Math.round(12 * scale) +
+            healthLines.length * bodyLineH;
+        }
+        const cardH = cardPadY * 2 + cardInnerH;
+
+        const totalH =
+          pillH +
+          gapPillToCouplet +
+          coupletBlockH +
+          gapCoupletToDivider +
+          dividerH +
+          gapDividerToCard +
+          cardH;
+
+        return {
+          coupletFontSize,
+          coupletLineH,
+          coupletLines,
+          bodyFontSize,
+          bodyLineH,
+          headingFontSize,
+          headingLineH,
+          bhavarthLines,
+          healthLines,
+          pillH,
+          gapPillToCouplet,
+          coupletBlockH,
+          gapCoupletToDivider,
+          dividerH,
+          gapDividerToCard,
+          cardPadY,
+          sectionGap,
+          cardH,
+          totalH,
+        };
+      };
+
+      let m = computeMetrics(1);
+      if (m.totalH > availableHeight) {
+        const fitScale = Math.max(0.76, (availableHeight - 16) / m.totalH);
+        m = computeMetrics(fitScale);
+      }
+
+      // Mathematically balanced vertical start position
+      let cursorY = availableTop + Math.max(0, (availableHeight - m.totalH) / 2);
+
+      // Draw day/title pill
+      ctx.font = `700 20px ${bodyFontStack}`;
+      const pillW = Math.min(cardW - 80, ctx.measureText(pillLabel).width + 58);
+      ctx.fillStyle = palette.titlePillBg;
+      ctx.strokeStyle = palette.titlePillBorder;
+      ctx.lineWidth = 1.5;
+      drawRoundedRectPath(ctx, W / 2 - pillW / 2, cursorY, pillW, m.pillH, m.pillH / 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = palette.titleText;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pillLabel, W / 2, cursorY + m.pillH / 2 + 1);
+      cursorY += m.pillH + m.gapPillToCouplet;
+
+      // Draw Couplet
+      ctx.font = `700 ${m.coupletFontSize}px ${bodyFontStack}`;
+      ctx.fillStyle = palette.coupletText;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let i = 0; i < m.coupletLines.length; i++) {
+        ctx.fillText(
+          m.coupletLines[i],
+          W / 2,
+          cursorY + i * m.coupletLineH + m.coupletLineH / 2
+        );
+      }
+      cursorY += m.coupletBlockH + m.gapCoupletToDivider;
+
+      // Draw ornamental diamond divider between couplet and Bhavarth card
+      const divCenterY = cursorY + m.dividerH / 2;
+      ctx.strokeStyle = palette.ornament;
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - 140, divCenterY);
+      ctx.lineTo(W / 2 - 22, divCenterY);
+      ctx.moveTo(W / 2 + 22, divCenterY);
+      ctx.lineTo(W / 2 + 140, divCenterY);
+      ctx.stroke();
+      ctx.fillStyle = palette.ornament;
+      ctx.beginPath();
+      ctx.moveTo(W / 2, divCenterY - 7);
+      ctx.lineTo(W / 2 + 7, divCenterY);
+      ctx.lineTo(W / 2, divCenterY + 7);
+      ctx.lineTo(W / 2 - 7, divCenterY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      cursorY += m.dividerH + m.gapDividerToCard;
+
+      // Draw Bhavarth & Health Insight Card
+      ctx.save();
+      ctx.shadowColor = palette.shadowColor;
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 8;
+      ctx.fillStyle = palette.cardBg;
+      drawRoundedRectPath(ctx, cardX, cursorY, cardW, m.cardH, 26);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = palette.cardBorder;
+      ctx.lineWidth = 2;
+      drawRoundedRectPath(ctx, cardX, cursorY, cardW, m.cardH, 26);
+      ctx.stroke();
+
+      // Subtle vertical gold/emerald accent strip on left inner edge
+      ctx.fillStyle = palette.cardAccent;
+      drawRoundedRectPath(ctx, cardX + 20, cursorY + m.cardPadY, 5, m.cardH - m.cardPadY * 2, 3);
+      ctx.fill();
+
+      // Draw Bhavarth text (zero lightbulb emoji!)
+      const innerTextX = cardX + cardPadX + 6;
+      const innerTextMaxW = cardW - cardPadX * 2 - 6;
+      let innerY = cursorY + m.cardPadY;
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = `700 ${m.headingFontSize}px ${bodyFontStack}`;
+      ctx.fillStyle = palette.bhavarthLabel;
+      ctx.fillText(bhavarthHeading, innerTextX, innerY + m.headingLineH / 2);
+      innerY += m.headingLineH + Math.round(m.cardPadY * 0.3);
+
+      ctx.font = `500 ${m.bodyFontSize}px ${bodyFontStack}`;
+      ctx.fillStyle = palette.bodyText;
+      for (const line of m.bhavarthLines) {
+        ctx.fillText(line, innerTextX, innerY + m.bodyLineH / 2, innerTextMaxW);
+        innerY += m.bodyLineH;
+      }
+
+      // Draw Health Insight section (zero lightbulb emoji!)
+      if (m.healthLines.length > 0) {
+        innerY += m.sectionGap;
+        ctx.strokeStyle = palette.cardDivider;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(innerTextX, innerY);
+        ctx.lineTo(cardX + cardW - cardPadX, innerY);
+        ctx.stroke();
+        innerY += m.sectionGap;
+
+        ctx.font = `700 ${m.headingFontSize}px ${bodyFontStack}`;
+        ctx.fillStyle = palette.healthLabel;
+        ctx.fillText(healthHeading, innerTextX, innerY + m.headingLineH / 2);
+        innerY += m.headingLineH + Math.round(m.cardPadY * 0.3);
+
+        ctx.font = `500 ${m.bodyFontSize}px ${bodyFontStack}`;
+        ctx.fillStyle = palette.bodyText;
+        for (const line of m.healthLines) {
+          ctx.fillText(line, innerTextX, innerY + m.bodyLineH / 2, innerTextMaxW);
+          innerY += m.bodyLineH;
+        }
+      }
+
+      if (!cancelled) {
+        try {
+          setCardDataUrl(canvas.toDataURL('image/png'));
+        } catch {
+          setCardDataUrl(null);
+        }
+        setIsGeneratingCard(false);
+      }
+    };
+
+    generateCard();
+    return () => {
+      cancelled = true;
+    };
+  }, [shareCardVani, cardTheme, lang]);
+
+  const handleDownloadShareCard = () => {
+    if (!cardDataUrl || !shareCardVani) return;
+    const link = document.createElement('a');
+    link.href = cardDataUrl;
+    link.download = `Satguru-Kabir-Amritvani-Day-${shareCardVani.dayNum}-${lang}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast(
+      lang === 'hi'
+        ? 'अमृतवाणी शेयर कार्ड डाउनलोड हो गया!'
+        : lang === 'pa'
+        ? 'ਅੰਮ੍ਰਿਤਵਾਣੀ ਸ਼ੇਅਰ ਕਾਰਡ ਡਾਊਨਲੋਡ ਹੋ ਗਿਆ!'
+        : 'Amritvani share card downloaded!'
+    );
+    playChime?.();
+  };
+
+  const handleShareGeneratedCard = async () => {
+    if (!cardDataUrl || !shareCardVani) return;
+    const { item, dayNum } = shareCardVani;
+    const header =
+      lang === 'pa' ? '।। ਸਤਯਨਾਮ ।।' : lang === 'en' ? '|| Satyanaam ||' : '।। सत्यनाम ।।';
+    const footer =
+      lang === 'pa'
+        ? '।। ਸਾਹੇਬ ਬੰਦਗੀ ਸਾਹੇਬ ।।'
+        : lang === 'en'
+        ? '|| Saheb Bandagi Saheb ||'
+        : '।। साहेब बंदगी साहेब ।।';
+    const shareText = `${header}\n\n“${stripPlainShareEmojis(item.vaniText[lang])}”\n\n${stripPlainShareEmojis(
+      item.bhavarth[lang]
+    )}\n\n${footer}`;
+
+    try {
+      const response = await fetch(cardDataUrl);
+      const blob = await response.blob();
+      const file = new File([blob], `Amritvani-Day-${dayNum}-${lang}.png`, {
+        type: 'image/png',
+      });
+      const nav = navigator as Navigator & {
+        canShare?: (data: ShareData) => boolean;
+      };
+      if (nav.share && (!nav.canShare || nav.canShare({ files: [file] }))) {
+        await nav.share({
+          files: [file],
+          title: item.title[lang],
+          text: shareText,
+        });
+        return;
+      }
+    } catch {
+      // fall through to download + clipboard copy
+    }
+
+    handleDownloadShareCard();
+    try {
+      await navigator.clipboard?.writeText(shareText);
+    } catch {
+      // ignore clipboard restrictions
+    }
+  };
+
   const labels = {
     en: {
       todayHeader: "Today's Sacred Vani (30-Day Auto-Rotated)",
@@ -1238,6 +1857,13 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
       audioToggle: '🪷 528 Hz Satyanaam Resonance',
       playAudio: 'Play 528 Hz Dhwani',
       stopAudio: 'Pause Dhwani',
+      shareCardBtn: 'Share Card',
+      shareModalTitle: 'Amritvani Share Card',
+      downloadBtn: 'Download PNG',
+      shareNowBtn: 'Share Card',
+      themeCream: 'Cream & Gold',
+      themeCosmic: 'Cosmic Blue',
+      themePearl: 'Pearl White',
     },
     hi: {
       todayHeader: 'आज की अमृतवाणी (30-दिवसीय चक्र)',
@@ -1258,6 +1884,13 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
       audioToggle: '🪷 528 Hz सत्यनाम ध्वनि',
       playAudio: 'ध्वनि शुरू करें',
       stopAudio: 'ध्वनि रोकें',
+      shareCardBtn: 'शेयर कार्ड',
+      shareModalTitle: 'अमृतवाणी शेयर कार्ड',
+      downloadBtn: 'PNG डाउनलोड करें',
+      shareNowBtn: 'कार्ड शेयर करें',
+      themeCream: 'क्रीम व स्वर्ण',
+      themeCosmic: 'कॉस्मिक नीला',
+      themePearl: 'मोती श्वेत',
     },
     pa: {
       todayHeader: 'ਅੱਜ ਦੀ ਅੰਮ੍ਰਿਤਵਾਣੀ (30-ਦਿਨਾਂ ਦਾ ਚੱਕਰ)',
@@ -1266,7 +1899,7 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
       addCustom: '+ ਆਪਣੀ ਬਾਣੀ ਜੋੜੋ',
       healthWisdomTitle: 'ਸਿਹਤ ਬੋਧ ਅਤੇ ਵਿਗਿਆਨਕ ਦ੍ਰਿਸ਼ਟੀਕੋਣ',
       modalTitle: 'ਆਪਣੀ ਅੰਮ੍ਰਿਤਵਾਣੀ ਜਾਂ ਸਾਖੀ ਜੋੜੋ',
-      modalSub: 'ਸਤਯਨਾਮ ਅਤੇ ਸਾਹਿਬ ਬੰਦਗੀ ਫ੍ਰੇਮਿੰਗ ਨਾਲ',
+      modalSub: 'ਸਤਯਨਾਮ ਅਤੇ ਸਾਹੇਬ ਬੰਦਗੀ ਫ੍ਰੇਮਿੰਗ ਨਾਲ',
       titleLabel: 'ਬਾਣੀ ਦਾ ਸਿਰਲੇਖ',
       vaniLabel: 'ਬਾਣੀ / ਦੋਹਾ',
       bhavarthLabel: 'ਭਾਵ ਅਤੇ ਸਿਹਤ ਬੋਧ',
@@ -1278,6 +1911,13 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
       audioToggle: '🪷 528 Hz ਸਤਯਨਾਮ ਧੁਨੀ',
       playAudio: 'ਧੁਨੀ ਚਲਾਓ',
       stopAudio: 'ਰੋਕੋ',
+      shareCardBtn: 'ਸ਼ੇਅਰ ਕਾਰਡ',
+      shareModalTitle: 'ਅੰਮ੍ਰਿਤਵਾਣੀ ਸ਼ੇਅਰ ਕਾਰਡ',
+      downloadBtn: 'PNG ਡਾਊਨਲੋਡ ਕਰੋ',
+      shareNowBtn: 'ਕਾਰਡ ਸ਼ੇਅਰ ਕਰੋ',
+      themeCream: 'ਕ੍ਰੀਮ ਤੇ ਸੁਨਹਿਰੀ',
+      themeCosmic: 'ਕੌਸਮਿਕ ਨੀਲਾ',
+      themePearl: 'ਮੋਤੀ ਚਿੱਟਾ',
     },
   }[lang];
 
@@ -1451,12 +2091,16 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
         </div>
 
         <div className="text-center py-1">
-          <h2 className="text-sm sm:text-lg font-serif font-black tracking-wide metallic-gold-text">
-            {lang === 'pa'
-              ? '🌿 ।। ਸਤਯਨਾਮ · ਸਤਿਗੁਰੂ ਕਬੀਰ ਅੰਮ੍ਰਿਤਵਾਣੀ (30-ਦਿਨਾਂ ਦਾ ਚੱਕਰ) ।। 🌿'
-              : lang === 'en'
-              ? '🌿 || Satyanaam · Satguru Kabir Amritvani (30-Day Cycle) || 🌿'
-              : '🌿 ।। सत्यनाम · सतगुरु कबीर अमृतवाणी (30-Day Cycle) ।। 🌿'}
+          <h2 className="text-sm sm:text-lg font-serif font-black tracking-wide metallic-gold-text inline-flex items-center justify-center gap-2 flex-wrap">
+            <RoseEmblem className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
+            <span>
+              {lang === 'pa'
+                ? '।। ਸਤਯਨਾਮ · ਸਤਗੁਰੂ ਕਬੀਰ ਅੰਮ੍ਰਿਤਵਾਣੀ (30-ਦਿਨਾਂ ਦਾ ਚੱਕਰ) ।।'
+                : lang === 'en'
+                ? '|| Satyanaam · Satguru Kabir Amritvani (30-Day Cycle) ||'
+                : '।। सत्यनाम · सतगुरु कबीर अमृतवाणी (30-Day Cycle) ।।'}
+            </span>
+            <RoseEmblem className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
           </h2>
           <p className="text-xs text-[var(--text-muted)] mt-0.5">
             {showAllLibrary
@@ -1497,16 +2141,20 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
               </span>
             </div>
 
-            {/* Sacred Vani Text with Exact Required Framing */}
-            <div className="text-center py-3.5 px-3 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-2">
-              <div className="text-xs font-serif text-amber-700 dark:text-amber-400 font-bold tracking-wider">
-                {lang === 'pa' ? '।। ਸਤਯਨਾਮ ।।' : lang === 'en' ? '|| Satyanaam ||' : '।। सत्यनाम ।।'}
+            {/* Sacred Vani Text with Exact Required Framing & Vector Emblems */}
+            <div className="text-center py-4 px-3 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-2.5">
+              <div className="text-xs font-serif text-amber-700 dark:text-amber-400 font-bold tracking-wider inline-flex items-center justify-center gap-2">
+                <RoseEmblem className="w-4 h-4 shrink-0" />
+                <span>{lang === 'pa' ? '।। ਸਤਯਨਾਮ ।।' : lang === 'en' ? '|| Satyanaam ||' : '।। सत्यनाम ।।'}</span>
+                <RoseEmblem className="w-4 h-4 shrink-0" />
               </div>
               <p className="text-base sm:text-xl font-serif font-bold text-[var(--text-main)] leading-relaxed px-2">
-                "{item.vaniText[lang]}"
+                “{item.vaniText[lang]}”
               </p>
-              <div className="text-xs font-serif text-amber-700 dark:text-amber-400 font-bold tracking-wider pt-1">
-                {lang === 'pa' ? '।। ਸਾਹੇਬ ਬੰਦਗੀ ਸਾਹੇਬ ।। 🙏' : lang === 'en' ? '|| Saheb Bandagi Saheb || 🙏' : '।। साहेब बंदगी साहेब ।। 🙏'}
+              <div className="text-xs font-serif text-amber-700 dark:text-amber-400 font-bold tracking-wider pt-1 inline-flex items-center justify-center gap-2">
+                <LotusBandagiEmblem className="w-5 h-5 shrink-0" />
+                <span>{lang === 'pa' ? '।। ਸਾਹੇਬ ਬੰਦਗੀ ਸਾਹੇਬ ।।' : lang === 'en' ? '|| Saheb Bandagi Saheb ||' : '।। साहेब बंदगी साहेब ।।'}</span>
+                <LotusBandagiEmblem className="w-5 h-5 shrink-0" />
               </div>
             </div>
 
@@ -1534,8 +2182,22 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
               )}
             </div>
 
-            {/* Listen Action Row */}
-            <div className="pt-3 border-t border-[var(--border-color)] flex items-center justify-end">
+            {/* Listen & Share Card Action Row */}
+            <div className="pt-3 border-t border-[var(--border-color)] flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setShareCardVani({
+                    item,
+                    dayNum: showAllLibrary ? idx + 1 : activeVaniIndex + 1,
+                  })
+                }
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-amber-500/15 border border-amber-500/40 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>{labels.shareCardBtn}</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => handleToggleSpeakVani(item)}
@@ -1573,7 +2235,7 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
             <div className="bg-[var(--bg-card)] border-2 border-amber-500/40 max-w-lg w-full rounded-3xl p-6 shadow-2xl space-y-4 animate-fade-in text-[var(--text-main)] max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
                 <h3 className="font-serif font-black text-base sm:text-lg flex items-center gap-2 text-amber-700 dark:text-amber-300">
-                  <span>🌿</span>
+                  <RoseEmblem className="w-5 h-5 shrink-0" />
                   <span>{labels.modalTitle}</span>
                 </h3>
                 <button
@@ -1663,6 +2325,100 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
                   </button>
                 </div>
               </form>
+            </div>
+          </div>,
+          document.body
+        )}
+      {/* Amritvani Share Card Preview & Export Modal */}
+      {shareCardVani &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[125] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShareCardVani(null);
+            }}
+          >
+            <div className="bg-[var(--bg-card)] border-2 border-amber-500/40 max-w-md w-full rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3.5 text-[var(--text-main)] max-h-[94vh] overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-2.5">
+                <h3 className="font-serif font-black text-sm sm:text-base flex items-center gap-2 text-amber-700 dark:text-amber-300">
+                  <RoseEmblem className="w-5 h-5 shrink-0" />
+                  <span>{labels.shareModalTitle}</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShareCardVani(null)}
+                  className="p-1.5 rounded-full text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
+                  aria-label="Close share card preview"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Theme Selector */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <Palette className="w-4 h-4 text-amber-600 shrink-0 mr-0.5" />
+                {(
+                  [
+                    { id: 'cream', label: labels.themeCream },
+                    { id: 'cosmic', label: labels.themeCosmic },
+                    { id: 'pearl', label: labels.themePearl },
+                  ] as { id: ShareCardTheme; label: string }[]
+                ).map((theme) => (
+                  <button
+                    key={theme.id}
+                    type="button"
+                    onClick={() => setCardTheme(theme.id)}
+                    className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-colors cursor-pointer ${
+                      cardTheme === theme.id
+                        ? 'bg-teal-800 border-teal-700 text-white shadow-xs'
+                        : 'bg-[var(--bg-card-sub)] border-[var(--border-color)] text-[var(--text-main)] hover:border-amber-500'
+                    }`}
+                  >
+                    {theme.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Rendered 4:5 Share Card Preview */}
+              <div className="w-full rounded-2xl overflow-hidden border border-amber-500/30 bg-[var(--bg-card-sub)] shadow-lg aspect-[4/5] flex items-center justify-center">
+                {cardDataUrl && !isGeneratingCard ? (
+                  <img
+                    src={cardDataUrl}
+                    alt={labels.shareModalTitle}
+                    className="w-full h-full object-contain"
+                  />
+                ) : (
+                  <span className="text-xs text-[var(--text-muted)] font-serif">
+                    {lang === 'hi'
+                      ? 'कार्ड तैयार हो रहा है...'
+                      : lang === 'pa'
+                      ? 'ਕਾਰਡ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ...'
+                      : 'Preparing share card...'}
+                  </span>
+                )}
+              </div>
+
+              {/* Download & Share Actions */}
+              <div className="grid grid-cols-2 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={handleDownloadShareCard}
+                  disabled={!cardDataUrl}
+                  className="min-h-[44px] px-3 py-2.5 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] hover:border-amber-500 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Download className="w-4 h-4 text-amber-600" />
+                  <span>{labels.downloadBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShareGeneratedCard}
+                  disabled={!cardDataUrl}
+                  className="min-h-[44px] px-3 py-2.5 rounded-xl bg-gradient-to-r from-teal-700 to-teal-800 hover:from-teal-800 hover:to-teal-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-md cursor-pointer disabled:opacity-50"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>{labels.shareNowBtn}</span>
+                </button>
+              </div>
             </div>
           </div>,
           document.body

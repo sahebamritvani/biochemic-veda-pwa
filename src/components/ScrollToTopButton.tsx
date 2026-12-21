@@ -6,7 +6,7 @@ interface ScrollToTopButtonProps {
   activeTab: string;
 }
 
-const DEFAULT_BOTTOM = 84;
+const DEFAULT_BOTTOM = 135;
 const DEFAULT_RIGHT = 12;
 
 export const ScrollToTopButton: React.FC<ScrollToTopButtonProps> = ({

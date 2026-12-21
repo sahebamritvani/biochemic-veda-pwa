@@ -110,6 +110,7 @@ export default function App() {
   // Active Vault Chamber Tab & Side Menu Drawer
   const [activeTab, setActiveTab] = useState<VaultTab>('pothi');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerSide, setDrawerSide] = useState<'left' | 'right'>('left');
   const [preselectedSaltId, setPreselectedSaltId] = useState<string | undefined>();
   const [assistantPrefill, setAssistantPrefill] = useState<AssistantNotebookPrefill | null>(null);
   const [assistantExternalPrompt, setAssistantExternalPrompt] = useState<{
@@ -357,6 +358,11 @@ export default function App() {
         onToggleAudio={handleToggleAudio}
         seniorMode={seniorMode}
         onToggleSeniorMode={handleToggleSeniorMode}
+        onOpenMenu={() => {
+          playChime();
+          setDrawerSide('left');
+          setDrawerOpen((prev) => (prev && drawerSide === 'left' ? false : true));
+        }}
       />
 
       {/* Main Container Stage */}
@@ -523,17 +529,21 @@ export default function App() {
         <Footer lang={lang} />
       </main>
 
-      {/* Clean Full-Height Side Menu Drawer */}
+      {/* Clean Full-Height Side Menu Drawer (Left from Header ☰, Right from bottom-right अन्य) */}
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex justify-end"
+          className={`fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex ${
+            drawerSide === 'left' ? 'justify-start' : 'justify-end'
+          }`}
           onClick={(e) => {
             if (e.target === e.currentTarget) setDrawerOpen(false);
           }}
         >
           <aside
             aria-label={tabLabels.moreHeading}
-            className="h-full w-72 sm:w-80 bg-[var(--bg-card)] border-l border-[var(--border-color)] shadow-2xl flex flex-col justify-between p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            className={`h-full w-72 sm:w-80 bg-[var(--bg-card)] ${
+              drawerSide === 'left' ? 'border-r' : 'border-l'
+            } border-[var(--border-color)] shadow-2xl flex flex-col justify-between p-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--border-color)]">
@@ -673,7 +683,11 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setDrawerOpen((v) => !v)}
+              onClick={() => {
+                playChime();
+                setDrawerSide('right');
+                setDrawerOpen((prev) => (prev && drawerSide === 'right' ? false : true));
+              }}
               className={`min-h-[48px] flex flex-col items-center justify-center py-1 px-0.5 rounded-xl transition-colors cursor-pointer min-w-0 ${
                 isMoreGroup || drawerOpen
                   ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/15'

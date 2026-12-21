@@ -640,14 +640,14 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
             />
             {pinError && (
               <p className="text-[11px] text-red-500 font-bold">
-                {lang === 'hi' ? 'गलत पिन दर्ज किया गया' : 'Invalid PIN entered'}
+                {lang === 'hi' ? 'गलत पिन दर्ज किया गया' : lang === 'pa' ? 'ਗ਼ਲਤ ਪਿੰਨ ਦਰਜ ਕੀਤਾ ਗਿਆ' : 'Invalid PIN entered'}
               </p>
             )}
             <button
               onClick={handlePinUnlock}
               className="w-full py-2.5 rounded-xl bg-[var(--bg-card-sub)] hover:bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-bold text-[var(--text-main)] cursor-pointer"
             >
-              {lang === 'hi' ? 'पिन द्वारा अनलॉक करें' : 'Unlock with PIN'}
+              {lang === 'hi' ? 'पिन द्वारा अनलॉक करें' : lang === 'pa' ? 'ਪਿੰਨ ਰਾਹੀਂ ਖੋਲ੍ਹੋ' : 'Unlock with PIN'}
             </button>
           </div>
         </div>
@@ -1152,7 +1152,7 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                     className="p-2 rounded-xl text-left bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-amber-400 cursor-pointer transition-all active:scale-95 group"
                   >
                     <span className="font-bold text-[11px] text-amber-900 dark:text-amber-300 block">
-                      🌿 {lang === 'hi' ? 'दैनिक ऊतक पोषण' : 'Cellular Tissue Tonic'}
+                      {lang === 'hi' ? 'दैनिक ऊतक पोषण' : lang === 'pa' ? 'ਰੋਜ਼ਾਨਾ ਸੈੱਲ ਪੋਸ਼ਣ' : 'Cellular Tissue Tonic'}
                     </span>
                     <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
                       6X • TDS • 4 tabs before meals
@@ -1170,7 +1170,7 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                     className="p-2 rounded-xl text-left bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-amber-400 cursor-pointer transition-all active:scale-95 group"
                   >
                     <span className="font-bold text-[11px] text-amber-900 dark:text-amber-300 block">
-                      🔥 {lang === 'hi' ? 'तीव्र ज्वर व शोथ' : 'Acute Febrile / Inflammation'}
+                      {lang === 'hi' ? 'तीव्र ज्वर व शोथ' : lang === 'pa' ? 'ਤੇਜ਼ ਬੁਖਾਰ ਤੇ ਸੋਜ' : 'Acute Febrile / Inflammation'}
                     </span>
                     <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
                       3X / 6X • QID • Warm water sips
@@ -1188,7 +1188,7 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                     className="p-2 rounded-xl text-left bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-amber-400 cursor-pointer transition-all active:scale-95 group"
                   >
                     <span className="font-bold text-[11px] text-amber-900 dark:text-amber-300 block">
-                      👶 {lang === 'hi' ? 'बाल व सुकुमार' : 'Pediatric & Gentle'}
+                      {lang === 'hi' ? 'बाल व सुकुमार' : lang === 'pa' ? 'ਬਾਲ ਤੇ ਕੋਮਲ' : 'Pediatric & Gentle'}
                     </span>
                     <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
                       12X • BD • 2 tabs lukewarm
@@ -1206,7 +1206,7 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                     className="p-2 rounded-xl text-left bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-amber-400 cursor-pointer transition-all active:scale-95 group"
                   >
                     <span className="font-bold text-[11px] text-amber-900 dark:text-amber-300 block">
-                      ⏳ {lang === 'hi' ? 'दीर्घकालीन संवैधानिक' : 'Chronic Constitutional'}
+                      {lang === 'hi' ? 'दीर्घकालीन संवैधानिक' : lang === 'pa' ? 'ਲੰਬੇ ਸਮੇਂ ਦੀ ਸੰਭਾਲ' : 'Chronic Constitutional'}
                     </span>
                     <span className="text-[10px] text-[var(--text-muted)] block mt-0.5">
                       30X • OD Bedtime • 4 to 8 wks
@@ -1525,7 +1525,7 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1">
                         <Edit3 className="w-3.5 h-3.5 text-amber-600" />
-                        {lang === 'hi' ? 'रोगी हेतु नैदानिक टिप्पणियाँ दर्ज करें:' : 'Add/Edit Clinical Caregiver Notes:'}
+                        {lang === 'hi' ? 'रोगी हेतु नैदानिक टिप्पणियाँ दर्ज करें:' : lang === 'pa' ? 'ਕਲੀਨੀਕਲ ਟਿੱਪਣੀਆਂ ਦਰਜ ਕਰੋ:' : 'Add/Edit Clinical Caregiver Notes:'}
                       </span>
                       <div className="flex items-center gap-2">
                         <button
@@ -1541,7 +1541,7 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                           {isListening && speechTarget === 'edit_notes' ? (
                             <>
                               <MicOff className="w-2.5 h-2.5" />
-                              <span>{lang === 'hi' ? 'सुन रहा है...' : 'Listening...'}</span>
+                              <span>{lang === 'hi' ? 'सुन रहा है...' : lang === 'pa' ? 'ਸੁਣ ਰਿਹਾ ਹੈ...' : 'Listening...'}</span>
                             </>
                           ) : (
                             <>
@@ -1617,7 +1617,7 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                       <div className="flex items-center gap-1.5">
                         <Clock className="w-4 h-4 text-teal-700" />
                         <h5 className="font-bold text-teal-950 dark:text-teal-200">
-                          {lang === 'hi' ? 'दैनिक खुराक अनुसूची व प्रशासन लॉग' : 'Daily Dose Schedule & Caregiver Adherence Tracker'}
+                          {lang === 'hi' ? 'दैनिक खुराक अनुसूची व प्रशासन लॉग' : lang === 'pa' ? 'ਰੋਜ਼ਾਨਾ ਖੁਰਾਕ ਸਮਾਂ-ਸਾਰਣੀ ਤੇ ਲੌਗ' : 'Daily Dose Schedule & Caregiver Adherence Tracker'}
                         </h5>
                       </div>
                       <button

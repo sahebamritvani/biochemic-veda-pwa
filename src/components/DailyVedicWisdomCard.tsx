@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, RefreshCw, BookOpen, Quote, ChevronRight, Lightbulb, Compass } from 'lucide-react';
+import { RefreshCw, BookOpen, Quote, ChevronRight, Lightbulb, Compass } from 'lucide-react';
 import { Language, VedicWisdom } from '../types';
 import { getDailyWisdom, VEDIC_WISDOM_LIST } from '../data/wisdomData';
 import { TISSUE_SALTS } from '../data/saltsData';
@@ -79,10 +79,12 @@ export const DailyVedicWisdomCard: React.FC<DailyVedicWisdomCardProps> = ({
 
       {/* Top Header Row */}
       <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-500 text-white flex items-center justify-center shadow-xs">
-            <Sparkles className="w-4 h-4 text-amber-100 animate-pulse" />
-          </div>
+        <div className="flex items-center gap-2.5">
+          <img
+            src="/veda-logo-badge.jpg"
+            alt="Biochemic Veda"
+            className="w-11 h-11 rounded-full border-2 border-amber-500/80 bg-white object-contain p-0.5 shadow-sm shrink-0"
+          />
           <div>
             <div className="flex items-center gap-1.5">
               <span className="text-xs sm:text-sm font-black font-serif tracking-wide text-amber-900 dark:text-amber-200">

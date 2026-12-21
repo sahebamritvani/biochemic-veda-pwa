@@ -1,5 +1,18 @@
-import React from 'react';
-import { Sun, BookOpen, Moon, Volume2, VolumeX, Sparkles, Menu } from 'lucide-react';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  Sun,
+  BookOpen,
+  Moon,
+  Volume2,
+  VolumeX,
+  Menu,
+  Settings,
+  X,
+  Globe,
+  Type,
+  Palette,
+} from 'lucide-react';
 import { Language, ThemeMode } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -26,179 +39,308 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleSeniorMode,
   onOpenMenu,
 }) => {
-  const sacredTitles: Record<Language, string> = {
-    hi: '🌿 ।।जैव-चिकित्सा वेद।। 🌿',
-    pa: '🌿 ।।ਜੈਵਿਕ ਚਿਕਿਤਸਾ ਵੇਦ।। 🌿',
-    en: '🌿 ।।Biochemic Veda।। 🌿',
-  };
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const themeTooltips: Record<ThemeMode, Record<Language, string>> = {
-    white: {
-      en: 'Academic White',
-      hi: 'शैक्षिकी श्वेत',
-      pa: 'ਅਕਾਦਮਿਕ ਚਿੱਟਾ',
+  const labels = {
+    hi: {
+      appName: 'जैव-चिकित्सा वेद',
+      subtitle: 'द्वादश ऊतक लवण ग्रन्थालय',
+      menu: 'मेनू खोलें',
+      settings: 'सेटिंग्स',
+      settingsTitle: 'उपयोगकर्ता सेटिंग्स',
+      language: 'भाषा चुनें',
+      theme: 'पठन थीम',
+      fontSize: 'पठन अक्षर आकार',
+      fontNormal: 'सामान्य',
+      fontLarge: 'बड़े अक्षर (A+)',
+      audio: 'मधुर ध्वनि (Chimes)',
+      audioOn: 'चालू',
+      audioOff: 'बंद',
+      install: 'ऐप इंस्टॉल करें',
+      close: 'बंद करें',
+      white: 'शैक्षिकी श्वेत',
+      pothi: 'प्राचीन पोथी',
+      clinic: 'रात्री क्लीनिक',
     },
-    pothi: {
-      en: 'Pothi Folio',
-      hi: 'प्राचीन पोथी',
-      pa: 'ਪੁਰਾਤਨ ਪੋਥੀ',
+    pa: {
+      appName: 'ਜੈਵਿਕ ਚਿਕਿਤਸਾ ਵੇਦ',
+      subtitle: 'ਬਾਰਾਂ ਜੈਵਿਕ ਲੂਣ ਗ੍ਰੰਥਾਲਿਆ',
+      menu: 'ਮੇਨੂ ਖੋਲ੍ਹੋ',
+      settings: 'ਸੈਟਿੰਗਾਂ',
+      settingsTitle: 'ਵਰਤੋਂਕਾਰ ਸੈਟਿੰਗਾਂ',
+      language: 'ਭਾਸ਼ਾ ਚੁਣੋ',
+      theme: 'ਪੜ੍ਹਨ ਥੀਮ',
+      fontSize: 'ਅੱਖਰਾਂ ਦਾ ਆਕਾਰ',
+      fontNormal: 'ਆਮ',
+      fontLarge: 'ਵੱਡੇ ਅੱਖਰ (A+)',
+      audio: 'ਧੁਨੀ (Chimes)',
+      audioOn: 'ਚਾਲੂ',
+      audioOff: 'ਬੰਦ',
+      install: 'ਐਪ ਇੰਸਟਾਲ ਕਰੋ',
+      close: 'ਬੰਦ ਕਰੋ',
+      white: 'ਅਕਾਦਮਿਕ ਚਿੱਟਾ',
+      pothi: 'ਪੁਰਾਤਨ ਪੋਥੀ',
+      clinic: 'ਰਾਤਰੀ ਕਲੀਨਿਕ',
     },
-    clinic: {
-      en: 'Night Clinic',
-      hi: 'रात्री क्लीनिक',
-      pa: 'ਰਾਤਰੀ ਕਲੀਨਿਕ',
+    en: {
+      appName: 'Biochemic Veda',
+      subtitle: '12 Tissue Salts Reading Pothi',
+      menu: 'Open Menu',
+      settings: 'Settings',
+      settingsTitle: 'User Settings',
+      language: 'Language',
+      theme: 'Reading Theme',
+      fontSize: 'Reading Text Size',
+      fontNormal: 'Normal',
+      fontLarge: 'Large (A+)',
+      audio: 'Chime Sound',
+      audioOn: 'On',
+      audioOff: 'Off',
+      install: 'Install App',
+      close: 'Close',
+      white: 'Academic White',
+      pothi: 'Pothi Folio',
+      clinic: 'Night Clinic',
     },
-  };
+  }[lang];
+
+  const settingsModal =
+    settingsOpen && typeof document !== 'undefined'
+      ? createPortal(
+          <div
+            className="fixed inset-0 z-[100] bg-black/55 backdrop-blur-xs flex items-start justify-center pt-16 px-4 pb-6 overflow-y-auto"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSettingsOpen(false);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={labels.settingsTitle}
+              className="w-full max-w-sm rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl p-4 sm:p-5 space-y-4"
+            >
+              {/* Modal Header */}
+              <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border-color)]">
+                <div className="flex items-center gap-2">
+                  <img
+                    src="/veda-logo-badge.jpg"
+                    alt="Biochemic Veda"
+                    className="w-7 h-7 rounded-full border border-amber-500/60 bg-white object-contain p-0.5 shrink-0"
+                  />
+                  <h2 className="text-sm sm:text-base font-bold font-serif text-[var(--text-main)]">
+                    {labels.settingsTitle}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(false)}
+                  className="w-9 h-9 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
+                  aria-label={labels.close}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Global Language */}
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-main)]">
+                  <Globe className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
+                  <span>{labels.language}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)]">
+                  {(
+                    [
+                      { code: 'hi', label: 'हिन्दी' },
+                      { code: 'pa', label: 'ਪੰਜਾਬੀ' },
+                      { code: 'en', label: 'English' },
+                    ] as Array<{ code: Language; label: string }>
+                  ).map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => onLanguageChange(item.code)}
+                      className={`min-h-[38px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        lang === item.code
+                          ? 'bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-xs'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Theme Mode */}
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--text-main)]">
+                  <Palette className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
+                  <span>{labels.theme}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)]">
+                  <button
+                    type="button"
+                    onClick={() => onThemeChange('white')}
+                    className={`min-h-[42px] px-1 rounded-lg text-[10.5px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all ${
+                      theme === 'white'
+                        ? 'bg-white text-teal-800 shadow-xs ring-1 ring-teal-600/30'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                    }`}
+                  >
+                    <Sun className="w-3.5 h-3.5" />
+                    <span className="truncate w-full text-center">{labels.white}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onThemeChange('pothi')}
+                    className={`min-h-[42px] px-1 rounded-lg text-[10.5px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all ${
+                      theme === 'pothi'
+                        ? 'bg-[#8B0000] text-amber-100 shadow-xs ring-1 ring-amber-400/40'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span className="truncate w-full text-center">{labels.pothi}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onThemeChange('clinic')}
+                    className={`min-h-[42px] px-1 rounded-lg text-[10.5px] font-bold flex flex-col items-center justify-center gap-0.5 cursor-pointer transition-all ${
+                      theme === 'clinic'
+                        ? 'bg-[#1E1E1E] text-emerald-400 shadow-xs ring-1 ring-emerald-500/40'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                    }`}
+                  >
+                    <Moon className="w-3.5 h-3.5" />
+                    <span className="truncate w-full text-center">{labels.clinic}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Reading Text Size */}
+              {onToggleSeniorMode && (
+                <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)]">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-main)]">
+                    <Type className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
+                    <span>{labels.fontSize}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onToggleSeniorMode}
+                    aria-pressed={seniorMode}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                      seniorMode
+                        ? 'bg-amber-600 text-white border-amber-600'
+                        : 'bg-[var(--bg-card)] text-[var(--text-main)] border-[var(--border-color)]'
+                    }`}
+                  >
+                    {seniorMode ? labels.fontLarge : labels.fontNormal}
+                  </button>
+                </div>
+              )}
+
+              {/* Audio Chime Toggle */}
+              <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)]">
+                <div className="flex items-center gap-2 text-xs font-bold text-[var(--text-main)]">
+                  {audioEnabled ? (
+                    <Volume2 className="w-4 h-4 text-amber-600 shrink-0" />
+                  ) : (
+                    <VolumeX className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
+                  )}
+                  <span>{labels.audio}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onToggleAudio}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                    audioEnabled
+                      ? 'bg-emerald-700 text-white border-emerald-700'
+                      : 'bg-[var(--bg-card)] text-[var(--text-muted)] border-[var(--border-color)]'
+                  }`}
+                >
+                  {audioEnabled ? labels.audioOn : labels.audioOff}
+                </button>
+              </div>
+
+              {/* PWA Install */}
+              <div className="pt-1 flex items-center justify-between gap-2">
+                <PWAInstallButton lang={lang} />
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(false)}
+                  className="ml-auto px-4 py-2 rounded-xl bg-[var(--accent-primary)] text-white text-xs font-bold cursor-pointer"
+                >
+                  {labels.close}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b backdrop-blur-md transition-colors duration-300 bg-[var(--bg-card)]/95 border-[var(--border-color)] shadow-xs overflow-x-clip">
-      <div className="max-w-4xl mx-auto px-2 sm:px-3 py-1.5 sm:py-2.5">
-        {/* Top Control Bar: Menu, Language, Audio, PWA, Themes - Arranged smoothly for mobile screens */}
-        <div className="flex items-center justify-between gap-1 sm:gap-2 mb-1 min-w-0">
-          {/* Left Group: Hamburger Menu + Language Selector */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+    <>
+      {/* 1. FROZEN TOP-MOST CENTER BAR ACROSS THE ENTIRE APP — ONLY ।।सत्यनाम।। */}
+      <div
+        role="banner"
+        className="sticky top-0 z-50 w-full bg-[#064e3b] border-b border-amber-400/35 shadow-xs pt-[env(safe-area-inset-top)]"
+      >
+        <div className="h-10 flex items-center justify-center px-4">
+          <span className="font-serif text-base sm:text-lg font-bold tracking-widest text-amber-200 select-none">
+            ।।सत्यनाम।।
+          </span>
+        </div>
+      </div>
+
+      {/* 2. MOVABLE TOP HEADER BAR (scrolls with page): 3-line menu icon + App Icon | User Settings */}
+      <header className="relative z-30 w-full border-b bg-[var(--bg-card)] border-[var(--border-color)] shadow-xs transition-colors duration-300">
+        <div className="max-w-4xl mx-auto px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
+          {/* Left Group: 3-Line Side Menu Icon + Golden Lotus App Icon + App Title */}
+          <div className="flex items-center gap-2 min-w-0">
             {onOpenMenu && (
               <button
                 type="button"
                 onClick={onOpenMenu}
-                className="p-1.5 rounded-full bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-amber-500 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
-                aria-label={lang === 'hi' ? 'मेनू खोलें' : lang === 'pa' ? 'ਮੇਨੂ ਖੋਲ੍ਹੋ' : 'Open Menu'}
-                title={lang === 'hi' ? 'मेनू खोलें' : lang === 'pa' ? 'ਮੇਨੂ ਖੋਲ੍ਹੋ' : 'Open Menu'}
+                className="w-10 h-10 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-amber-500 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
+                aria-label={labels.menu}
+                title={labels.menu}
               >
-                <Menu className="w-4 h-4 text-amber-700 dark:text-amber-300" />
+                <Menu className="w-5 h-5 text-amber-700 dark:text-amber-300" />
               </button>
             )}
 
-            {/* Language Selector */}
-            <div className="inline-flex items-center p-0.5 rounded-full bg-[var(--bg-card-sub)] border border-[var(--border-color)] shrink-0">
-            <button
-              onClick={() => onLanguageChange('hi')}
-              className={`px-1.5 sm:px-2.5 py-0.5 text-[10px] sm:text-xs font-bold rounded-full transition-all cursor-pointer ${
-                lang === 'hi'
-                  ? 'bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-xs'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-              }`}
-            >
-              हिन्दी
-            </button>
-            <button
-              onClick={() => onLanguageChange('pa')}
-              className={`px-1.5 sm:px-2.5 py-0.5 text-[10.5px] sm:text-xs font-bold rounded-full transition-all cursor-pointer ${
-                lang === 'pa'
-                  ? 'bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-xs'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-              }`}
-            >
-              ਪੰਜਾਬੀ
-            </button>
-            <button
-              onClick={() => onLanguageChange('en')}
-              className={`px-1.5 sm:px-2.5 py-0.5 text-[10.5px] sm:text-xs font-bold rounded-full transition-all cursor-pointer ${
-                lang === 'en'
-                  ? 'bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-xs'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-              }`}
-            >
-              EN
-            </button>
+            <img
+              src="/veda-logo-badge.jpg"
+              alt={labels.appName}
+              className="w-10 h-10 rounded-full border-2 border-amber-500/75 bg-white object-contain p-0.5 shadow-xs shrink-0"
+            />
+
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-base font-black font-serif tracking-wide text-[var(--text-main)] truncate leading-tight">
+                {labels.appName}
+              </h1>
+              <p className="text-[10.5px] sm:text-xs text-[var(--text-muted)] truncate leading-tight">
+                {labels.subtitle}
+              </p>
             </div>
           </div>
 
-          {/* Right Tools: PWA Button + Senior A+ + Audio + Theme Modes */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            <PWAInstallButton lang={lang} />
-
-            {onToggleSeniorMode && (
-              <button
-                type="button"
-                onClick={onToggleSeniorMode}
-                className={`px-1.5 py-1 rounded-full text-[10px] sm:text-xs font-extrabold border transition-colors cursor-pointer shrink-0 ${
-                  seniorMode
-                    ? 'bg-amber-600 text-white border-amber-600'
-                    : 'bg-[var(--bg-card-sub)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
-                }`}
-                title={lang === 'hi' ? 'बड़े अक्षर (वरिष्ठ मोड)' : lang === 'pa' ? 'ਵੱਡੇ ਅੱਖਰ (ਬਜ਼ੁਰਗ ਮੋਡ)' : 'Senior Large Font Mode'}
-                aria-label="Toggle Senior Large Font Mode"
-                aria-pressed={seniorMode}
-              >
-                A+
-              </button>
-            )}
-
-            {/* Audio chime toggle */}
-            <button
-              onClick={onToggleAudio}
-              className="p-1 sm:p-1.5 rounded-full text-[var(--text-muted)] hover:text-[var(--text-main)] bg-[var(--bg-card-sub)] border border-[var(--border-color)] transition-colors cursor-pointer shrink-0"
-              title={audioEnabled ? 'Mute Chimes' : 'Unmute Chimes'}
-              aria-label="Toggle Audio"
-            >
-              {audioEnabled ? (
-                <Volume2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-600" />
-              ) : (
-                <VolumeX className="w-3 h-3 sm:w-3.5 sm:h-3.5 opacity-60" />
-              )}
-            </button>
-
-            {/* Triple Theme Switcher */}
-            <div className="inline-flex items-center p-0.5 rounded-full bg-[var(--bg-card-sub)] border border-[var(--border-color)] shrink-0">
-              <button
-                onClick={() => onThemeChange('white')}
-                className={`p-1 sm:p-1.5 rounded-full transition-all cursor-pointer ${
-                  theme === 'white'
-                    ? 'bg-white text-teal-800 shadow-xs ring-1 ring-teal-600/30'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-                }`}
-                title={themeTooltips.white[lang]}
-                aria-label="Academic White"
-              >
-                <Sun className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              </button>
-              <button
-                onClick={() => onThemeChange('pothi')}
-                className={`p-1 sm:p-1.5 rounded-full transition-all cursor-pointer ${
-                  theme === 'pothi'
-                    ? 'bg-[#8B0000] text-amber-100 shadow-xs ring-1 ring-amber-400/40'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-                }`}
-                title={themeTooltips.pothi[lang]}
-                aria-label="Pothi Folio Mode"
-              >
-                <BookOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              </button>
-              <button
-                onClick={() => onThemeChange('clinic')}
-                className={`p-1 sm:p-1.5 rounded-full transition-all cursor-pointer ${
-                  theme === 'clinic'
-                    ? 'bg-[#1E1E1E] text-emerald-400 shadow-xs ring-1 ring-emerald-500/40'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-                }`}
-                title={themeTooltips.clinic[lang]}
-                aria-label="Low-Light Clinic Mode"
-              >
-                <Moon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              </button>
-            </div>
-          </div>
+          {/* Right Group: User Settings Button */}
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-amber-500 transition-colors cursor-pointer shrink-0 flex items-center gap-1.5"
+            aria-label={labels.settingsTitle}
+            title={labels.settingsTitle}
+          >
+            <Settings className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
+            <span className="text-xs font-bold hidden sm:inline">{labels.settings}</span>
+          </button>
         </div>
+      </header>
 
-        {/* Dynamic Sacred Header Title (Mandatory exact specifications) */}
-        <div className="text-center py-1 select-none">
-          <h1 className="text-base sm:text-xl font-black tracking-wider transition-all duration-300 drop-shadow-xs font-serif metallic-gold-text">
-            {sacredTitles[lang]}
-          </h1>
-          <p className="text-[10px] sm:text-xs font-medium text-[var(--text-muted)] tracking-widest uppercase flex items-center justify-center gap-1.5 mt-0.5">
-            <Sparkles className="w-2.5 h-2.5 text-amber-500" />
-            <span>
-              {lang === 'hi'
-                ? 'द्वादश ऊतक लवण चिकित्सा व त्वरित लक्षण संकेतक'
-                : lang === 'pa'
-                ? 'ਬਾਰਾਂ ਜੈਵਿਕ ਲੂਣ ਚਿਕਿਤਸਾ ਅਤੇ ਲੱਛਣ ਸੰਕੇਤਕ'
-                : 'Schussler 12 Biochemic Salts & Clinical Repertory'}
-            </span>
-            <Sparkles className="w-2.5 h-2.5 text-amber-500" />
-          </p>
-        </div>
-      </div>
-    </header>
+      {settingsModal}
+    </>
   );
 };

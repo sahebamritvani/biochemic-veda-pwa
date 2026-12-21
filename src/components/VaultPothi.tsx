@@ -232,7 +232,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
   const labels = {
     en: {
       vaultTitle: 'The 12 Tissue Remedies Digital Pothi',
-      vaultSub: 'द्वादश लवण ग्रन्थालय ✦ Pure Mineral Matrix Architecture',
+      vaultSub: '12 Tissue Salts Library ✦ Pure Mineral Matrix Architecture',
       searchPlaceholder: 'Search salt by name, formula, symptom, or tag (e.g. Headache)...',
       bookMode: '3D Pothi Folio',
       catalogMode: 'Complete List',
@@ -338,8 +338,12 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
       <div className="p-3.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-xs relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="p-1 rounded-md bg-amber-500/10 text-amber-700 text-sm">📜</span>
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/veda-logo-badge.jpg"
+                alt="Biochemic Veda"
+                className="w-10 h-10 rounded-full border-2 border-amber-500/70 bg-white object-contain p-0.5 shadow-xs shrink-0"
+              />
               <h2 className="text-base sm:text-lg font-black font-serif text-[var(--text-main)]">
                 {labels.vaultTitle}
               </h2>

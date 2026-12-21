@@ -74,13 +74,17 @@ export const Footer: React.FC<FooterProps> = ({ lang }) => {
 
   return (
     <>
-      <footer className="mt-6 py-3 px-3 rounded-2xl bg-[var(--bg-card)]/80 border border-[var(--border-color)]/70 text-center select-none">
+      <footer className="mt-6 py-3 px-3 rounded-2xl bg-[var(--bg-card)]/80 border border-[var(--border-color)]/70 text-center">
         <div className="max-w-md mx-auto flex flex-col items-center justify-center gap-1">
           {/* Permanent Sacred Metallic Gold Anchor */}
           <div className="flex items-center justify-center gap-2">
             <span className="text-[#D4AF37] text-xs font-serif opacity-80">✦</span>
             <span className="text-xs sm:text-sm font-black font-serif tracking-widest text-[#D4AF37] drop-shadow-[0_1px_3px_rgba(212,175,55,0.35)]">
-              ।।आरोग्यं परमं सुखम्।।
+              {lang === 'hi'
+                ? '।।आरोग्यं परमं सुखम्।।'
+                : lang === 'pa'
+                ? '।।ਅਰੋਗਤਾ ਹੀ ਪਰਮ ਸੁੱਖ ਹੈ।।'
+                : 'Health is Supreme Bliss'}
             </span>
             <span className="text-[#D4AF37] text-xs font-serif opacity-80">✦</span>
           </div>

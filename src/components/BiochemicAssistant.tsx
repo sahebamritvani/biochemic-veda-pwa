@@ -1053,7 +1053,7 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
 
   const launcherStyle: React.CSSProperties = launcherPos
     ? { left: `${launcherPos.x}px`, top: `${launcherPos.y}px`, touchAction: 'none' }
-    : { left: '12px', bottom: '135px', touchAction: 'none' };
+    : { left: '12px', bottom: '24px', touchAction: 'none' };
 
   return (
     <>

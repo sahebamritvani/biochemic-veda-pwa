@@ -129,6 +129,16 @@ export default function App() {
     document.body.classList.add(`theme-${theme}`);
   }, [theme]);
 
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title =
+      lang === 'hi'
+        ? 'जैव-चिकित्सा वेद'
+        : lang === 'pa'
+        ? 'ਜੈਵਿਕ ਚਿਕਿਤਸਾ ਵੇਦ'
+        : 'Biochemic Veda';
+  }, [lang]);
+
   // Web Audio Synth Bell for Sacred Harmonic Chimes (Zero external deps)
   const [audioEnabled, setAudioEnabled] = useState<boolean>(() => {
     try {
@@ -313,12 +323,19 @@ export default function App() {
 
   const isPothiGroup = activeTab === 'pothi' || activeTab === 'biocombinations';
   const isFinderGroup = activeTab === 'repertory' || activeTab === 'facial';
-  const isMoreGroup =
-    activeTab === 'caseform' ||
-    activeTab === 'profile' ||
-    activeTab === 'quiz' ||
-    activeTab === 'glossary' ||
-    activeTab === 'faq';
+
+  const primaryDrawerItems: Array<{
+    id: VaultTab;
+    label: string;
+    Icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: 'pothi', label: tabLabels.pothi, Icon: BookOpen },
+    { id: 'biocombinations', label: tabLabels.biocombinations, Icon: Layers },
+    { id: 'repertory', label: tabLabels.repertory, Icon: Compass },
+    { id: 'facial', label: tabLabels.facial, Icon: Eye },
+    { id: 'amritvani', label: tabLabels.amritvani, Icon: Sparkles },
+    { id: 'notebook', label: tabLabels.notebook, Icon: ShieldCheck },
+  ];
 
   const drawerItems: Array<{
     id: VaultTab;
@@ -366,7 +383,7 @@ export default function App() {
       />
 
       {/* Main Container Stage */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-2.5 sm:px-4 pt-3 pb-28 sm:pb-24">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-2.5 sm:px-4 pt-3 pb-14 sm:pb-12">
         {/* Clean Contextual Sub-Bar for Grouped Tabs */}
         {isPothiGroup && (
           <div className="mb-3 grid grid-cols-2 gap-1 p-1 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]">
@@ -567,25 +584,48 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="divide-y divide-[var(--border-color)]">
-                {drawerItems.map(({ id, label, Icon }) => {
-                  const isActive = activeTab === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => navigateVault(id)}
-                      className={`w-full min-h-[52px] px-2.5 flex items-center gap-3 text-left text-sm font-medium cursor-pointer transition-colors ${
-                        isActive
-                          ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/10 rounded-xl'
-                          : 'text-[var(--text-main)] hover:bg-[var(--bg-card-sub)]'
-                      }`}
-                    >
-                      <Icon className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
-                      <span>{label}</span>
-                    </button>
-                  );
-                })}
+              <div className="flex-1 overflow-y-auto custom-scrollbar space-y-3 pr-0.5">
+                <div className="divide-y divide-[var(--border-color)]">
+                  {primaryDrawerItems.map(({ id, label, Icon }) => {
+                    const isActive = activeTab === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => navigateVault(id)}
+                        className={`w-full min-h-[48px] px-2.5 flex items-center gap-3 text-left text-sm font-medium cursor-pointer transition-colors ${
+                          isActive
+                            ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/10 rounded-xl'
+                            : 'text-[var(--text-main)] hover:bg-[var(--bg-card-sub)]'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-2 border-t border-[var(--border-color)] divide-y divide-[var(--border-color)]">
+                  {drawerItems.map(({ id, label, Icon }) => {
+                    const isActive = activeTab === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => navigateVault(id)}
+                        className={`w-full min-h-[48px] px-2.5 flex items-center gap-3 text-left text-sm font-medium cursor-pointer transition-colors ${
+                          isActive
+                            ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/10 rounded-xl'
+                            : 'text-[var(--text-main)] hover:bg-[var(--bg-card-sub)]'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -614,97 +654,9 @@ export default function App() {
         </Suspense>
       )}
 
-      {/* 5 Ergonomic Primary Bottom Navigation Tabs */}
-      <nav
-        aria-label="Primary Vault Navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 pointer-events-auto"
-      >
-        <div className="bg-[var(--bg-card)]/95 backdrop-blur-md border-t border-[var(--border-color)] shadow-[0_-6px_24px_rgba(0,0,0,0.1)] px-1.5 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] sm:max-w-4xl sm:mx-auto sm:rounded-t-2xl sm:border-x">
-          <div className="grid grid-cols-5 gap-1">
-            <button
-              type="button"
-              onClick={() => navigateVault(isPothiGroup ? activeTab : 'pothi')}
-              className={`min-h-[48px] flex flex-col items-center justify-center py-1 px-0.5 rounded-xl transition-colors cursor-pointer min-w-0 ${
-                isPothiGroup
-                  ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/15'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-              }`}
-            >
-              <BookOpen className="w-5 h-5 shrink-0" />
-              <span className="text-[10px] leading-tight mt-0.5 truncate w-full text-center">
-                {tabLabels.pothiGroup}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateVault(isFinderGroup ? activeTab : 'repertory')}
-              className={`min-h-[48px] flex flex-col items-center justify-center py-1 px-0.5 rounded-xl transition-colors cursor-pointer min-w-0 ${
-                isFinderGroup
-                  ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/15'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-              }`}
-            >
-              <Compass className="w-5 h-5 shrink-0" />
-              <span className="text-[10px] leading-tight mt-0.5 truncate w-full text-center">
-                {tabLabels.finderGroup}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateVault('amritvani')}
-              className={`min-h-[48px] flex flex-col items-center justify-center py-1 px-0.5 rounded-xl transition-colors cursor-pointer min-w-0 ${
-                activeTab === 'amritvani'
-                  ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/15'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-              }`}
-            >
-              <Sparkles className="w-5 h-5 shrink-0" />
-              <span className="text-[10px] leading-tight mt-0.5 truncate w-full text-center">
-                {tabLabels.amritvani}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateVault('notebook')}
-              className={`min-h-[48px] flex flex-col items-center justify-center py-1 px-0.5 rounded-xl transition-colors cursor-pointer min-w-0 ${
-                activeTab === 'notebook'
-                  ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/15'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-              }`}
-            >
-              <ShieldCheck className="w-5 h-5 shrink-0" />
-              <span className="text-[10px] leading-tight mt-0.5 truncate w-full text-center">
-                {tabLabels.notebook}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                playChime();
-                setDrawerSide('right');
-                setDrawerOpen((prev) => (prev && drawerSide === 'right' ? false : true));
-              }}
-              className={`min-h-[48px] flex flex-col items-center justify-center py-1 px-0.5 rounded-xl transition-colors cursor-pointer min-w-0 ${
-                isMoreGroup || drawerOpen
-                  ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/15'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-              }`}
-            >
-              <Menu className="w-5 h-5 shrink-0" />
-              <span className="text-[10px] leading-tight mt-0.5 truncate w-full text-center">
-                {tabLabels.more}
-              </span>
-            </button>
-          </div>
-        </div>
-      </nav>
-
       {/* Movable Floating Scroll Up / Scroll Down Control (Bottom-Right) */}
       <ScrollToTopButton
+        lang={lang}
         showInTabs={[
           'pothi',
           'repertory',

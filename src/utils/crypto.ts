@@ -93,6 +93,8 @@ export async function decryptData(encodedCiphertext: string, pass: string = 'BIO
   throw new Error('Decryption failed: invalid credentials or corrupted payload');
 }
 
+const CASE_RECORDS_STORAGE_KEY = 'biochemic_veda_case_records_v1';
+
 export async function saveSecureNotebook(entries: unknown[], pass: string = 'BIOCHEM_DEFAULT_KEY'): Promise<void> {
   const json = JSON.stringify(entries);
   const cipher = await encryptData(json, pass);
@@ -107,6 +109,24 @@ export async function loadSecureNotebook(pass: string = 'BIOCHEM_DEFAULT_KEY'): 
     return JSON.parse(decrypted);
   } catch (err) {
     console.error('Failed to load secure notebook:', err);
+    return [];
+  }
+}
+
+export async function saveSecureCaseRecords(records: unknown[], pass: string = 'BIOCHEM_DEFAULT_KEY'): Promise<void> {
+  const json = JSON.stringify(records);
+  const cipher = await encryptData(json, pass);
+  localStorage.setItem(CASE_RECORDS_STORAGE_KEY, cipher);
+}
+
+export async function loadSecureCaseRecords(pass: string = 'BIOCHEM_DEFAULT_KEY'): Promise<any[]> {
+  const stored = localStorage.getItem(CASE_RECORDS_STORAGE_KEY);
+  if (!stored) return [];
+  try {
+    const decrypted = await decryptData(stored, pass);
+    return JSON.parse(decrypted);
+  } catch (err) {
+    console.error('Failed to load secure case records:', err);
     return [];
   }
 }

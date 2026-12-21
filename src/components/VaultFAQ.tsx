@@ -29,7 +29,7 @@ const FAQ_DATA: FAQItem[] = [
     q: {
       en: 'What is the difference between 3X, 6X, 12X, and 200X potencies?',
       hi: '३एक्स (3X), ६एक्स (6X), १२एक्स (12X) और २००एक्स (200X) पोटेंसी में क्या अंतर है?',
-      pa: '3X, 6X, 12X ਅਤੇ 200X ਪੋਟੈਂਸੀ ਵਿੱਚ ਕੀ ਫ਼ਰक ਹੈ?',
+      pa: '3X, 6X, 12X ਅਤੇ 200X ਪੋਟੈਂਸੀ ਵਿੱਚ ਕੀ ਫ਼ਰਕ ਹੈ?',
     },
     a: {
       en: 'Lower potencies like 3X contain coarser molecular mineral triturations suited for severe indurations, bone spurs, and structural fibrosis. 6X is the standard universal tissue salt potency for active cellular assimilation. 12X and higher potencies address chronic diatheses and deep constitutional states.',
@@ -53,7 +53,7 @@ const FAQ_DATA: FAQItem[] = [
     q: {
       en: 'Can biochemic salts be taken alongside Allopathy or Ayurveda?',
       hi: 'क्या जैव-चिकित्सा लवणों को एलोपैथी या आयुर्वेद के साथ लिया जा सकता है?',
-      pa: 'ਕੀ ਬਾਇਓਕੈਮਿਕ ਲੂਣਾਂ ਨੂੰ ਐਲੋਪੈਥੀ ਜਾਂ ਆਯੁਰਵेद ਨਾਲ ਲਿਆ ਜਾ ਸਕਦਾ ਹੈ?',
+      pa: 'ਕੀ ਬਾਇਓਕੈਮਿਕ ਲੂਣਾਂ ਨੂੰ ਐਲੋਪੈਥੀ ਜਾਂ ਆਯੁਰਵੇਦ ਨਾਲ ਲਿਆ ਜਾ ਸਕਦਾ ਹੈ?',
     },
     a: {
       en: 'Yes, absolutely. Biochemic tissue salts are bio-identical cellular nutrients rather than foreign chemical drugs. They complement all forms of medical treatment by restoring cellular mineral balance without pharmacological interference.',
@@ -112,8 +112,8 @@ export const VaultFAQ: React.FC<VaultFAQProps> = ({ lang, playChime }) => {
       searchPlaceholder: 'पोटेंसी, खुराक, सुरक्षा से जुड़े प्रश्न खोजें...',
     },
     pa: {
-      pa: 'ਅਕਸਰ ਪੁੱਛੇ ਜਾਂਦੇ ਸਵਾਲ (FAQ)',
-      sub: 'ਸ਼ਲੂਸਲਰ ਲੂਣ ਅਤੇ ਜੈਵਿਕ ਚਿਕਿਤਸਾ ਗਿਆਨ ਭండਾਰ',
+      title: 'ਅਕਸਰ ਪੁੱਛੇ ਜਾਂਦੇ ਸਵਾਲ (FAQ)',
+      sub: 'ਸ਼ਲੂਸਲਰ ਲੂਣ ਅਤੇ ਜੈਵਿਕ ਚਿਕਿਤਸਾ ਗਿਆਨ ਭੰਡਾਰ',
       searchPlaceholder: 'ਸਵਾਲ ਖੋਜੋ...',
     },
   }[lang];

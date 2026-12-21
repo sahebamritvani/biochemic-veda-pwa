@@ -9,6 +9,7 @@ export type VaultTab =
   | 'facial'
   | 'amritvani'
   | 'notebook'
+  | 'caseform'
   | 'profile'
   | 'quiz'
   | 'glossary'
@@ -300,5 +301,67 @@ export interface FaceDiagnosisReport {
   medicalDisclaimer: LocalizedString;
   zoneMetrics?: FacialZoneMetrics[];
 }
+
+export interface CaseComplaintRow {
+  id: string;
+  locationTissue: string;
+  sensationCharacter: string;
+  duration: string;
+  modalities: string;
+  concomitants: string;
+}
+
+export interface BiochemicCaseRecord {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  // 1. Patient Demographics
+  date: string;
+  caseRegNo: string;
+  patientName: string;
+  age: string;
+  sex: string;
+  maritalStatus: string;
+  occupation: string;
+  addressPhone: string;
+  // 2. Chief Complaints Table
+  complaints: CaseComplaintRow[];
+  // 3. History
+  onsetAndCourse: string;
+  pastHistory: string;
+  currentMedications: string;
+  familyHistory: string;
+  // 4. Biochemic Constitutional & Tissue Indicators
+  tongueCoating: string[];
+  tongueMoisture: string[];
+  dischargeType: string[];
+  dischargeAppearance: string[];
+  facialComplexion: string[];
+  skinTexture: string[];
+  thermalReaction: string[];
+  aggravations: string[];
+  ameliorations: string[];
+  // 5. Physical Generals
+  appetiteCravings: string;
+  aversions: string;
+  thirstType: string;
+  thirstNotes: string;
+  stoolUrine: string;
+  sleepDreams: string;
+  menstrualObstetric: string;
+  // 6. Mental & Nervous State
+  temperaments: string[];
+  mentalNotes: string;
+  // 7. Clinical Examination & Vitals
+  bp: string;
+  pulse: string;
+  temp: string;
+  weight: string;
+  systemicExam: string;
+  // 8. Biochemic Analysis & Regimen Summary
+  potencyBioCombNotes: string;
+  dietRegimenAdvice: string;
+}
+
 
 

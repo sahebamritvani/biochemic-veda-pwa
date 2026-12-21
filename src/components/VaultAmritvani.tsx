@@ -2,8 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Sparkles,
-  Share2,
-  Copy,
   Check,
   Plus,
   BookOpen,
@@ -11,7 +9,6 @@ import {
   Layers,
   Heart,
   X,
-  Palette,
   Bell,
   Volume2,
   VolumeX,
@@ -323,7 +320,7 @@ const DAILY_AMRITVANI_30: VaniItem[] = [
     bhavarth: {
       en: 'When the wealth of contentment arrives, all worldly anxieties fade; gratitude and inner satisfaction calm stress and protect the heart.',
       hi: 'मानसिक संतोष और कृतज्ञता तनाव व रक्तचाप को शांत कर हृदय को स्वस्थ रखते हैं।',
-      pa: 'ਮਾਨਸਿਕ ਸੰਤੋਖ ਅਤੇ ਸ਼ੁਕਰਾਨਾ ਤਣਾਅ ਅਤੇ ਬਲੱਡ ਪ੍ਰੈਸ਼ਰ ਨੂੰ ਸ਼ਾਂਤ ਕਰके ਦਿਲ ਨੂੰ ਸਿਹਤਮੰਦ ਰੱਖਦੇ ਹਨ।',
+      pa: 'ਮਾਨਸਿਕ ਸੰਤੋਖ ਅਤੇ ਸ਼ੁਕਰਾਨਾ ਤਣਾਅ ਅਤੇ ਬਲੱਡ ਪ੍ਰੈਸ਼ਰ ਨੂੰ ਸ਼ਾਂਤ ਕਰਕੇ ਦਿਲ ਨੂੰ ਸਿਹਤਮੰਦ ਰੱਖਦੇ ਹਨ।',
     },
     healthWisdom: {
       en: 'Gratitude promotes parasympathetic nervous system dominance for deep healing.',
@@ -525,7 +522,7 @@ const DAILY_AMRITVANI_30: VaniItem[] = [
     vaniText: {
       en: 'Pani kera budbuda, as manus ki jaat. Dekhat hi chhip jayega, jyo tara parbhat.',
       hi: 'पानी केरा बुदबुदा, अस मानुस की जात। देखत ही छिप जाएगा, ज्यों तारा परभात॥',
-      pa: 'ਪਾਣੀ ਕੇਰਾ ਬੁਦਬੁਦਾ, ਅਸ ਮਾਨੁस ਕੀ ਜਾਤ। ਦੇਖਤ ਹੀ ਛਿਪ ਜਾਏਗਾ, ਜਿਉਂ ਤਾਰਾ ਪਰਭਾਤ॥',
+      pa: 'ਪਾਣੀ ਕੇਰਾ ਬੁਦਬੁਦਾ, ਅਸ ਮਾਨੁਸ ਕੀ ਜਾਤ। ਦੇਖਤ ਹੀ ਛਿਪ ਜਾਏਗਾ, ਜਿਉਂ ਤਾਰਾ ਪਰਭਾਤ॥',
     },
     bhavarth: {
       en: 'Human life is precious and fleeting like a water bubble; honor your body with mindful care and Satyanaam remembrance.',
@@ -747,7 +744,6 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
 
   const [activeVaniIndex, setActiveVaniIndex] = useState<number>(0);
   const [showAllLibrary, setShowAllLibrary] = useState<boolean>(false);
-  const [canvasBgTheme, setCanvasBgTheme] = useState<'pothi' | 'blue' | 'white'>('pothi');
   const [speakingVaniId, setSpeakingVaniId] = useState<string | null>(null);
 
   const handleToggleSpeakVani = (item: VaniItem) => {
@@ -805,8 +801,6 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
     title: string;
     body: string;
   } | null>(null);
-
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Calculate Daily 12:00 AM Midnight Auto-Rotation across 30-day collection
   useEffect(() => {
@@ -959,7 +953,7 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
           await reg.showNotification(title, {
             body,
             icon: '/pwa-192x192.png',
-            badge: '/icon.svg',
+            badge: '/pwa-192x192.png',
           });
           setPreviewNotification({ title, body });
           if (!isScheduled) {
@@ -1096,7 +1090,9 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
           if (!isAudioPlayingRef.current) return;
           try {
             window.speechSynthesis.cancel();
-            const utterance = new SpeechSynthesisUtterance('सत्यनाम... सत्यनाम...');
+            const utterance = new SpeechSynthesisUtterance(
+              lang === 'pa' ? 'ਸਤਯਨਾਮ... ਸਤਯਨਾਮ...' : 'सत्यनाम... सत्यनाम...'
+            );
             utterance.lang = lang === 'pa' ? 'pa-IN' : 'hi-IN';
             utterance.rate = 0.72;
             utterance.pitch = 0.9;
@@ -1180,166 +1176,6 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
     { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }
   );
 
-  const handleShareText = async (item: VaniItem) => {
-    const formatted = `🌿 ।।सत्यनाम।। 🌿\n\n${item.vaniText[lang]}\n\n📖 भावार्थ / स्वास्थ्य बोध:\n${item.bhavarth[lang]}\n${item.healthWisdom ? `\n💡 ${item.healthWisdom[lang]}` : ''}\n\n🙏 ।।साहेब बंदगी साहेब।। 🙏\n— Biochemic Veda App`;
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'Satguru Kabir Amritvani', text: formatted });
-        playChime?.();
-        return;
-      } catch {
-        // cancelled
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(formatted);
-      showToast(
-        lang === 'hi'
-          ? '✅ अमृतवाणी टेक्स्ट कॉपी हो गया!'
-          : lang === 'pa'
-          ? '✅ ਅੰਮ੍ਰਿਤਵਾਣੀ ਕਾਪੀ ਹੋ ਗਈ!'
-          : '✅ Amritvani text copied to clipboard!'
-      );
-      playChime?.();
-    } catch {
-      showToast('Copy failed');
-    }
-  };
-
-  const handleShareImage = async (item: VaniItem) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    canvas.width = 1080;
-    canvas.height = 1350;
-
-    if (canvasBgTheme === 'blue') {
-      ctx.fillStyle = '#0B192C';
-    } else if (canvasBgTheme === 'white') {
-      ctx.fillStyle = '#FDFBF7';
-    } else {
-      ctx.fillStyle = '#F4ECD8';
-    }
-    ctx.fillRect(0, 0, 1080, 1350);
-
-    ctx.strokeStyle = '#D4AF37';
-    ctx.lineWidth = 12;
-    ctx.strokeRect(40, 40, 1000, 1270);
-    ctx.lineWidth = 3;
-    ctx.strokeRect(60, 60, 960, 1230);
-
-    const isDark = canvasBgTheme === 'blue';
-    const textColor = isDark ? '#F5F5F5' : '#2C1E11';
-    const accentGold = '#D4AF37';
-
-    ctx.fillStyle = accentGold;
-    ctx.font = 'bold 42px serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('🌿 ।। सत्यनाम ।। 🌿', 540, 140);
-
-    ctx.fillStyle = isDark ? '#9E9E9E' : '#5D4037';
-    ctx.font = '26px sans-serif';
-    ctx.fillText('सतगुरु कबीर अमृतवाणी एवं स्वास्थ्य बोध', 540, 190);
-
-    ctx.strokeStyle = accentGold;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(240, 230);
-    ctx.lineTo(840, 230);
-    ctx.stroke();
-
-    ctx.fillStyle = textColor;
-    ctx.font = 'bold 38px serif';
-    const words = item.vaniText[lang].split(' ');
-    let line = '';
-    let y = 320;
-    const maxWidth = 900;
-
-    for (let n = 0; n < words.length; n++) {
-      const testLine = line + words[n] + ' ';
-      const metrics = ctx.measureText(testLine);
-      if (metrics.width > maxWidth && n > 0) {
-        ctx.fillText(line, 540, y);
-        line = words[n] + ' ';
-        y += 56;
-      } else {
-        line = testLine;
-      }
-    }
-    ctx.fillText(line, 540, y);
-
-    y += 90;
-    ctx.fillStyle = accentGold;
-    ctx.font = 'bold 30px serif';
-    ctx.fillText('— भावार्थ एवं स्वास्थ्य बोध —', 540, y);
-
-    y += 55;
-    ctx.fillStyle = isDark ? '#E0E0E0' : '#3E2723';
-    ctx.font = '26px sans-serif';
-    const bhavWords = (item.bhavarth[lang] + (item.healthWisdom ? `\n💡 ${item.healthWisdom[lang]}` : '')).split(' ');
-    line = '';
-    for (let n = 0; n < bhavWords.length; n++) {
-      const testLine = line + bhavWords[n] + ' ';
-      const metrics = ctx.measureText(testLine);
-      if (metrics.width > maxWidth && n > 0) {
-        ctx.fillText(line, 540, y);
-        line = bhavWords[n] + ' ';
-        y += 42;
-      } else {
-        line = testLine;
-      }
-    }
-    ctx.fillText(line, 540, y);
-
-    ctx.fillStyle = accentGold;
-    ctx.font = 'bold 36px serif';
-    ctx.fillText('🙏 ।। साहेब बंदगी साहेब ।। 🙏', 540, 1200);
-
-    ctx.fillStyle = isDark ? '#757575' : '#8D6E63';
-    ctx.font = '20px sans-serif';
-    ctx.fillText('Biochemic Veda App • 100% Offline PWA', 540, 1250);
-
-    canvas.toBlob(async (blob) => {
-      if (!blob) return;
-      const file = new File([blob], 'satguru_amritvani.png', { type: 'image/png' });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            title: 'Satguru Kabir Amritvani',
-            text: item.vaniText[lang],
-            files: [file],
-          });
-          playChime?.();
-          return;
-        } catch {
-          // cancelled
-        }
-      }
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'satguru_kabir_amritvani.png';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast(
-        lang === 'hi'
-          ? '🖼️ अमृतवाणी इमेज डाउनलोड हो गई!'
-          : lang === 'pa'
-          ? '🖼️ ਅੰਮ੍ਰਿਤਵਾਣੀ ਚਿੱਤਰ ਡਾਉਨਲੋਡ ਹੋ ਗਿਆ!'
-          : '🖼️ Amritvani image downloaded successfully!'
-      );
-      playChime?.();
-    }, 'image/png');
-  };
-
   const handleAddCustomVani = (e: React.FormEvent) => {
     e.preventDefault();
     if (!customTitle.trim() || !customText.trim()) return;
@@ -1387,13 +1223,8 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
       todayHeader: "Today's Sacred Vani (30-Day Auto-Rotated)",
       browseAll: 'Browse All 30 Vanis',
       backToToday: "Back to Today's Vani",
-      shareImage: 'Share as Image',
-      shareText: 'Share as Text',
       addCustom: 'Add My Vani',
       healthWisdomTitle: 'Holistic Health Wisdom & Science',
-      themeCream: 'Cream & Gold',
-      themeBlue: 'Cosmic Blue',
-      themeWhite: 'Pearl White',
       modalTitle: 'Add Custom Amritvani or Sakhi',
       modalSub: 'Automatically framed with Satyanaam and Saheb Bandagi',
       titleLabel: 'Title / Index',
@@ -1412,13 +1243,8 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
       todayHeader: 'आज की अमृतवाणी (30-दिवसीय चक्र)',
       browseAll: 'सभी ३० वाणियाँ देखें',
       backToToday: 'आज की मुख्य वाणी पर लौटें',
-      shareImage: 'इमेज शेयर करें',
-      shareText: 'टेक्स्ट शेयर / कॉपी',
       addCustom: '+ अपनी वाणी जोड़ें',
       healthWisdomTitle: 'स्वास्थ्य बोध एवं वैज्ञानिक दृष्टिकोण',
-      themeCream: 'गोल्डन क्रीम',
-      themeBlue: 'शाही नीला',
-      themeWhite: 'पर्ल व्हाइट',
       modalTitle: 'अपनी पावन वाणी या साखी जोड़ें',
       modalSub: 'सत्यनाम और साहेब बंदगी फ्रेमिंग के साथ',
       titleLabel: 'वाणी शीर्षक / नाम',
@@ -1437,13 +1263,8 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
       todayHeader: 'ਅੱਜ ਦੀ ਅੰਮ੍ਰਿਤਵਾਣੀ (30-ਦਿਨਾਂ ਦਾ ਚੱਕਰ)',
       browseAll: 'ਸਾਰੀਆਂ 30 ਵਾਣੀਆਂ ਦੇਖੋ',
       backToToday: 'ਅੱਜ ਦੀ ਮੁੱਖ ਬਾਣੀ ਤੇ ਜਾਓ',
-      shareImage: 'ਚਿੱਤਰ ਸਾਂਝਾ ਕਰੋ',
-      shareText: 'ਟੈਕਸਟ ਸਾਂਝਾ ਕਰੋ',
       addCustom: '+ ਆਪਣੀ ਬਾਣੀ ਜੋੜੋ',
       healthWisdomTitle: 'ਸਿਹਤ ਬੋਧ ਅਤੇ ਵਿਗਿਆਨਕ ਦ੍ਰਿਸ਼ਟੀਕੋਣ',
-      themeCream: 'ਕਰੀਮ ਗੋਲਡ',
-      themeBlue: 'ਨੀਲਾ ਰੰਗ',
-      themeWhite: 'ਚਿੱਟਾ',
       modalTitle: 'ਆਪਣੀ ਅੰਮ੍ਰਿਤਵਾਣੀ ਜਾਂ ਸਾਖੀ ਜੋੜੋ',
       modalSub: 'ਸਤਯਨਾਮ ਅਤੇ ਸਾਹਿਬ ਬੰਦਗੀ ਫ੍ਰੇਮਿੰਗ ਨਾਲ',
       titleLabel: 'ਬਾਣੀ ਦਾ ਸਿਰਲੇਖ',
@@ -1462,7 +1283,6 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
 
   return (
     <div className="space-y-6 pb-12 animate-fade-in">
-      <canvas ref={canvasRef} className="hidden" />
 
       {toastMessage && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[110] px-4 py-2 rounded-2xl bg-teal-900 text-white text-xs font-bold shadow-2xl border border-amber-300 animate-bounce">
@@ -1632,10 +1452,20 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
 
         <div className="text-center py-1">
           <h2 className="text-sm sm:text-lg font-serif font-black tracking-wide metallic-gold-text">
-            🌿 ।। सत्यनाम · सतगुरु कबीर अमृतवाणी (30-Day Cycle) ।। 🌿
+            {lang === 'pa'
+              ? '🌿 ।। ਸਤਯਨਾਮ · ਸਤਿਗੁਰੂ ਕਬੀਰ ਅੰਮ੍ਰਿਤਵਾਣੀ (30-ਦਿਨਾਂ ਦਾ ਚੱਕਰ) ।। 🌿'
+              : lang === 'en'
+              ? '🌿 || Satyanaam · Satguru Kabir Amritvani (30-Day Cycle) || 🌿'
+              : '🌿 ।। सत्यनाम · सतगुरु कबीर अमृतवाणी (30-Day Cycle) ।। 🌿'}
           </h2>
           <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            {showAllLibrary ? 'सम्पूर्ण ३०-दिवसीय अमृतवाणी ग्रंथालय' : labels.todayHeader}
+            {showAllLibrary
+              ? lang === 'hi'
+                ? 'सम्पूर्ण ३०-दिवसीय अमृतवाणी ग्रंथालय'
+                : lang === 'pa'
+                ? 'ਸਮੁੱਚੀ ੩੦-ਦਿਨਾਂ ਦੀ ਅੰਮ੍ਰਿਤਵਾਣੀ ਲਾਇਬ੍ਰੇਰੀ'
+                : 'Complete 30-Day Sacred Amritvani Treasury'
+              : labels.todayHeader}
           </p>
         </div>
       </div>
@@ -1653,20 +1483,30 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
                 {item.title[lang]}
               </span>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400">
-                {showAllLibrary ? `Vani Day #${idx + 1}` : `✨ आज की अमृतवाणी (Day #${activeVaniIndex + 1} of 30)`}
+                {showAllLibrary
+                  ? lang === 'hi'
+                    ? `वाणी #${idx + 1}`
+                    : lang === 'pa'
+                    ? `ਬਾਣੀ #${idx + 1}`
+                    : `Vani Day #${idx + 1}`
+                  : lang === 'hi'
+                  ? `✨ आज की अमृतवाणी (दिन ${activeVaniIndex + 1} / 30)`
+                  : lang === 'pa'
+                  ? `✨ ਅੱਜ ਦੀ ਅੰਮ੍ਰਿਤਵਾਣੀ (ਦਿਨ ${activeVaniIndex + 1} / 30)`
+                  : `✨ Today's Vani (Day #${activeVaniIndex + 1} of 30)`}
               </span>
             </div>
 
             {/* Sacred Vani Text with Exact Required Framing */}
             <div className="text-center py-3.5 px-3 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-2">
               <div className="text-xs font-serif text-amber-700 dark:text-amber-400 font-bold tracking-wider">
-                ।। सत्यनाम ।।
+                {lang === 'pa' ? '।। ਸਤਯਨਾਮ ।।' : lang === 'en' ? '|| Satyanaam ||' : '।। सत्यनाम ।।'}
               </div>
               <p className="text-base sm:text-xl font-serif font-bold text-[var(--text-main)] leading-relaxed px-2">
                 "{item.vaniText[lang]}"
               </p>
               <div className="text-xs font-serif text-amber-700 dark:text-amber-400 font-bold tracking-wider pt-1">
-                ।। साहेब बंदगी साहेब ।। 🙏
+                {lang === 'pa' ? '।। ਸਾਹੇਬ ਬੰਦਗੀ ਸਾਹੇਬ ।। 🙏' : lang === 'en' ? '|| Saheb Bandagi Saheb || 🙏' : '।। साहेब बंदगी साहेब ।। 🙏'}
               </div>
             </div>
 
@@ -1674,7 +1514,7 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
             <div className="space-y-3 text-xs sm:text-sm leading-relaxed text-[var(--text-main)]">
               <div>
                 <h4 className="font-bold font-serif text-amber-800 dark:text-amber-300 text-xs uppercase tracking-wider mb-1">
-                  📖 भावार्थ (Meaning):
+                  {lang === 'hi' ? '📖 भावार्थ (Meaning):' : lang === 'pa' ? '📖 ਭਾਵ-ਅਰਥ:' : '📖 Inner Meaning:'}
                 </h4>
                 <p className="text-[var(--text-main)] pl-2 border-l-2 border-amber-500/40">
                   {item.bhavarth[lang]}
@@ -1694,79 +1534,28 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
               )}
             </div>
 
-            {/* Canvas Theme Selector & Dual Share Action Buttons */}
-            <div className="pt-3 border-t border-[var(--border-color)] flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-1 bg-[var(--bg-card-sub)] p-1 rounded-xl border border-[var(--border-color)]">
-                <Palette className="w-3.5 h-3.5 text-amber-600 ml-1.5" />
-                <button
-                  type="button"
-                  onClick={() => setCanvasBgTheme('pothi')}
-                  className={`px-2 py-1 text-[10px] font-bold rounded-lg transition-colors cursor-pointer ${
-                    canvasBgTheme === 'pothi' ? 'bg-amber-600 text-white shadow-2xs' : 'text-[var(--text-muted)]'
-                  }`}
-                >
-                  {labels.themeCream}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCanvasBgTheme('blue')}
-                  className={`px-2 py-1 text-[10px] font-bold rounded-lg transition-colors cursor-pointer ${
-                    canvasBgTheme === 'blue' ? 'bg-teal-800 text-white shadow-2xs' : 'text-[var(--text-muted)]'
-                  }`}
-                >
-                  {labels.themeBlue}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCanvasBgTheme('white')}
-                  className={`px-2 py-1 text-[10px] font-bold rounded-lg transition-colors cursor-pointer ${
-                    canvasBgTheme === 'white' ? 'bg-white text-slate-900 shadow-2xs' : 'text-[var(--text-muted)]'
-                  }`}
-                >
-                  {labels.themeWhite}
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleToggleSpeakVani(item)}
-                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    speakingVaniId === item.id
-                      ? 'bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-300'
-                      : 'bg-[var(--bg-card-sub)] border-[var(--border-color)] hover:border-amber-500 text-[var(--text-main)]'
-                  }`}
-                >
-                  {speakingVaniId === item.id ? (
-                    <VolumeX className="w-4 h-4" />
-                  ) : (
-                    <Volume2 className="w-4 h-4 text-amber-600" />
-                  )}
-                  <span>
-                    {speakingVaniId === item.id
-                      ? lang === 'hi' ? 'रोकें' : lang === 'pa' ? 'ਰੋਕੋ' : 'Stop'
-                      : lang === 'hi' ? 'सुनें' : lang === 'pa' ? 'ਸੁਣੋ' : 'Listen'}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleShareText(item)}
-                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] hover:border-amber-500 text-xs font-bold flex items-center gap-1.5 text-[var(--text-main)] transition-colors cursor-pointer"
-                >
-                  <Copy className="w-4 h-4 text-amber-600" />
-                  <span>{labels.shareText}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleShareImage(item)}
-                  className="min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-md transition-all cursor-pointer"
-                >
-                  <Share2 className="w-4 h-4" />
-                  <span>{labels.shareImage}</span>
-                </button>
-              </div>
+            {/* Listen Action Row */}
+            <div className="pt-3 border-t border-[var(--border-color)] flex items-center justify-end">
+              <button
+                type="button"
+                onClick={() => handleToggleSpeakVani(item)}
+                className={`min-h-[44px] px-4 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  speakingVaniId === item.id
+                    ? 'bg-rose-500/15 border-rose-500/35 text-rose-700 dark:text-rose-300'
+                    : 'bg-[var(--bg-card-sub)] border-[var(--border-color)] hover:border-amber-500 text-[var(--text-main)]'
+                }`}
+              >
+                {speakingVaniId === item.id ? (
+                  <VolumeX className="w-4 h-4" />
+                ) : (
+                  <Volume2 className="w-4 h-4 text-amber-600" />
+                )}
+                <span>
+                  {speakingVaniId === item.id
+                    ? lang === 'hi' ? 'रोकें' : lang === 'pa' ? 'ਰੋਕੋ' : 'Stop'
+                    : lang === 'hi' ? 'सुनें' : lang === 'pa' ? 'ਸੁਣੋ' : 'Listen'}
+                </span>
+              </button>
             </div>
           </div>
         ))}
@@ -1808,7 +1597,13 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
                     required
                     value={customTitle}
                     onChange={(e) => setCustomTitle(e.target.value)}
-                    placeholder="जैसे: अनमोल वचन या कबीर साखी"
+                    placeholder={
+                      lang === 'hi'
+                        ? 'जैसे: अनमोल वचन या कबीर साखी'
+                        : lang === 'pa'
+                        ? 'ਜਿਵੇਂ: ਅਨਮੋਲ ਬਚਨ ਜਾਂ ਕਬੀਰ ਸਾਖੀ'
+                        : 'e.g. Anmol Vachan or Kabir Sakhi'
+                    }
                     className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs sm:text-sm focus:outline-none focus:border-amber-500"
                   />
                 </div>
@@ -1822,7 +1617,13 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
                     rows={3}
                     value={customText}
                     onChange={(e) => setCustomText(e.target.value)}
-                    placeholder="यहाँ दोहा या वाणी लिखें..."
+                    placeholder={
+                      lang === 'hi'
+                        ? 'यहाँ दोहा या वाणी लिखें...'
+                        : lang === 'pa'
+                        ? 'ਇੱਥੇ ਦੋਹਾ ਜਾਂ ਬਾਣੀ ਲਿਖੋ...'
+                        : 'Enter doha or sacred verse here...'
+                    }
                     className="w-full p-3 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs sm:text-sm focus:outline-none focus:border-amber-500"
                   />
                 </div>
@@ -1835,7 +1636,13 @@ export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime 
                     rows={3}
                     value={customBhavarth}
                     onChange={(e) => setCustomBhavarth(e.target.value)}
-                    placeholder="भावार्थ एवं स्वास्थ्य बोध..."
+                    placeholder={
+                      lang === 'hi'
+                        ? 'भावार्थ एवं स्वास्थ्य बोध...'
+                        : lang === 'pa'
+                        ? 'ਭਾਵ-ਅਰਥ ਅਤੇ ਸਿਹਤ ਬੋਧ...'
+                        : 'Inner meaning & holistic wisdom...'
+                    }
                     className="w-full p-3 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs sm:text-sm focus:outline-none focus:border-amber-500"
                   />
                 </div>

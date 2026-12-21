@@ -31,6 +31,14 @@ import {
   FIVE_ELEMENTS_HERBS_DATA,
   PREGNANCY_MONTH_GUIDES,
   PRIVATE_CHART_KNOWLEDGE_SLOTS,
+  FOUR_STAGE_SYSTEM,
+  MIND_MAP_MNEMONICS,
+  QUICK_PAIR_COMBINATIONS,
+  DAILY_REGIMEN_8_SLOTS,
+  WEEKLY_ROTATION_SCHEDULE,
+  PRACTICAL_DECISION_STEPS,
+  PRACTICAL_HOUSEHOLD_KITS,
+  SACRED_HOLISTIC_VERSE,
 } from '../data/extendedHolisticCharts';
 import { TISSUE_SALTS } from '../data/saltsData';
 import { speakText, stopTts } from '../utils/speechTts';
@@ -52,6 +60,8 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
   const [dobInput, setDobInput] = useState<string>('');
   const [showFirstAid, setShowFirstAid] = useState<boolean>(false);
   const [showPregnancy, setShowPregnancy] = useState<boolean>(false);
+  const [showStagesMindMap, setShowStagesMindMap] = useState<boolean>(false);
+  const [showDailyKits, setShowDailyKits] = useState<boolean>(false);
   const [showMatrix, setShowMatrix] = useState<boolean>(false);
   const [showRegistry, setShowRegistry] = useState<boolean>(false);
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
@@ -102,10 +112,19 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
       dhatu: 'Sapta Dhatu:',
       chakra: 'Chakra:',
       dinacharya: 'Dinacharya:',
-      fiveElements: 'Five Elements (Wu Xing) & Ayurvedic Herbs',
+      fiveElements: 'Five Elements, Meridians, Chakras & Food Sources',
       wuXingLabel: 'Five Element:',
       organPairLabel: 'Organ Affinity:',
-      herbsLabel: 'Supportive Herbs & Foods:',
+      meridianLabel: 'Meridian / Organ Clock (Cultural Model):',
+      chakraLabel: 'Chakra Focus (Cultural Model):',
+      herbsLabel: 'Ayurvedic Partners:',
+      foodsLabel: 'Natural Food Sources:',
+      stagesMindMapBtn: '4-Stage Cellular System & 12-Salt Mind Map',
+      dailyKitsBtn: '8-Slot Daily Routine, Weekly Plan & 10 Wellness Kits',
+      decisionTitle: '5-Step Practical Selection Rule',
+      dailySlotsTitle: 'Daily 8-Slot Reference Schedule',
+      weeklyTitle: 'Weekly Maintenance Rotation',
+      kitsTitle: '10 Everyday Household Wellness Kits',
       pregnancyBtn: 'Pregnancy Months 1–9 Reference Schedule',
       pregnancySafety: 'OB/GYN Safety Mandate: Never skip prescribed folic acid, iron, calcium, scans, or doctor visits. Any bleeding, fluid leak, high BP, severe pain, or reduced baby movement requires immediate maternity hospital care.',
       matrixBtn: 'Interactive All-12 Salt Synergy Matrix',
@@ -114,11 +133,10 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
       matrixFollowUpCol: 'Follow-Up',
       registryBtn: 'Private Chart Knowledge Registry (Zero Images Public)',
       registryStatusVerified: 'Verified',
-      registryStatusAwaiting: 'Awaiting Batch',
     },
     hi: {
       heading: 'समग्र बायोकेमिक विश्वकोश (विस्तार योग्य)',
-      sub: 'डॉ. शूस्लर पद्धति के सभी ११ प्रामाणिक आयाम — सरल हिन्दी में',
+      sub: 'डॉ. शूस्लर पद्धति के सभी प्रामाणिक आयाम — सरल हिन्दी में',
       physical: 'शारीरिक, मुखाकृति एवं जिह्वा संकेत',
       mental: 'मानसिक एवं भावनात्मक क्षेत्र',
       education: 'शिक्षा, स्मृति एवं अध्ययन सहायता',
@@ -148,10 +166,19 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
       dhatu: 'सप्त धातु:',
       chakra: 'चक्र:',
       dinacharya: 'दिनचर्या:',
-      fiveElements: 'पंच तत्व (Wu Xing) एवं आयुर्वेदिक औषधियां',
+      fiveElements: 'पंच तत्व, मेरिडियन, चक्र एवं प्राकृतिक आहार स्रोत',
       wuXingLabel: 'पंच तत्व:',
       organPairLabel: 'संबंधित अंग तंत्र:',
-      herbsLabel: 'सहायक औषधियां व आहार:',
+      meridianLabel: 'मेरिडियन घड़ी (सांस्कृतिक शैक्षिक मॉडल):',
+      chakraLabel: 'चक्र संतुलन (शैक्षिक संदर्भ):',
+      herbsLabel: 'सहायक आयुर्वेदिक औषधियां:',
+      foodsLabel: 'प्राकृतिक खाद्य स्रोत:',
+      stagesMindMapBtn: '४-चरणीय कोशिकीय प्रणाली व १२-लवण माइंड मैप',
+      dailyKitsBtn: '८-समय दैनिक दिनचर्या, साप्ताहिक चक्र व १० घरेलू किट',
+      decisionTitle: '५-चरणीय व्यावहारिक चयन नियम',
+      dailySlotsTitle: 'दैनिक ८-समय संदर्भ सारणी',
+      weeklyTitle: 'साप्ताहिक रखरखाव चक्र',
+      kitsTitle: '१० व्यावहारिक घरेलू स्वास्थ्य किट',
       pregnancyBtn: 'गर्भावस्था माह १–९ पारंपरिक संदर्भ तालिका',
       pregnancySafety: 'स्त्री रोग चिकित्सक सुरक्षा नियम: डॉक्टर की फोलिक एसिड, आयरन, कैल्शियम दवा व अल्ट्रासाउंड कभी न छोड़ें। रक्तस्राव, पानी छूटना, हाई BP, तेज़ दर्द या शिशु की हलचल कम होने पर तुरंत अस्पताल जाएं।',
       matrixBtn: 'इंटरएक्टिव १२-लवण सिनर्जी मैट्रिक्स (तालिका)',
@@ -160,11 +187,10 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
       matrixFollowUpCol: 'अनुगामी लवण',
       registryBtn: 'निजी चार्ट ज्ञान रजिस्ट्री (कोई मूल इमेज सार्वजनिक नहीं)',
       registryStatusVerified: 'सत्यापित',
-      registryStatusAwaiting: 'बैच प्रतीक्षित',
     },
     pa: {
       heading: 'ਸਮੁੱਚਾ ਬਾਇਓਕੈਮਿਕ ਵਿਸ਼ਵਕੋਸ਼ (ਵਿਸਤਾਰ ਯੋਗ)',
-      sub: 'ਡਾ. ਸ਼ੂਸਲਰ ਪ੍ਰਣਾਲੀ ਦੇ ਸਾਰੇ 11 ਪ੍ਰਮਾਣਿਤ ਆਯਾਮ',
+      sub: 'ਡਾ. ਸ਼ੂਸਲਰ ਪ੍ਰਣਾਲੀ ਦੇ ਸਾਰੇ ਪ੍ਰਮਾਣਿਤ ਆਯਾਮ',
       physical: 'ਸਰੀਰਕ, ਚਿਹਰਾ ਤੇ ਜੀਭ ਸੰਕੇਤ',
       mental: 'ਮਾਨਸਿਕ ਤੇ ਭਾਵਨਾਤਮਕ ਖੇਤਰ',
       education: 'ਸਿੱਖਿਆ ਤੇ ਯਾਦਦਾਸ਼ਤ ਸਹਾਇਤਾ',
@@ -194,10 +220,19 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
       dhatu: 'ਸਪਤ ਧਾਤੂ:',
       chakra: 'ਚੱਕਰ:',
       dinacharya: 'ਦਿਨਚਰਿਆ:',
-      fiveElements: 'ਪੰਜ ਤੱਤ (Wu Xing) ਤੇ ਆਯੁਰਵੈਦਿਕ ਜੜੀ-ਬੂਟੀਆਂ',
+      fiveElements: 'ਪੰਜ ਤੱਤ, ਮੈਰੀਡੀਅਨ, ਚੱਕਰ ਤੇ ਖੁਰਾਕ ਸਰੋਤ',
       wuXingLabel: 'ਪੰਜ ਤੱਤ:',
       organPairLabel: 'ਸਬੰਧਤ ਅੰਗ:',
-      herbsLabel: 'ਸਹਾਇਕ ਜੜੀ-ਬੂਟੀਆਂ ਤੇ ਖੁਰਾਕ:',
+      meridianLabel: 'ਮੈਰੀਡੀਅਨ ਘੜੀ (ਸੱਭਿਆਚਾਰਕ ਮਾਡਲ):',
+      chakraLabel: 'ਚੱਕਰ ਸੰਤੁਲਨ (ਸਿੱਖਿਆਤਮਕ ਮਾਡਲ):',
+      herbsLabel: 'ਆਯੁਰਵੈਦਿਕ ਜੜੀ-ਬੂਟੀਆਂ:',
+      foodsLabel: 'ਕੁਦਰਤੀ ਖੁਰਾਕ ਸਰੋਤ:',
+      stagesMindMapBtn: '4-ਪੜਾਵੀ ਪ੍ਰਣਾਲੀ ਤੇ 12-ਲੂਣ ਮਾਈਂਡ ਮੈਪ',
+      dailyKitsBtn: '8-ਵੇਲੇ ਰੋਜ਼ਾਨਾ ਨਿਯਮ, ਹਫ਼ਤਾਵਾਰੀ ਚੱਕਰ ਤੇ 10 ਕਿੱਟਾਂ',
+      decisionTitle: '5-ਪੜਾਵੀ ਚੋਣ ਨਿਯਮ',
+      dailySlotsTitle: 'ਰੋਜ਼ਾਨਾ 8-ਵੇਲੇ ਸਾਰਣੀ',
+      weeklyTitle: 'ਹਫ਼ਤਾਵਾਰੀ ਸੰਭਾਲ ਚੱਕਰ',
+      kitsTitle: '10 ਰੋਜ਼ਾਨਾ ਘਰੇਲੂ ਸਿਹਤ ਕਿੱਟਾਂ',
       pregnancyBtn: 'ਗਰਭ ਅਵਸਥਾ ਮਹੀਨਾ 1–9 ਸੰਦਰਭ ਸਾਰਣੀ',
       pregnancySafety: 'ਡਾਕਟਰੀ ਸੁਰੱਖਿਆ ਨਿਯਮ: ਡਾਕਟਰ ਦੀ ਫੋਲਿਕ ਐਸਿਡ, ਆਇਰਨ, ਕੈਲਸ਼ੀਅਮ ਤੇ ਸਕੈਨ ਕਦੇ ਨਾ ਛੱਡੋ। ਖੂਨ ਜਾਂ ਪਾਣੀ ਪੈਣ, ਹਾਈ BP, ਤੇਜ਼ ਦਰਦ ਜਾਂ ਬੱਚੇ ਦੀ ਹਲਚਲ ਘਟਣ ਤੇ ਤੁਰੰਤ ਹਸਪਤਾਲ ਜਾਓ।',
       matrixBtn: 'ਇੰਟਰਐਕਟਿਵ 12-ਲੂਣ ਸਿਨਰਜੀ ਮੈਟ੍ਰਿਕਸ',
@@ -206,7 +241,6 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
       matrixFollowUpCol: 'ਅਗਲੇ ਲੂਣ',
       registryBtn: 'ਨਿੱਜੀ ਚਾਰਟ ਗਿਆਨ ਰਜਿਸਟਰੀ (ਕੋਈ ਫੋਟੋ ਪਬਲਿਕ ਨਹੀਂ)',
       registryStatusVerified: 'ਪ੍ਰਮਾਣਿਤ',
-      registryStatusAwaiting: 'ਬੈਚ ਦੀ ਉਡੀਕ',
     },
   }[lang];
 
@@ -368,7 +402,16 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
                   <strong>{titles.organPairLabel}</strong> {fiveElement.organPair[lang]}
                 </p>
                 <p>
+                  <strong>{titles.meridianLabel}</strong> {fiveElement.meridianClock[lang]}
+                </p>
+                <p>
+                  <strong>{titles.chakraLabel}</strong> {fiveElement.chakra[lang]}
+                </p>
+                <p>
                   <strong>{titles.herbsLabel}</strong> {fiveElement.ayurvedicHerbs[lang]}
+                </p>
+                <p>
+                  <strong>{titles.foodsLabel}</strong> {fiveElement.wholeFoodSources[lang]}
                 </p>
                 <p className="text-[var(--text-muted)]">{fiveElement.wellnessNote[lang]}</p>
               </div>
@@ -495,7 +538,7 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
                   : 'bg-[var(--bg-card)]/80 border-[var(--border-color)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
-              {z.symbol} {z.signName[lang].split(' ')[0]}
+              {z.symbol} {z.signName[lang]}
             </button>
           ))}
         </div>
@@ -700,6 +743,195 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
         )}
       </div>
 
+      {/* 4-Stage Cellular Framework & 12-Salt Memory Mind Map */}
+      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-sub)] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => {
+            setShowStagesMindMap((v) => !v);
+            playChime?.();
+          }}
+          className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-[var(--text-main)] cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <GitMerge className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
+            <span>{titles.stagesMindMapBtn}</span>
+          </span>
+          {showStagesMindMap ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+
+        {showStagesMindMap && (
+          <div className="p-3 pt-1 space-y-3 text-xs">
+            <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-900 dark:text-amber-200 font-serif font-semibold text-center">
+              {SACRED_HOLISTIC_VERSE[lang]}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {FOUR_STAGE_SYSTEM.map((st) => (
+                <div key={st.stageNumber} className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-1.5">
+                  <div className="font-bold text-[var(--text-main)]">{st.title[lang]}</div>
+                  <p className="text-[11px] text-[var(--text-muted)]">{st.subtitle[lang]}</p>
+                  <div className="flex flex-wrap gap-1">
+                    {st.saltIds.map((id) => {
+                      const s = TISSUE_SALTS.find((x) => x.id === id);
+                      return s ? (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => onJumpToSalt(id)}
+                          className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10.5px] font-bold cursor-pointer hover:underline"
+                        >
+                          #{s.number} {s.latinName}
+                        </button>
+                      ) : null;
+                    })}
+                  </div>
+                  <p className="text-[10.5px] text-[var(--text-muted)]">{st.spacingRule[lang]}</p>
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+              {MIND_MAP_MNEMONICS.map((m) => (
+                <button
+                  key={m.saltId}
+                  type="button"
+                  onClick={() => onJumpToSalt(m.saltId)}
+                  className={`p-2 rounded-xl border text-left text-[11px] cursor-pointer transition-colors ${
+                    m.saltId === saltId
+                      ? 'bg-amber-500/15 border-amber-500 font-bold'
+                      : 'bg-[var(--bg-card)] border-[var(--border-color)] hover:border-amber-400'
+                  }`}
+                >
+                  {m.hook[lang]}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {QUICK_PAIR_COMBINATIONS.map((qp) => (
+                <div key={qp.id} className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-1">
+                  <div className="font-bold text-[11px] text-[var(--text-main)]">{qp.title[lang]}</div>
+                  <div className="text-[10.5px] text-[var(--text-muted)]">{qp.note[lang]}</div>
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {qp.saltIds.map((id) => {
+                      const s = TISSUE_SALTS.find((x) => x.id === id);
+                      return s ? (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => onJumpToSalt(id)}
+                          className="px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-800 dark:text-teal-300 text-[10px] font-bold cursor-pointer"
+                        >
+                          {s.latinName}
+                        </button>
+                      ) : null;
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 8-Slot Daily Schedule, Weekly Rotation & 10 Household Kits */}
+      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-sub)] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => {
+            setShowDailyKits((v) => !v);
+            playChime?.();
+          }}
+          className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-[var(--text-main)] cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+            <span>{titles.dailyKitsBtn}</span>
+          </span>
+          {showDailyKits ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+
+        {showDailyKits && (
+          <div className="p-3 pt-1 space-y-3 text-xs">
+            <div className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-1">
+              <div className="font-bold text-[var(--text-main)]">{titles.decisionTitle}</div>
+              <ul className="space-y-1 text-[11px] text-[var(--text-muted)]">
+                {PRACTICAL_DECISION_STEPS.map((st, idx) => (
+                  <li key={idx}>{st[lang]}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="font-bold text-[var(--text-main)]">{titles.dailySlotsTitle}</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                {DAILY_REGIMEN_8_SLOTS.map((slot) => {
+                  const s = TISSUE_SALTS.find((x) => x.id === slot.saltId);
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      onClick={() => onJumpToSalt(slot.saltId)}
+                      className="p-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-left hover:border-amber-500 cursor-pointer space-y-0.5"
+                    >
+                      <div className="text-[10.5px] font-bold text-amber-800 dark:text-amber-300">{slot.slotLabel[lang]}</div>
+                      <div className="font-bold text-[var(--text-main)]">{s?.latinName || slot.saltId}</div>
+                      <div className="text-[10.5px] text-[var(--text-muted)]">{slot.focus[lang]}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="font-bold text-[var(--text-main)]">{titles.weeklyTitle}</div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {WEEKLY_ROTATION_SCHEDULE.map((w, idx) => {
+                  const s = TISSUE_SALTS.find((x) => x.id === w.saltId);
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => onJumpToSalt(w.saltId)}
+                      className="p-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-left hover:border-amber-500 cursor-pointer space-y-0.5"
+                    >
+                      <div className="text-[10.5px] font-bold text-teal-800 dark:text-teal-300">{w.days[lang]}</div>
+                      <div className="font-bold text-[var(--text-main)]">{s?.latinName || w.saltId}</div>
+                      <div className="text-[10px] text-[var(--text-muted)]">{w.focus[lang]}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="font-bold text-[var(--text-main)]">{titles.kitsTitle}</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {PRACTICAL_HOUSEHOLD_KITS.map((kit) => (
+                  <div key={kit.id} className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-1">
+                    <div className="font-bold text-[var(--text-main)]">{kit.title[lang]}</div>
+                    <div className="flex flex-wrap gap-1">
+                      {kit.saltIds.map((id) => {
+                        const s = TISSUE_SALTS.find((x) => x.id === id);
+                        return s ? (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => onJumpToSalt(id)}
+                            className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10px] font-bold cursor-pointer"
+                          >
+                            {s.latinName}
+                          </button>
+                        ) : null;
+                      })}
+                    </div>
+                    <p className="text-[10.5px] text-[var(--text-muted)]">{kit.guidance[lang]}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* Private Chart Knowledge Registry (Text-Only Status, Zero Raw Images Exposed) */}
       <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-sub)] overflow-hidden">
         <button
@@ -726,16 +958,8 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-[var(--text-main)]">{rec.topic[lang]}</span>
-                  <span
-                    className={`shrink-0 px-2 py-0.5 rounded text-[10px] font-bold ${
-                      rec.status === 'verified'
-                        ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
-                        : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                    }`}
-                  >
-                    {rec.status === 'verified'
-                      ? titles.registryStatusVerified
-                      : titles.registryStatusAwaiting}
+                  <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
+                    {titles.registryStatusVerified}
                   </span>
                 </div>
                 <div className="text-[10px] text-[var(--text-muted)]">{rec.sourceLabel}</div>

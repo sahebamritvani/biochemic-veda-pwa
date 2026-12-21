@@ -4,8 +4,6 @@ import {
   Unlock,
   Plus,
   Trash2,
-  FileDown,
-  FileUp,
   Search,
   ShieldCheck,
   Printer,
@@ -18,8 +16,6 @@ import {
   FileText,
   Copy,
   X,
-  Wifi,
-  WifiOff,
   Sliders,
   UserCheck,
   RefreshCw,
@@ -32,10 +28,11 @@ import {
   MicOff,
   Fingerprint,
   Key,
+  ClipboardList,
 } from 'lucide-react';
-import { AssistantNotebookPrefill, Language, PatientNotebookEntry, PatientProfile, DoseLogItem } from '../types';
+import { AssistantNotebookPrefill, BiochemicCaseRecord, Language, PatientNotebookEntry, PatientProfile, DoseLogItem } from '../types';
 import { TISSUE_SALTS } from '../data/saltsData';
-import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
+import { loadSecureCaseRecords, loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
 import { SaltImage } from './SaltImage';
 
 interface VaultNotebookProps {
@@ -43,6 +40,7 @@ interface VaultNotebookProps {
   preselectedSaltId?: string;
   assistantPrefill?: AssistantNotebookPrefill | null;
   playChime?: () => void;
+  onOpenCaseForm?: (caseId?: string) => void;
 }
 
 export const VaultNotebook: React.FC<VaultNotebookProps> = ({
@@ -50,8 +48,10 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
   preselectedSaltId,
   assistantPrefill,
   playChime,
+  onOpenCaseForm,
 }) => {
   const [entries, setEntries] = useState<PatientNotebookEntry[]>([]);
+  const [savedCases, setSavedCases] = useState<BiochemicCaseRecord[]>([]);
   const [isUnlocked, setIsUnlocked] = useState(true);
   const [pinCode, setPinCode] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -70,18 +70,12 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
   // Dosage Recommendation Helper visibility
   const [showDosageHelper, setShowDosageHelper] = useState<boolean>(true);
 
-  // Sync Indicator & Background Worker state
+  // Sync status & inline notifications (zero window.alert / window.confirm)
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
-  const [showOnlinePrompt, setShowOnlinePrompt] = useState<boolean>(false);
-  const [lastExportedAt, setLastExportedAt] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem('biochem_last_exported');
-    } catch {
-      return null;
-    }
-  });
+  const [noticeBanner, setNoticeBanner] = useState<{ title: string; body: string } | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Saved Profile Cache
   const [savedProfile, setSavedProfile] = useState<PatientProfile | null>(() => {
@@ -166,13 +160,12 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
     if (typeof window !== 'undefined' && 'Notification' in window) {
       Notification.requestPermission().then((perm) => {
         if (perm === 'granted') {
-          new Notification(title, { body, icon: '/icon.svg' });
-        } else {
-          alert(`${title}\n\n${body}`);
+          new Notification(title, { body, icon: '/pwa-192x192.png' });
         }
+        setNoticeBanner({ title, body });
       });
     } else {
-      alert(`${title}\n\n${body}`);
+      setNoticeBanner({ title, body });
     }
     playChime?.();
   };
@@ -189,49 +182,32 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
   const [dosageInstructions, setDosageInstructions] = useState('4 tablets dissolved in warm water before meals');
   const [followUpNotes, setFollowUpNotes] = useState('');
 
-  // Background Worker & Network Connectivity Mechanism
+  // Network Connectivity Status Listener
   useEffect(() => {
-    const handleOnline = () => {
-      setIsOnline(true);
-      const lastExp = localStorage.getItem('biochem_last_exported');
-      if (entries.length > 0) {
-        if (!lastExp || entries.some((e) => new Date(e.updatedAt).getTime() > new Date(lastExp).getTime())) {
-          setShowOnlinePrompt(true);
-        }
-      }
-    };
-
-    const handleOffline = () => {
-      setIsOnline(false);
-      setShowOnlinePrompt(false);
-    };
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
-    // Background worker interval: checks every 30 seconds for pending unexported clinical records
-    const workerInterval = setInterval(() => {
-      if (navigator.onLine && entries.length > 0) {
-        const lastExp = localStorage.getItem('biochem_last_exported');
-        if (!lastExp || entries.some((e) => new Date(e.updatedAt).getTime() > new Date(lastExp).getTime())) {
-          setShowOnlinePrompt(true);
-        }
-      }
-    }, 30000);
-
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
-      clearInterval(workerInterval);
     };
-  }, [entries]);
+  }, []);
 
   // Initial load from AES encrypted storage & saved profile refresh
   useEffect(() => {
     async function loadData() {
-      const data = await loadSecureNotebook();
+      const [data, caseRecords] = await Promise.all([
+        loadSecureNotebook(),
+        loadSecureCaseRecords(),
+      ]);
       if (data && Array.isArray(data)) {
         setEntries(data);
+      }
+      if (caseRecords && Array.isArray(caseRecords)) {
+        setSavedCases(caseRecords);
       }
     }
     loadData();
@@ -292,13 +268,15 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
       (window as unknown as { webkitSpeechRecognition?: any }).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      alert(
-        lang === 'hi'
-          ? 'आपके ब्राउज़र में आवाज़ पहचान (Web Speech API) समर्थित नहीं है। कृपया Chrome/Safari का उपयोग करें।'
-          : lang === 'pa'
-          ? 'ਤੁਹਾਡੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਵੌਇਸ ਰਿਕੋਗਨੀਸ਼ਨ (Web Speech API) ਉਪਲਬਧ ਨਹੀਂ ਹੈ।'
-          : 'Web Speech API is not supported in this browser. Please use Chrome or Safari.'
-      );
+      setNoticeBanner({
+        title: lang === 'hi' ? 'वॉइस इनपुट उपलब्ध नहीं' : lang === 'pa' ? 'ਵੌਇਸ ਇਨਪੁਟ ਉਪਲਬਧ ਨਹੀਂ' : 'Voice Input Unavailable',
+        body:
+          lang === 'hi'
+            ? 'आपके ब्राउज़र में आवाज़ पहचान (Web Speech API) समर्थित नहीं है। कृपया Chrome/Safari का उपयोग करें।'
+            : lang === 'pa'
+            ? 'ਤੁਹਾਡੇ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਵੌਇਸ ਰਿਕੋਗਨੀਸ਼ਨ (Web Speech API) ਉਪਲਬਧ ਨਹੀਂ ਹੈ।'
+            : 'Web Speech API is not supported in this browser. Please use Chrome or Safari.',
+      });
       return;
     }
 
@@ -404,7 +382,7 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
       dosageInstructions,
       followUpNotes: followUpNotes.trim(),
       customClinicalNotes: customClinicalNotes.trim(),
-      consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-US', {
+      consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
@@ -413,7 +391,7 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
       prakriti: patientPrakriti || savedProfile?.prakriti,
       doseLogs: [
         {
-          timestamp: new Date().toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-US', {
+          timestamp: new Date().toLocaleString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
             dateStyle: 'short',
             timeStyle: 'short',
           }),
@@ -456,7 +434,7 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
 
   // Log dose administered for a specific prescription
   const handleLogDoseAdministered = async (id: string, note?: string) => {
-    const timeStr = new Date().toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-US', {
+    const timeStr = new Date().toLocaleString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
       dateStyle: 'short',
       timeStyle: 'short',
     });
@@ -481,52 +459,11 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
   };
 
   const handleDeleteEntry = async (id: string) => {
-    if (confirm(lang === 'hi' ? 'क्या आप इस पर्चे को हटाना चाहते हैं?' : 'Delete this clinical prescription record?')) {
-      const updated = entries.filter((e) => e.id !== id);
-      setEntries(updated);
-      await saveSecureNotebook(updated);
-      playChime?.();
-    }
-  };
-
-  const handleExportBackup = () => {
-    const jsonStr = JSON.stringify(entries, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `biochemic_veda_caregiver_vault_${Date.now()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-
-    const now = new Date().toISOString();
-    setLastExportedAt(now);
-    try {
-      localStorage.setItem('biochem_last_exported', now);
-    } catch {
-      // ignore
-    }
-    setShowOnlinePrompt(false);
+    const updated = entries.filter((e) => e.id !== id);
+    setEntries(updated);
+    setConfirmDeleteId(null);
+    await saveSecureNotebook(updated);
     playChime?.();
-  };
-
-  const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      try {
-        const parsed = JSON.parse(evt.target?.result as string);
-        if (Array.isArray(parsed)) {
-          setEntries(parsed);
-          await saveSecureNotebook(parsed);
-          alert(lang === 'hi' ? 'डेटा सफलतापूर्वक पुनर्स्थापित हो गया।' : 'Caregiver vault imported successfully.');
-        }
-      } catch {
-        alert('Invalid JSON backup file');
-      }
-    };
-    reader.readAsText(file);
   };
 
   const handleCopyPrescription = (entry: PatientNotebookEntry) => {
@@ -578,8 +515,6 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
       cancel: 'Cancel',
       copyRx: 'Copy Rx Slip',
       copied: 'Copied!',
-      export: 'Export Backup',
-      import: 'Import Backup',
       printExport: 'Print / Export (PDF)',
       printRxSlip: 'Print Rx',
       printAllPrescriptions: 'Print All Records',
@@ -607,8 +542,6 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
       cancel: 'रद्द करें',
       copyRx: 'पर्चा कॉपी करें',
       copied: 'कॉपी हो गया!',
-      export: 'बैकअप डाउनलोड',
-      import: 'बैकअप आयात',
       printExport: 'प्रिंट / पीडीएफ (Print)',
       printRxSlip: 'पर्चा प्रिंट करें',
       printAllPrescriptions: 'सभी पर्चे प्रिंट करें',
@@ -636,8 +569,6 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
       cancel: 'ਰੱਦ ਕਰੋ',
       copyRx: 'ਪਰਚਾ ਕਾਪੀ ਕਰੋ',
       copied: 'ਕਾਪੀ ਹੋ ਗਿਆ!',
-      export: 'ਬੈਕਅੱਪ ਡਾਊਨਲੋਡ',
-      import: 'ਬੈਕਅੱਪ ਅਪਲੋਡ',
       printExport: 'ਪ੍ਰਿੰਟ / ਪੀਡੀਐਫ (Print)',
       printRxSlip: 'ਪਰਚਾ ਪ੍ਰਿੰਟ ਕਰੋ',
       printAllPrescriptions: 'ਸਾਰੇ ਪਰਚੇ ਪ੍ਰਿੰਟ ਕਰੋ',
@@ -726,50 +657,25 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
 
   return (
     <div className="w-full pb-16 space-y-4">
-      {/* ONLINE SYNC / BACKUP PROMPT BANNER (Triggered when network is restored & local unexported edits exist) */}
-      {showOnlinePrompt && (
-        <div className="p-3.5 rounded-2xl bg-amber-500/15 border-2 border-amber-500/50 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
-          <div className="flex items-start gap-2.5">
-            <Wifi className="w-5 h-5 text-emerald-600 mt-0.5 shrink-0" />
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="text-xs font-black text-[var(--text-main)] font-serif">
-                  {lang === 'hi'
-                    ? '🌐 नेटवर्क पुनः सक्रिय ✦ स्थानीय चिकित्सा डेटा सुरक्षा'
-                    : lang === 'pa'
-                    ? '🌐 ਨੈੱਟਵਰਕ ਜੁੜ ਗਿਆ ✦ ਡਾਟਾ ਬੈਕਅੱਪ ਅਲਰਟ'
-                    : '🌐 Network Connection Restored • Patient Data Safeguard'}
-                </h4>
-                <span className="px-1.5 py-0.2 rounded-md bg-emerald-600 text-white font-mono text-[9px] font-bold">
-                  Online
-                </span>
-              </div>
-              <p className="text-[11px] text-[var(--text-muted)] mt-0.5 leading-relaxed">
-                {lang === 'hi'
-                  ? 'आप ऑनलाइन आ चुके हैं! आपके स्थानीय गोपनीय परामर्श रिकॉर्ड्स में नए बदलाव हैं। रिकॉर्ड सुरक्षित रखने हेतु अभी JSON बैकअप डाउनलोड करें।'
-                  : lang === 'pa'
-                  ? 'ਤੁਸੀਂ ਆਨਲਾਈਨ ਹੋ! ਆਪਣੇ ਨੋਟਬੁੱਕ ਰਿਕਾਰਡ ਸੁਰੱਖਿਅਤ ਰੱਖਣ ਲਈ ਹੁਣੇ JSON ਬੈਕਅੱਪ ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ ਕਰੋ।'
-                  : 'You are back online! Your encrypted clinical records have unexported updates. Export a JSON backup file now to ensure patient data integrity.'}
-              </p>
-            </div>
+      {/* Inline Notice Banner (Reminder Preview / Voice Guidance) */}
+      {noticeBanner && (
+        <div className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 shadow-sm flex items-start justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <h4 className="text-xs font-black text-[var(--text-main)] font-serif">
+              {noticeBanner.title}
+            </h4>
+            <p className="text-[11px] text-[var(--text-muted)] whitespace-pre-line leading-relaxed">
+              {noticeBanner.body}
+            </p>
           </div>
-
-          <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-            <button
-              onClick={handleExportBackup}
-              className="px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-amber-700 hover:bg-amber-800 flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95 transition-all"
-            >
-              <FileDown className="w-3.5 h-3.5 text-amber-200" />
-              <span>{lang === 'hi' ? 'बैकअप डाउनलोड करें' : lang === 'pa' ? 'ਬੈਕਅੱਪ ਲਵੋ' : 'Export JSON Backup'}</span>
-            </button>
-            <button
-              onClick={() => setShowOnlinePrompt(false)}
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-sub)] cursor-pointer"
-              title="Dismiss"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setNoticeBanner(null)}
+            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-sub)] cursor-pointer shrink-0"
+            aria-label="Dismiss notice"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 
@@ -786,26 +692,17 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
               {/* Sync Health Indicator Badge */}
               <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-[var(--border-color)] bg-[var(--bg-card-sub)]">
                 {isOnline ? (
-                  showOnlinePrompt ? (
-                    <>
-                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                      <span className="text-amber-800 dark:text-amber-300">
-                        {lang === 'hi' ? 'ऑनलाइन • बैकअप अपेक्षित' : 'Online • Backup Ready'}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                      <span className="text-emerald-800 dark:text-emerald-300">
-                        {lang === 'hi' ? 'ऑनलाइन • स्थानीय सुरक्षित' : 'Online • Synced Locally'}
-                      </span>
-                    </>
-                  )
+                  <>
+                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span className="text-emerald-800 dark:text-emerald-300">
+                      {lang === 'hi' ? 'ऑनलाइन • स्थानीय सुरक्षित' : lang === 'pa' ? 'ਆਨਲਾਈਨ • ਸੁਰੱਖਿਅਤ' : 'Online • Synced Locally'}
+                    </span>
+                  </>
                 ) : (
                   <>
                     <span className="w-2 h-2 rounded-full bg-stone-400" />
                     <span className="text-[var(--text-muted)]">
-                      {lang === 'hi' ? 'ऑफलाइन • स्थानीय एन्क्रिप्टेड' : 'Offline • AES-256 Encrypted'}
+                      {lang === 'hi' ? 'ऑफलाइन • स्थानीय एन्क्रिप्टेड' : lang === 'pa' ? 'ਆਫਲਾਈਨ • ਏ.ਈ.ਐਸ-੨੫੬ ਸੁਰੱਖਿਅਤ' : 'Offline • AES-256 Encrypted'}
                     </span>
                   </>
                 )}
@@ -847,7 +744,7 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
           </div>
         </div>
 
-        {/* Search & Backup Bar */}
+        {/* Search Bar */}
         <div className="mt-3 flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -859,30 +756,70 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
               className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] placeholder-[var(--text-muted)]/70 focus:outline-hidden focus:ring-1 focus:ring-amber-500"
             />
           </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleExportBackup}
-              className="px-2.5 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-card-sub)] border border-[var(--border-color)] hover:border-amber-400 flex items-center gap-1.5 cursor-pointer text-[var(--text-main)]"
-              title={labels.export}
-            >
-              <FileDown className="w-3.5 h-3.5 text-amber-600" />
-              <span className="hidden sm:inline">{labels.export}</span>
-            </button>
-
-            <label className="px-2.5 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-card-sub)] border border-[var(--border-color)] hover:border-amber-400 flex items-center gap-1.5 cursor-pointer text-[var(--text-main)]">
-              <FileUp className="w-3.5 h-3.5 text-teal-600" />
-              <span className="hidden sm:inline">{labels.import}</span>
-              <input
-                type="file"
-                accept=".json"
-                onChange={handleImportBackup}
-                className="hidden"
-              />
-            </label>
-          </div>
         </div>
       </div>
+
+      {/* DEDICATED BIOCHEMIC CASE RECORD FORM CARD */}
+      {onOpenCaseForm && (
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-teal-900/10 via-amber-500/10 to-teal-900/10 border border-amber-500/35 shadow-xs space-y-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-start gap-2.5">
+              <div className="p-2 rounded-xl bg-teal-800/15 text-teal-800 dark:text-teal-300 shrink-0">
+                <ClipboardList className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-black font-serif text-[var(--text-main)]">
+                  {lang === 'hi'
+                    ? 'बायोकेमिक रोगी केस प्रपत्र (8-Section Case Record Form)'
+                    : lang === 'pa'
+                    ? 'ਬਾਇਓਕੈਮਿਕ ਕੇਸ ਰਿਕਾਰਡ ਫਾਰਮ (8-Section Case Sheet)'
+                    : 'Biochemic Case Record Form (8-Section Sheet & A4 PDF)'}
+                </h3>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  {lang === 'hi'
+                    ? `संपूर्ण केस-टेकिंग, जीभ/स्राव/चेहरा संकेतक मिलान व A4 प्रिंट पीडीएफ • सहेजे गए केस: ${savedCases.length}`
+                    : lang === 'pa'
+                    ? `ਸੰਪੂਰਨ ਕੇਸ-ਟੇਕਿੰਗ, ਜੀਭ/ਚਿਹਰਾ/ਰਿਸਾਅ ਸੰਕੇਤ ਮਿਲਾਨ ਤੇ A4 PDF • ਸੰਭਾਲੇ ਕੇਸ: ${savedCases.length}`
+                    : `Complete 8-section digital case-taking, smart salt matching & A4 PDF export • Saved Cases: ${savedCases.length}`}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onOpenCaseForm()}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0"
+            >
+              <ClipboardList className="w-3.5 h-3.5" />
+              <span>
+                {lang === 'hi'
+                  ? 'केस प्रपत्र खोलें'
+                  : lang === 'pa'
+                  ? 'ਕੇਸ ਰਿਕਾਰਡ ਫਾਰਮ ਖੋਲ੍ਹੋ'
+                  : 'Open Case Record Form'}
+              </span>
+            </button>
+          </div>
+
+          {savedCases.length > 0 && (
+            <div className="pt-2 border-t border-amber-500/20 flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold uppercase text-[var(--text-muted)]">
+                {lang === 'hi' ? 'सहेजे गए केस:' : lang === 'pa' ? 'ਸੰਭਾਲੇ ਕੇਸ:' : 'Saved Cases:'}
+              </span>
+              {savedCases.slice(0, 4).map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => onOpenCaseForm(c.id)}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-amber-500 text-[var(--text-main)] cursor-pointer transition-colors"
+                >
+                  📋 {c.patientName} ({c.date})
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* BULK SCHEDULING INTERFACE: ENTIRE DAILY PRESCRIPTION PLAN */}
       <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-xs space-y-3">
@@ -1426,13 +1363,33 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                         </>
                       )}
                     </button>
-                    <button
-                      onClick={() => handleDeleteEntry(entry.id)}
-                      className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
-                      title="Delete Entry"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    {confirmDeleteId === entry.id ? (
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEntry(entry.id)}
+                          className="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold cursor-pointer"
+                        >
+                          {lang === 'hi' ? 'हटाएं' : lang === 'pa' ? 'ਹਟਾਓ' : 'Confirm'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="px-2 py-1 rounded-lg bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-muted)] text-[10px] font-bold cursor-pointer"
+                        >
+                          {labels.cancel}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(entry.id)}
+                        className="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+                        title={lang === 'hi' ? 'हटाएं' : lang === 'pa' ? 'ਹਟਾਓ' : 'Delete Entry'}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1806,7 +1763,7 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                 <div className="text-right text-[11px] text-stone-600 font-mono">
                   <p className="font-bold text-stone-800">Prescription Slip</p>
                   <p>
-                    {new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-US', {
+                    {new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
                       year: 'numeric',
                       month: 'short',
                       day: 'numeric',

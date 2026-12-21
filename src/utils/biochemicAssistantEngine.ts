@@ -14,6 +14,9 @@ import { HOLISTIC_SALTS_DATA } from '../data/holisticSaltsData';
 import {
   FIVE_ELEMENTS_HERBS_DATA,
   PREGNANCY_MONTH_GUIDES,
+  FOUR_STAGE_SYSTEM,
+  MIND_MAP_MNEMONICS,
+  DAILY_REGIMEN_8_SLOTS,
 } from '../data/extendedHolisticCharts';
 import { EMERGENCY_COPY } from '../components/EmergencySafetyBanner';
 import {
@@ -660,15 +663,37 @@ export function runOfflineBiochemicEngine(params: {
     }
   }
 
-  // 3d. Five Elements (Wu Xing), Organ Pairs & Ayurvedic Herbs matching
+  // 3d. Five Elements (Wu Xing), Meridians, Chakras, Whole Foods & Ayurvedic Herbs matching
   for (const [sId, entry] of Object.entries(FIVE_ELEMENTS_HERBS_DATA)) {
-    const hay = `${entry.wuXingElement.en} ${entry.wuXingElement.hi} ${entry.wuXingElement.pa} ${entry.organPair.en} ${entry.ayurvedicHerbs.en} ${entry.ayurvedicHerbs.hi} ${entry.ayurvedicHerbs.pa}`.toLowerCase();
+    const hay = `${entry.wuXingElement.en} ${entry.wuXingElement.hi} ${entry.wuXingElement.pa} ${entry.organPair.en} ${entry.meridianClock.en} ${entry.chakra.en} ${entry.ayurvedicHerbs.en} ${entry.ayurvedicHerbs.hi} ${entry.ayurvedicHerbs.pa} ${entry.wholeFoodSources.en} ${entry.wholeFoodSources.hi} ${entry.wholeFoodSources.pa}`.toLowerCase();
     let overlap = 0;
     for (const tok of tokens) {
       if (tok.length >= 4 && hay.includes(tok)) overlap++;
     }
     if (overlap >= 1) {
       saltScores[sId] = (saltScores[sId] || 0) + Math.min(5, overlap * 2);
+    }
+  }
+
+  // 3d2. 4-Stage System, Daily 8-Slot & Mind-Map Mnemonics matching
+  for (const st of FOUR_STAGE_SYSTEM) {
+    const hay = `${st.title.en} ${st.title.hi} ${st.title.pa} ${st.subtitle.en}`.toLowerCase();
+    if (tokens.some((tok) => tok.length >= 4 && hay.includes(tok))) {
+      st.saltIds.forEach((id) => {
+        saltScores[id] = (saltScores[id] || 0) + 2;
+      });
+    }
+  }
+  for (const m of MIND_MAP_MNEMONICS) {
+    const hay = `${m.hook.en} ${m.hook.hi} ${m.hook.pa}`.toLowerCase();
+    if (tokens.some((tok) => tok.length >= 4 && hay.includes(tok))) {
+      saltScores[m.saltId] = (saltScores[m.saltId] || 0) + 2;
+    }
+  }
+  for (const slot of DAILY_REGIMEN_8_SLOTS) {
+    const hay = `${slot.slotLabel.en} ${slot.slotLabel.hi} ${slot.slotLabel.pa} ${slot.focus.en}`.toLowerCase();
+    if (tokens.some((tok) => tok.length >= 5 && hay.includes(tok))) {
+      saltScores[slot.saltId] = (saltScores[slot.saltId] || 0) + 2;
     }
   }
 

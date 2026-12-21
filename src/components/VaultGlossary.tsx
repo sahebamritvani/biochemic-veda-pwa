@@ -176,7 +176,7 @@ export const VaultGlossary: React.FC<VaultGlossaryProps> = ({
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300">
-              {filteredTerms.length} / {GLOSSARY_TERMS.length} {lang === 'hi' ? 'शब्द' : 'Terms'}
+              {filteredTerms.length} / {GLOSSARY_TERMS.length} {lang === 'hi' ? 'शब्द' : lang === 'pa' ? 'ਸ਼ਬਦ' : 'Terms'}
             </span>
           </div>
         </div>

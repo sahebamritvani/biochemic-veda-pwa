@@ -327,7 +327,16 @@ export const BiochemicFoundationsPanel: React.FC<BiochemicFoundationsPanelProps>
           className="rounded-xl border overflow-hidden"
           style={{ borderColor: 'var(--border-color)' }}
         >
-          {renderHeader('chemistry', <FlaskConical size={18} />, UI_COPY.secChemistry[lang], '5 + 2 + 3 + 1 + 1 = 12 Salts · 6X Standard')}
+          {renderHeader(
+            'chemistry',
+            <FlaskConical size={18} />,
+            UI_COPY.secChemistry[lang],
+            lang === 'hi'
+              ? '५ + २ + ३ + १ + १ = १२ लवण · मानक 6X'
+              : lang === 'pa'
+              ? '5 + 2 + 3 + 1 + 1 = 12 ਲੂਣ · 6X ਮਿਆਰੀ'
+              : '5 + 2 + 3 + 1 + 1 = 12 Salts · 6X Standard'
+          )}
           {openSection === 'chemistry' && (
             <div className="px-4 pb-5 pt-2 space-y-4">
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -433,7 +442,16 @@ export const BiochemicFoundationsPanel: React.FC<BiochemicFoundationsPanelProps>
           className="rounded-xl border overflow-hidden"
           style={{ borderColor: 'var(--border-color)' }}
         >
-          {renderHeader('combos', <Layers size={18} />, UI_COPY.secCombos[lang], '18 Alphabetical Remedies (A–S)')}
+          {renderHeader(
+            'combos',
+            <Layers size={18} />,
+            UI_COPY.secCombos[lang],
+            lang === 'hi'
+              ? '१८ वर्णमाला योग (A–S)'
+              : lang === 'pa'
+              ? '18 ਵਰਣਮਾਲਾ ਕੰਬੀਨੇਸ਼ਨ (A–S)'
+              : '18 Alphabetical Remedies (A–S)'
+          )}
           {openSection === 'combos' && (
             <div className="px-4 pb-5 pt-2 space-y-3">
               <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
@@ -449,7 +467,7 @@ export const BiochemicFoundationsPanel: React.FC<BiochemicFoundationsPanelProps>
                     <div>
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-sm" style={{ color: '#b47b21' }}>
-                          Combination {combo.code}
+                          {lang === 'hi' ? `संयोजन ${combo.code}` : lang === 'pa' ? `ਕੰਬੀਨੇਸ਼ਨ ${combo.code}` : `Combination ${combo.code}`}
                         </span>
                         {combo.seasonal && (
                           <span
@@ -491,7 +509,16 @@ export const BiochemicFoundationsPanel: React.FC<BiochemicFoundationsPanelProps>
           className="rounded-xl border overflow-hidden"
           style={{ borderColor: 'var(--border-color)' }}
         >
-          {renderHeader('spectrum', <Sparkles size={18} />, UI_COPY.secSpectrum[lang], 'Carey & Perry (1932) · Non-Diagnostic')}
+          {renderHeader(
+            'spectrum',
+            <Sparkles size={18} />,
+            UI_COPY.secSpectrum[lang],
+            lang === 'hi'
+              ? 'कैरी व पेरी (1932) · शैक्षिक संदर्भ'
+              : lang === 'pa'
+              ? 'ਕੈਰੀ ਅਤੇ ਪੈਰੀ (1932) · ਸਿੱਖਿਆਤਮਕ'
+              : 'Carey & Perry (1932) · Non-Diagnostic'
+          )}
           {openSection === 'spectrum' && (
             <div className="px-4 pb-5 pt-2 space-y-3">
               <div
@@ -698,7 +725,16 @@ export const BiochemicFoundationsPanel: React.FC<BiochemicFoundationsPanelProps>
           className="rounded-xl border overflow-hidden"
           style={{ borderColor: 'var(--border-color)' }}
         >
-          {renderHeader('audit', <ShieldCheck size={18} />, UI_COPY.secAudit[lang], '6 Sources Audited · 0 Raw Files Exposed')}
+          {renderHeader(
+            'audit',
+            <ShieldCheck size={18} />,
+            UI_COPY.secAudit[lang],
+            lang === 'hi'
+              ? '६ स्रोत सत्यापित · ० मूल फाइलें सार्वजनिक'
+              : lang === 'pa'
+              ? '6 ਸਰੋਤ ਪ੍ਰਮਾਣਿਤ · 0 ਫਾਈਲਾਂ ਜਨਤਕ'
+              : '6 Sources Audited · 0 Raw Files Exposed'
+          )}
           {openSection === 'audit' && (
             <div className="px-4 pb-5 pt-2 space-y-3">
               <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>

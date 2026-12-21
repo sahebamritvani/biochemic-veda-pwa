@@ -105,6 +105,7 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const selfieInputRef = useRef<HTMLInputElement | null>(null);
 
   // Offline analysis results + user-confirmed sign chips
   const [zoneMetrics, setZoneMetrics] = useState<FacialZoneMetrics[] | null>(null);
@@ -299,7 +300,7 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
   const handleOpenCamera = async () => {
     setErrorMsg(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      fileInputRef.current?.click();
+      selfieInputRef.current?.click();
       return;
     }
     try {
@@ -320,7 +321,7 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
         }
       }, 60);
     } catch {
-      fileInputRef.current?.click();
+      selfieInputRef.current?.click();
     }
   };
 
@@ -597,11 +598,19 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
         )}
       </div>
 
-      {/* Hidden Gallery Input */}
+      {/* Hidden Gallery & Front Selfie Inputs */}
       <input
         ref={fileInputRef}
         type="file"
         accept="image/*"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+      <input
+        ref={selfieInputRef}
+        type="file"
+        accept="image/*"
+        capture="user"
         onChange={handleFileChange}
         className="hidden"
       />
@@ -669,7 +678,7 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
       {/* Live Front-Camera Selfie View */}
       {cameraOpen && (
         <div className="space-y-3 max-w-sm mx-auto">
-          <div className="relative rounded-2xl overflow-hidden bg-black aspect-[4/5] w-full">
+          <div className="relative rounded-2xl overflow-hidden bg-black aspect-[4/5] w-full border border-amber-400/40">
             <video
               ref={videoRef}
               playsInline
@@ -677,7 +686,7 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
               autoPlay
               className="w-full h-full object-cover -scale-x-100"
             />
-            {/* SVG Oval Face Framing Guide */}
+            {/* SVG Oval Face & 6-Zone Alignment Framing Guide */}
             <svg
               viewBox="0 0 320 400"
               className="absolute inset-0 w-full h-full pointer-events-none"
@@ -693,9 +702,11 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
                 strokeWidth="2.5"
                 strokeDasharray="8 6"
               />
+              <line x1="85" y1="154" x2="235" y2="154" stroke="#FCD34D" strokeOpacity="0.4" strokeWidth="1" strokeDasharray="4 4" />
+              <line x1="95" y1="268" x2="225" y2="268" stroke="#FCD34D" strokeOpacity="0.4" strokeWidth="1" strokeDasharray="4 4" />
             </svg>
             <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent text-center">
-              <p className="text-[11px] text-white/90">{t.tips}</p>
+              <p className="text-[11px] text-white/95">{t.tips}</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2.5">

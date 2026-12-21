@@ -131,7 +131,7 @@ export const CLINICAL_CASES: ClinicalCase[] = [
       pa: 'ਥੱਕਿਆ ਚਿਹਰਾ, ਅੱਖਾਂ ਦੇ ਪਲਕਾਂ ਦਾ ਫੜਕਣਾ, ਹੱਥ-ਪੈਰ ਠੰਡੇ ਤੇ ਉਂਗਲਾਂ ਚ ਕੰਬਣੀ',
     },
     chronicSensation: {
-      en: 'Brain-fag; inability to articulate thoughts or remember read text; sinking "goneness" empty feeling in stomach pit relieved by eating.',
+      en: 'Brain-fag; inability to articulate thoughts or remember read text; empty, sinking feeling in stomach pit relieved by eating.',
       hi: 'स्मृति मंदी, मस्तिष्क सुन्न, पढ़ा हुआ भूल जाना; पेट के गड्ढे में गहरा खालीपन जो कुछ खाने से शांत हो।',
       pa: 'ਦਿਮਾਗ ਸੁੰਨ ਹੋਣਾ, ਪੜ੍ਹਿਆ ਭੁੱਲ ਜਾਣਾ; ਢਿੱਡ ਚ ਖਾਲੀਪਣ ਦਾ ਅਹਿਸਾਸ ਜੋ ਕੁਝ ਖਾਣ ਨਾਲ ਘਟੇ।',
     },

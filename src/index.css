@@ -137,15 +137,52 @@
 }
 
 /* Clean Clinical PDF Print Engine */
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
 @media print {
   /* Hide navigation, audio, header controls, footer, and interactive elements */
-  header, nav, footer, button, input, select, .no-print {
+  header, nav, footer, button, input, select, textarea, .no-print {
     display: none !important;
   }
 
   body {
     background: #FFFFFF !important;
     color: #111111 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.case-form-printing > #root {
+    display: none !important;
+  }
+
+  .a4-print-portal {
+    position: static !important;
+    inset: auto !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .a4-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    color: #111111 !important;
+  }
+
+  .a4-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .print-modal-backdrop {

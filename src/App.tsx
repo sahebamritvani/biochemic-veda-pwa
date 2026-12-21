@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef, Suspense } from 'react';
 import {
   BookOpen,
   Compass,
@@ -17,26 +17,72 @@ import {
   Menu,
   X,
   Sparkles,
+  Loader2,
+  ClipboardList,
 } from 'lucide-react';
 import { AssistantNotebookPrefill, Language, ThemeMode, VaultTab } from './types';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
-import { VaultPothi } from './components/VaultPothi';
-import { VaultRepertory } from './components/VaultRepertory';
-import { VaultBioCombinations } from './components/VaultBioCombinations';
-import { VaultFacialDiagnosis } from './components/VaultFacialDiagnosis';
-import { VaultQuiz } from './components/VaultQuiz';
-import { VaultNotebook } from './components/VaultNotebook';
-import { VaultProfile } from './components/VaultProfile';
-import { VaultFAQ } from './components/VaultFAQ';
-import { VaultGlossary } from './components/VaultGlossary';
-import { VaultAmritvani } from './components/VaultAmritvani';
 import { FirstLaunchDisclaimer } from './components/FirstLaunchDisclaimer';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
-import { BiochemicAssistant } from './components/BiochemicAssistant';
-import { FamilyProfileManager } from './components/FamilyProfileManager';
-import { SmartDosageTimer } from './components/SmartDosageTimer';
+
+const BiochemicAssistant = React.lazy(() =>
+  import('./components/BiochemicAssistant').then((m) => ({
+    default: m.BiochemicAssistant,
+  }))
+);
+
+const VaultPothi = React.lazy(() =>
+  import('./components/VaultPothi').then((m) => ({ default: m.VaultPothi }))
+);
+const VaultRepertory = React.lazy(() =>
+  import('./components/VaultRepertory').then((m) => ({ default: m.VaultRepertory }))
+);
+const VaultBioCombinations = React.lazy(() =>
+  import('./components/VaultBioCombinations').then((m) => ({
+    default: m.VaultBioCombinations,
+  }))
+);
+const VaultFacialDiagnosis = React.lazy(() =>
+  import('./components/VaultFacialDiagnosis').then((m) => ({
+    default: m.VaultFacialDiagnosis,
+  }))
+);
+const VaultQuiz = React.lazy(() =>
+  import('./components/VaultQuiz').then((m) => ({ default: m.VaultQuiz }))
+);
+const VaultNotebook = React.lazy(() =>
+  import('./components/VaultNotebook').then((m) => ({ default: m.VaultNotebook }))
+);
+const VaultProfile = React.lazy(() =>
+  import('./components/VaultProfile').then((m) => ({ default: m.VaultProfile }))
+);
+const FamilyProfileManager = React.lazy(() =>
+  import('./components/FamilyProfileManager').then((m) => ({
+    default: m.FamilyProfileManager,
+  }))
+);
+const SmartDosageTimer = React.lazy(() =>
+  import('./components/SmartDosageTimer').then((m) => ({
+    default: m.SmartDosageTimer,
+  }))
+);
+const VaultFAQ = React.lazy(() =>
+  import('./components/VaultFAQ').then((m) => ({ default: m.VaultFAQ }))
+);
+const VaultGlossary = React.lazy(() =>
+  import('./components/VaultGlossary').then((m) => ({ default: m.VaultGlossary }))
+);
+const VaultAmritvani = React.lazy(() =>
+  import('./components/VaultAmritvani').then((m) => ({ default: m.VaultAmritvani }))
+);
+const VaultCaseForm = React.lazy(() =>
+  import('./components/VaultCaseForm').then((m) => ({ default: m.VaultCaseForm }))
+);
+const VaultAdmin = React.lazy(() => import('./components/VaultAdmin'));
+
+const APP_VERSION_LABEL = 'v1.0.0';
 
 export default function App() {
   // Multilingual State (Hindi, Punjabi, English)
@@ -61,15 +107,21 @@ export default function App() {
     return 'pothi'; // Sacred ancient parchment default
   });
 
-  // Active Vault Chamber Tab & More Drawer
+  // Active Vault Chamber Tab & Side Menu Drawer
   const [activeTab, setActiveTab] = useState<VaultTab>('pothi');
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [preselectedSaltId, setPreselectedSaltId] = useState<string | undefined>();
   const [assistantPrefill, setAssistantPrefill] = useState<AssistantNotebookPrefill | null>(null);
   const [assistantExternalPrompt, setAssistantExternalPrompt] = useState<{
     text: string;
     timestamp: number;
   } | null>(null);
+
+  // Concealed Admin Injector Modal (only triggered by 7 rapid taps in 3s on drawer v1.0.0)
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [overridesVersion, setOverridesVersion] = useState(0);
+  const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
+  const versionTapTimesRef = useRef<number[]>([]);
 
   useEffect(() => {
     document.body.classList.remove('theme-white', 'theme-pothi', 'theme-clinic');
@@ -148,14 +200,16 @@ export default function App() {
   const playChime = useCallback(() => {
     if (!audioEnabled) return;
     try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
 
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(528, ctx.currentTime); // 528 Hz Love/Transformation Frequency
+      osc.frequency.setValueAtTime(528, ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.35);
 
       gain.gain.setValueAtTime(0.08, ctx.currentTime);
@@ -173,7 +227,7 @@ export default function App() {
 
   const navigateVault = (tab: VaultTab, saltId?: string) => {
     setActiveTab(tab);
-    setMoreOpen(false);
+    setDrawerOpen(false);
     if (saltId) {
       setPreselectedSaltId(saltId);
     }
@@ -187,6 +241,19 @@ export default function App() {
     setActiveTab('notebook');
     playChime();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Single strictly-concealed admin trigger: 7 rapid taps within 3s on drawer v1.0.0
+  const handleVersionTap = () => {
+    const now = Date.now();
+    const recent = versionTapTimesRef.current.filter((t) => now - t <= 3000);
+    recent.push(now);
+    versionTapTimesRef.current = recent;
+    if (recent.length >= 7) {
+      versionTapTimesRef.current = [];
+      setDrawerOpen(false);
+      setAdminOpen(true);
+    }
   };
 
   const tabLabels = {
@@ -204,7 +271,8 @@ export default function App() {
       quiz: 'Clinical Quiz',
       glossary: 'Glossary',
       faq: 'FAQ',
-      moreHeading: 'More Wellness Tools',
+      caseform: 'Case Record Form',
+      moreHeading: 'Biochemic Veda Menu',
     },
     hi: {
       pothiGroup: 'पोथी व BC',
@@ -220,6 +288,7 @@ export default function App() {
       quiz: 'क्लिनिकल क्विज़',
       glossary: 'शब्दावली',
       faq: 'सामान्य प्रश्न',
+      caseform: 'रोगी केस प्रपत्र',
       moreHeading: 'अन्य स्वास्थ्य अनुभाग',
     },
     pa: {
@@ -236,6 +305,7 @@ export default function App() {
       quiz: 'ਕਵਿਜ਼',
       glossary: 'ਸ਼ਬਦਾਵਲੀ',
       faq: 'ਸਵਾਲ-ਜਵਾਬ',
+      caseform: 'ਕੇਸ ਰਿਕਾਰਡ ਫਾਰਮ',
       moreHeading: 'ਹੋਰ ਸਿਹਤ ਭਾਗ',
     },
   }[lang];
@@ -243,24 +313,34 @@ export default function App() {
   const isPothiGroup = activeTab === 'pothi' || activeTab === 'biocombinations';
   const isFinderGroup = activeTab === 'repertory' || activeTab === 'facial';
   const isMoreGroup =
+    activeTab === 'caseform' ||
     activeTab === 'profile' ||
     activeTab === 'quiz' ||
     activeTab === 'glossary' ||
     activeTab === 'faq';
 
-  const moreItems: Array<{
+  const drawerItems: Array<{
     id: VaultTab;
     label: string;
     Icon: React.ComponentType<{ className?: string }>;
   }> = [
+    { id: 'caseform', label: tabLabels.caseform, Icon: ClipboardList },
     { id: 'profile', label: tabLabels.profile, Icon: User },
     { id: 'quiz', label: tabLabels.quiz, Icon: Trophy },
     { id: 'glossary', label: tabLabels.glossary, Icon: BookA },
     { id: 'faq', label: tabLabels.faq, Icon: HelpCircle },
   ];
 
+  const sectionLoader = (
+    <div className="py-16 flex items-center justify-center text-[var(--text-muted)]">
+      <Loader2 className="w-6 h-6 animate-spin text-amber-600" />
+    </div>
+  );
+
   return (
-    <div className={`theme-${theme} min-h-screen overflow-x-clip bg-[var(--bg-main)] text-[var(--text-main)] flex flex-col font-sans transition-colors duration-300`}>
+    <div
+      className={`theme-${theme} min-h-screen overflow-x-clip bg-[var(--bg-main)] text-[var(--text-main)] flex flex-col font-sans transition-colors duration-300`}
+    >
       {/* First-Launch Educational Wellness Disclaimer */}
       <FirstLaunchDisclaimer lang={lang} />
 
@@ -340,147 +420,188 @@ export default function App() {
           </div>
         )}
 
-        {/* Render Active Vault Chamber */}
-        {activeTab === 'pothi' && (
-          <VaultPothi
-            lang={lang}
-            onNavigateVault={navigateVault}
-            playChime={playChime}
-          />
-        )}
-
-        {activeTab === 'repertory' && (
-          <VaultRepertory
-            lang={lang}
-            onNavigateVault={navigateVault}
-            playChime={playChime}
-          />
-        )}
-
-        {activeTab === 'biocombinations' && (
-          <VaultBioCombinations
-            lang={lang}
-            onNavigateVault={navigateVault}
-            playChime={playChime}
-          />
-        )}
-
-        {activeTab === 'facial' && (
-          <VaultFacialDiagnosis
-            lang={lang}
-            onNavigateVault={navigateVault}
-            onOpenAssistantWithContext={(text) =>
-              setAssistantExternalPrompt({ text, timestamp: Date.now() })
-            }
-            playChime={playChime}
-          />
-        )}
-
-        {activeTab === 'amritvani' && (
-          <VaultAmritvani
-            lang={lang}
-            playChime={playChime}
-          />
-        )}
-
-        {activeTab === 'notebook' && (
-          <>
-            <SmartDosageTimer lang={lang} playChime={playChime} />
-            <VaultNotebook
-              lang={lang}
-              preselectedSaltId={preselectedSaltId}
-              assistantPrefill={assistantPrefill}
-              playChime={playChime}
-            />
-          </>
-        )}
-
-        {activeTab === 'profile' && (
-          <>
-            <FamilyProfileManager
+        {/* Render Active Vault Chamber (Lazy Loaded) */}
+        <Suspense fallback={sectionLoader}>
+          {activeTab === 'pothi' && (
+            <VaultPothi
+              key={`pothi-${overridesVersion}`}
               lang={lang}
               onNavigateVault={navigateVault}
               playChime={playChime}
             />
-            <VaultProfile
+          )}
+
+          {activeTab === 'repertory' && (
+            <VaultRepertory
+              key={`repertory-${overridesVersion}`}
               lang={lang}
               onNavigateVault={navigateVault}
               playChime={playChime}
             />
-          </>
-        )}
+          )}
 
-        {activeTab === 'quiz' && (
-          <VaultQuiz
-            lang={lang}
-            playChime={playChime}
-          />
-        )}
+          {activeTab === 'biocombinations' && (
+            <VaultBioCombinations
+              key={`bc-${overridesVersion}`}
+              lang={lang}
+              onNavigateVault={navigateVault}
+              playChime={playChime}
+            />
+          )}
 
-        {activeTab === 'glossary' && (
-          <VaultGlossary
-            lang={lang}
-            onNavigateVault={navigateVault}
-            playChime={playChime}
-          />
-        )}
+          {activeTab === 'facial' && (
+            <VaultFacialDiagnosis
+              key={`facial-${overridesVersion}`}
+              lang={lang}
+              onNavigateVault={navigateVault}
+              onOpenAssistantWithContext={(text) =>
+                setAssistantExternalPrompt({ text, timestamp: Date.now() })
+              }
+              playChime={playChime}
+            />
+          )}
 
-        {activeTab === 'faq' && (
-          <VaultFAQ
-            lang={lang}
-            playChime={playChime}
-          />
-        )}
+          {activeTab === 'amritvani' && (
+            <VaultAmritvani lang={lang} playChime={playChime} />
+          )}
 
-        {/* Sacred Anchor Footer inside document flow so it never covers the bottom dock */}
+          {activeTab === 'notebook' && (
+            <>
+              <SmartDosageTimer lang={lang} playChime={playChime} />
+              <VaultNotebook
+                lang={lang}
+                preselectedSaltId={preselectedSaltId}
+                assistantPrefill={assistantPrefill}
+                playChime={playChime}
+                onOpenCaseForm={(caseId) => {
+                  setSelectedCaseId(caseId || null);
+                  navigateVault('caseform');
+                }}
+              />
+            </>
+          )}
+
+          {activeTab === 'caseform' && (
+            <VaultCaseForm
+              key={`caseform-${selectedCaseId || 'fresh'}-${overridesVersion}`}
+              lang={lang}
+              onNavigateVault={navigateVault}
+              playChime={playChime}
+              initialCaseId={selectedCaseId}
+            />
+          )}
+
+          {activeTab === 'profile' && (
+            <>
+              <FamilyProfileManager
+                lang={lang}
+                onNavigateVault={navigateVault}
+                playChime={playChime}
+              />
+              <VaultProfile
+                lang={lang}
+                onNavigateVault={navigateVault}
+                playChime={playChime}
+              />
+            </>
+          )}
+
+          {activeTab === 'quiz' && <VaultQuiz lang={lang} playChime={playChime} />}
+
+          {activeTab === 'glossary' && (
+            <VaultGlossary
+              lang={lang}
+              onNavigateVault={navigateVault}
+              playChime={playChime}
+            />
+          )}
+
+          {activeTab === 'faq' && <VaultFAQ lang={lang} playChime={playChime} />}
+        </Suspense>
+
+        {/* Sacred Anchor Footer inside document flow */}
         <Footer lang={lang} />
       </main>
 
-      {/* More Tools Bottom Sheet Drawer */}
-      {moreOpen && (
+      {/* Clean Full-Height Side Menu Drawer */}
+      {drawerOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex justify-end"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setMoreOpen(false);
+            if (e.target === e.currentTarget) setDrawerOpen(false);
           }}
         >
-          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[var(--bg-card)] border-t sm:border border-[var(--border-color)] shadow-2xl p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3">
-            <div className="w-10 h-1.5 rounded-full bg-[var(--border-color)] mx-auto sm:hidden" />
-            <div className="flex items-center justify-between pb-2 border-b border-[var(--border-color)]">
-              <h3 className="text-base font-bold font-serif text-[var(--text-main)]">
-                {tabLabels.moreHeading}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setMoreOpen(false)}
-                className="min-w-[40px] min-h-[40px] rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
-                aria-label="Close"
+          <aside
+            aria-label={tabLabels.moreHeading}
+            className="h-full w-72 sm:w-80 bg-[var(--bg-card)] border-l border-[var(--border-color)] shadow-2xl flex flex-col justify-between p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--border-color)]">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <img
+                    src="/veda-logo-badge.jpg"
+                    alt="Biochemic Veda"
+                    className="w-8 h-8 rounded-full border border-amber-500/60 bg-white object-contain p-0.5 shrink-0"
+                  />
+                  <h3 className="text-sm sm:text-base font-bold font-serif text-[var(--text-main)] truncate">
+                    {tabLabels.moreHeading}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(false)}
+                  className="min-w-[40px] min-h-[40px] rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer shrink-0"
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="divide-y divide-[var(--border-color)]">
+                {drawerItems.map(({ id, label, Icon }) => {
+                  const isActive = activeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => navigateVault(id)}
+                      className={`w-full min-h-[52px] px-2.5 flex items-center gap-3 text-left text-sm font-medium cursor-pointer transition-colors ${
+                        isActive
+                          ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/10 rounded-xl'
+                          : 'text-[var(--text-main)] hover:bg-[var(--bg-card-sub)]'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Bottom-Left Muted Version Number (Single Concealed Trigger for Admin PIN 7777) */}
+            <div className="pt-3 border-t border-[var(--border-color)] flex items-center justify-start">
+              <span
+                onClick={handleVersionTap}
+                className="text-[11px] font-mono text-[var(--text-muted)]/65 select-none"
               >
-                <X className="w-4 h-4" />
-              </button>
+                {APP_VERSION_LABEL}
+              </span>
             </div>
-            <div className="divide-y divide-[var(--border-color)]">
-              {moreItems.map(({ id, label, Icon }) => {
-                const isActive = activeTab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => navigateVault(id)}
-                    className={`w-full min-h-[52px] px-2 flex items-center gap-3 text-left text-sm font-medium cursor-pointer transition-colors ${
-                      isActive
-                        ? 'text-amber-800 dark:text-amber-300 font-bold'
-                        : 'text-[var(--text-main)] hover:bg-[var(--bg-card-sub)]'
-                    }`}
-                  >
-                    <Icon className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          </aside>
         </div>
+      )}
+
+      {/* Lazy-Loaded Concealed Admin Injector */}
+      {adminOpen && (
+        <Suspense fallback={null}>
+          <VaultAdmin
+            isOpen={adminOpen}
+            onClose={() => setAdminOpen(false)}
+            lang={lang}
+            onOverridesUpdated={() => setOverridesVersion((v) => v + 1)}
+          />
+        </Suspense>
       )}
 
       {/* 5 Ergonomic Primary Bottom Navigation Tabs */}
@@ -552,9 +673,9 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setMoreOpen((v) => !v)}
+              onClick={() => setDrawerOpen((v) => !v)}
               className={`min-h-[48px] flex flex-col items-center justify-center py-1 px-0.5 rounded-xl transition-colors cursor-pointer min-w-0 ${
-                isMoreGroup || moreOpen
+                isMoreGroup || drawerOpen
                   ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/15'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
@@ -568,21 +689,35 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Floating Scroll-to-Top Button */}
+      {/* Movable Floating Scroll Up / Scroll Down Control (Bottom-Right) */}
       <ScrollToTopButton
-        showInTabs={['pothi', 'repertory', 'biocombinations', 'facial', 'amritvani', 'faq', 'glossary', 'profile']}
+        showInTabs={[
+          'pothi',
+          'repertory',
+          'biocombinations',
+          'facial',
+          'amritvani',
+          'faq',
+          'glossary',
+          'profile',
+          'quiz',
+          'notebook',
+          'caseform',
+        ]}
         activeTab={activeTab}
       />
 
-      {/* Floating Hybrid Biochemic Assistant (Accessible on every screen) */}
-      <BiochemicAssistant
-        lang={lang}
-        theme={theme}
-        onNavigateVault={navigateVault}
-        onSaveToRxBook={handleSaveFromAssistant}
-        externalPrompt={assistantExternalPrompt}
-        playChime={playChime}
-      />
+      {/* Movable Floating Veda Assistant Button (Bottom-Left) */}
+      <Suspense fallback={null}>
+        <BiochemicAssistant
+          lang={lang}
+          theme={theme}
+          onNavigateVault={navigateVault}
+          onSaveToRxBook={handleSaveFromAssistant}
+          externalPrompt={assistantExternalPrompt}
+          playChime={playChime}
+        />
+      </Suspense>
     </div>
   );
 }

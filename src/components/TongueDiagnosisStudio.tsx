@@ -53,6 +53,7 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const selfieInputRef = useRef<HTMLInputElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
@@ -76,8 +77,8 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
       heading: 'Tongue Diagnosis Studio (जिह्वा परीक्षण)',
       sub: 'Dr. W.H. Schüssler verified tongue coating guide · 100% offline photo or visual check',
       uploadBtn: 'Upload Tongue Photo',
-      cameraBtn: 'Capture Photo',
-      captureBtn: 'Snap Photo',
+      cameraBtn: 'Take Tongue Selfie',
+      captureBtn: 'Snap Selfie',
       cancelBtn: 'Cancel',
       clearBtn: 'Clear',
       tips: 'Best view: Natural daylight · Gently extend tongue · Avoid right after tea, turmeric, coffee, or colored candy.',
@@ -103,8 +104,8 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
       heading: 'जिह्वा परीक्षण स्टूडियो (Tongue Diagnosis)',
       sub: 'डॉ. शूस्लर द्वारा सत्यापित जीभ लेप विज्ञान · 100% ऑफलाइन फोटो या प्रत्यक्ष मिलान',
       uploadBtn: 'जीभ का फोटो अपलोड करें',
-      cameraBtn: 'फोटो खींचें',
-      captureBtn: 'कैप्चर करें',
+      cameraBtn: 'जीभ की सेल्फी लें',
+      captureBtn: 'सेल्फी खींचें',
       cancelBtn: 'रद्द करें',
       clearBtn: 'हटाएं',
       tips: 'सही जांच हेतु: प्राकृतिक दिन की रोशनी · जीभ सामान्य रूप से बाहर निकालें · चाय, कॉफी, हल्दी या पान खाने के तुरंत बाद जांच न करें।',
@@ -127,11 +128,11 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
       camError: 'कैमरा उपलब्ध नहीं है। कृपया फोटो अपलोड करें विकल्प चुनें।',
     },
     pa: {
-      heading: 'ਜੀਭ ਜਾਂਚ ਸਟੂਡੀਓ (जिह्वा परीक्षण)',
+      heading: 'ਜੀਭ ਜਾਂਚ ਸਟੂਡੀਓ (Tongue Diagnosis)',
       sub: 'ਡਾ. ਸ਼ੂਸਲਰ ਪ੍ਰਮਾਣਿਤ ਜੀਭ ਪਰਤ ਵਿਗਿਆਨ · 100% ਆਫ਼ਲਾਈਨ ਫੋਟੋ ਜਾਂ ਸਿੱਧਾ ਮਿਲਾਣ',
       uploadBtn: 'ਜੀਭ ਦੀ ਫੋਟੋ ਅੱਪਲੋਡ ਕਰੋ',
-      cameraBtn: 'ਫੋਟੋ ਖਿੱਚੋ',
-      captureBtn: 'ਕੈਪਚਰ ਕਰੋ',
+      cameraBtn: 'ਜੀਭ ਦੀ ਸੈਲਫੀ ਲਓ',
+      captureBtn: 'ਸੈਲਫੀ ਖਿੱਚੋ',
       cancelBtn: 'ਰੱਦ ਕਰੋ',
       clearBtn: 'ਹਟਾਓ',
       tips: 'ਸਹੀ ਜਾਂਚ ਲਈ: ਕੁਦਰਤੀ ਰੋਸ਼ਨੀ · ਚਾਹ, ਕੌਫੀ ਜਾਂ ਹਲਦੀ ਤੋਂ ਤੁਰੰਤ ਬਾਅਦ ਜਾਂਚ ਨਾ ਕਰੋ।',
@@ -206,7 +207,7 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
   const handleOpenCamera = async () => {
     setErrorMsg(null);
     if (!navigator.mediaDevices?.getUserMedia) {
-      fileInputRef.current?.click();
+      selfieInputRef.current?.click();
       return;
     }
     try {
@@ -223,7 +224,8 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
         }
       }, 60);
     } catch {
-      fileInputRef.current?.click();
+      // Seamless fallback to front-facing selfie camera / file picker without dead error state
+      selfieInputRef.current?.click();
     }
   };
 
@@ -235,6 +237,8 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
     canvas.height = Math.round((video.videoHeight / video.videoWidth) * canvas.width);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
     stopCamera();
@@ -379,6 +383,14 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
         onChange={handleFileChange}
         className="hidden"
       />
+      <input
+        ref={selfieInputRef}
+        type="file"
+        accept="image/*"
+        capture="user"
+        onChange={handleFileChange}
+        className="hidden"
+      />
 
       {errorMsg && (
         <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-800 dark:text-rose-200 flex items-start gap-2">
@@ -436,8 +448,15 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
         </div>
       ) : (
         <div className="max-w-sm mx-auto space-y-2.5">
-          <div className="rounded-2xl overflow-hidden bg-black aspect-[4/3]">
-            <video ref={videoRef} playsInline muted autoPlay className="w-full h-full object-cover" />
+          <div className="relative rounded-2xl overflow-hidden bg-black aspect-[4/3] border border-amber-400/40">
+            <video ref={videoRef} playsInline muted autoPlay className="w-full h-full object-cover -scale-x-100" />
+            <svg viewBox="0 0 320 240" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+              <ellipse cx="160" cy="128" rx="68" ry="82" fill="none" stroke="#FCD34D" strokeWidth="2.2" strokeDasharray="6 5" />
+              <line x1="160" y1="60" x2="160" y2="196" stroke="#FCD34D" strokeOpacity="0.45" strokeWidth="1" strokeDasharray="4 4" />
+            </svg>
+            <div className="absolute bottom-0 inset-x-0 px-3 py-1.5 bg-gradient-to-t from-black/80 to-transparent text-center">
+              <p className="text-[11px] text-white/95">{t.tips}</p>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button

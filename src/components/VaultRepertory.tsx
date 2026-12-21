@@ -80,7 +80,7 @@ export const VaultRepertory: React.FC<VaultRepertoryProps> = ({
         frequency: 'TDS (3 times daily)',
         dosageInstructions: '4 tablets dissolved in 1/2 cup warm water before meals',
         followUpNotes: `Auto-recommended by Symptom Repertory (${matchedLabels.length} keynotes match)`,
-        consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-US', {
+        consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
           year: 'numeric',
           month: 'short',
           day: 'numeric',

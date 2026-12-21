@@ -1,48 +1,136 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowUp } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { ArrowUp, ArrowDown } from 'lucide-react';
 
 interface ScrollToTopButtonProps {
   showInTabs: string[];
   activeTab: string;
 }
 
+const DEFAULT_BOTTOM = 84;
+const DEFAULT_RIGHT = 12;
+
 export const ScrollToTopButton: React.FC<ScrollToTopButtonProps> = ({
   showInTabs,
   activeTab,
 }) => {
-  const [isVisible, setIsVisible] = useState(false);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const dragState = useRef<{
+    active: boolean;
+    moved: boolean;
+    startX: number;
+    startY: number;
+    origLeft: number;
+    origTop: number;
+  }>({
+    active: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    origLeft: 0,
+    origTop: 0,
+  });
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 300) {
-        setIsVisible(true);
-      } else {
-        setIsVisible(false);
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, []);
-
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  if (!showInTabs.includes(activeTab) || !isVisible) {
+  if (!showInTabs.includes(activeTab)) {
     return null;
   }
 
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    dragState.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      origLeft: rect.left,
+      origTop: rect.top,
+    };
+    el.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragState.current.active) return;
+    const dx = e.clientX - dragState.current.startX;
+    const dy = e.clientY - dragState.current.startY;
+    if (!dragState.current.moved && Math.hypot(dx, dy) > 6) {
+      dragState.current.moved = true;
+    }
+    if (!dragState.current.moved) return;
+
+    const el = containerRef.current;
+    const w = el?.offsetWidth ?? 40;
+    const h = el?.offsetHeight ?? 84;
+    const clampedX = Math.max(8, Math.min(window.innerWidth - w - 8, dragState.current.origLeft + dx));
+    const clampedY = Math.max(64, Math.min(window.innerHeight - h - 76, dragState.current.origTop + dy));
+    setPos({ x: clampedX, y: clampedY });
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragState.current.active) return;
+    dragState.current.active = false;
+    try {
+      containerRef.current?.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  };
+
+  const scrollToTop = () => {
+    if (dragState.current.moved) {
+      dragState.current.moved = false;
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const scrollToBottom = () => {
+    if (dragState.current.moved) {
+      dragState.current.moved = false;
+      return;
+    }
+    const maxScroll = Math.max(
+      document.documentElement.scrollHeight,
+      document.body.scrollHeight
+    );
+    window.scrollTo({ top: maxScroll, behavior: 'smooth' });
+  };
+
+  const positionStyle: React.CSSProperties = pos
+    ? { left: `${pos.x}px`, top: `${pos.y}px` }
+    : { right: `${DEFAULT_RIGHT}px`, bottom: `${DEFAULT_BOTTOM}px` };
+
   return (
-    <button
-      onClick={scrollToTop}
-      className="fixed bottom-28 sm:bottom-20 left-3.5 sm:left-5 z-40 p-2.5 sm:p-3 rounded-full bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-xl hover:from-amber-700 hover:to-amber-800 active:scale-95 transition-all cursor-pointer border border-amber-300/50 flex items-center justify-center animate-fade-in group"
-      title="Scroll to Top"
-      aria-label="Scroll to Top"
+    <div
+      ref={containerRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      style={{ ...positionStyle, touchAction: 'none' }}
+      className="fixed z-40 flex flex-col items-center rounded-full bg-teal-900/90 dark:bg-teal-950/95 backdrop-blur-xs border border-amber-400/50 shadow-lg overflow-hidden select-none cursor-grab active:cursor-grabbing"
+      aria-label="Scroll Up and Down Controls"
     >
-      <ArrowUp className="w-5 h-5 group-hover:-translate-y-0.5 transition-transform" />
-    </button>
+      <button
+        type="button"
+        onClick={scrollToTop}
+        className="w-9 h-9 flex items-center justify-center text-amber-200 hover:bg-white/10 active:scale-90 transition-colors cursor-pointer"
+        title="Scroll to Top"
+        aria-label="Scroll to Top"
+      >
+        <ArrowUp className="w-4 h-4" />
+      </button>
+      <div className="w-5 h-px bg-amber-400/35" />
+      <button
+        type="button"
+        onClick={scrollToBottom}
+        className="w-9 h-9 flex items-center justify-center text-amber-200 hover:bg-white/10 active:scale-90 transition-colors cursor-pointer"
+        title="Scroll to Bottom"
+        aria-label="Scroll to Bottom"
+      >
+        <ArrowDown className="w-4 h-4" />
+      </button>
+    </div>
   );
 };

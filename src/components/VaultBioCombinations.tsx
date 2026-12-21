@@ -8,7 +8,6 @@ import {
   Filter,
   Sparkles,
   BookOpen,
-  Share2,
 } from 'lucide-react';
 import { BioCombination, Language, PatientNotebookEntry, VaultTab } from '../types';
 import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
@@ -89,7 +88,7 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
         followUpNotes: `Bio-Combination ${bc.code}: ${bc.title[lang]}. Composition: ${bc.composition
           .map((c) => `${c.saltId} ${c.potency}`)
           .join(', ')}`,
-        consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-US', {
+        consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
           year: 'numeric',
           month: 'short',
           day: 'numeric',
@@ -168,7 +167,7 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
           </div>
 
           <span className="self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/25">
-            28 Formulations Available
+            {lang === 'hi' ? '२८ योग उपलब्ध' : lang === 'pa' ? '੨੮ ਫਾਰਮੂਲੇ ਉਪਲਬਧ' : '28 Formulations Available'}
           </span>
         </div>
 
@@ -220,7 +219,7 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
                   {bc.code}
                 </span>
                 <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                  Formula #{bc.number}
+                  {lang === 'hi' ? `योग #${bc.number}` : lang === 'pa' ? `ਫਾਰਮੂਲਾ #${bc.number}` : `Formula #${bc.number}`}
                 </span>
               </div>
               <h3 className="text-sm font-bold font-serif text-[var(--text-main)] leading-snug">

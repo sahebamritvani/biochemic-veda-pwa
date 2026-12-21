@@ -335,7 +335,7 @@ export const FamilyProfileManager: React.FC<FamilyProfileManagerProps> = ({
                 className="text-[var(--accent-primary)] font-semibold hover:underline flex items-center gap-1 cursor-pointer no-print"
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>Pothi</span>
+                <span>{lang === 'hi' ? 'पोथी' : lang === 'pa' ? 'ਪੋਥੀ' : 'Pothi'}</span>
               </button>
             )}
           </div>

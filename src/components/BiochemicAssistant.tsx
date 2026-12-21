@@ -67,6 +67,67 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
 
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
 
+  // Smooth draggable launcher position (defaults to bottom-left above bottom nav bar)
+  const [launcherPos, setLauncherPos] = useState<{ x: number; y: number } | null>(null);
+  const launcherDragRef = useRef<{
+    active: boolean;
+    moved: boolean;
+    startX: number;
+    startY: number;
+    origLeft: number;
+    origTop: number;
+  }>({
+    active: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    origLeft: 0,
+    origTop: 0,
+  });
+  const launcherBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  const handleLauncherPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const el = launcherBtnRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    launcherDragRef.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      origLeft: rect.left,
+      origTop: rect.top,
+    };
+    el.setPointerCapture(e.pointerId);
+  };
+
+  const handleLauncherPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!launcherDragRef.current.active) return;
+    const dx = e.clientX - launcherDragRef.current.startX;
+    const dy = e.clientY - launcherDragRef.current.startY;
+    if (!launcherDragRef.current.moved && Math.hypot(dx, dy) > 6) {
+      launcherDragRef.current.moved = true;
+    }
+    if (!launcherDragRef.current.moved) return;
+
+    const el = launcherBtnRef.current;
+    const w = el?.offsetWidth ?? 64;
+    const h = el?.offsetHeight ?? 68;
+    const clampedX = Math.max(8, Math.min(window.innerWidth - w - 8, launcherDragRef.current.origLeft + dx));
+    const clampedY = Math.max(64, Math.min(window.innerHeight - h - 76, launcherDragRef.current.origTop + dy));
+    setLauncherPos({ x: clampedX, y: clampedY });
+  };
+
+  const handleLauncherPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!launcherDragRef.current.active) return;
+    launcherDragRef.current.active = false;
+    try {
+      launcherBtnRef.current?.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  };
+
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => {
@@ -990,20 +1051,43 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
         )
       : null;
 
+  const launcherStyle: React.CSSProperties = launcherPos
+    ? { left: `${launcherPos.x}px`, top: `${launcherPos.y}px`, touchAction: 'none' }
+    : { left: '12px', bottom: '84px', touchAction: 'none' };
+
   return (
     <>
       <button
+        ref={launcherBtnRef}
         type="button"
+        onPointerDown={handleLauncherPointerDown}
+        onPointerMove={handleLauncherPointerMove}
+        onPointerUp={handleLauncherPointerUp}
+        onPointerCancel={handleLauncherPointerUp}
         onClick={() => {
+          if (launcherDragRef.current.moved) {
+            launcherDragRef.current.moved = false;
+            return;
+          }
           setIsOpen(true);
           playChime?.();
         }}
-        className="fixed bottom-28 sm:bottom-20 right-3.5 sm:right-5 z-40 min-h-[48px] px-3.5 sm:px-4 py-2.5 rounded-2xl bg-gradient-to-r from-teal-800 to-teal-950 text-white shadow-xl hover:from-teal-900 hover:to-teal-950 active:scale-95 transition-all cursor-pointer border border-amber-400/50 flex items-center gap-2"
+        style={launcherStyle}
+        className="fixed z-40 flex flex-col items-center gap-0.5 select-none cursor-grab active:cursor-grabbing group"
         aria-label={t.title}
         title={t.title}
       >
-        <MessageSquareHeart className="w-5 h-5 text-amber-300 shrink-0" />
-        <span className="text-xs sm:text-sm font-bold whitespace-nowrap">{t.launcher}</span>
+        <span className="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-white border-2 border-amber-500/80 shadow-xl flex items-center justify-center overflow-hidden p-0.5 transition-transform group-hover:scale-105 group-active:scale-95">
+          <img
+            src="/veda-logo-badge.jpg"
+            alt={t.launcher}
+            draggable={false}
+            className="w-full h-full object-contain rounded-full pointer-events-none"
+          />
+        </span>
+        <span className="px-1.5 py-0.5 rounded-md bg-teal-950/90 text-amber-200 border border-amber-400/50 text-[9.5px] font-bold leading-none shadow-sm whitespace-nowrap">
+          {t.launcher}
+        </span>
       </button>
 
       {modalSheet}

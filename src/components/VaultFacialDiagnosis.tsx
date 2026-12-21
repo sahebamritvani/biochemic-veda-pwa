@@ -91,7 +91,7 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
         frequency: 'TDS (3 times daily)',
         dosageInstructions: '4 tablets dissolved in lukewarm water before meals',
         followUpNotes: `Facial Indicator: ${sign.signName[lang]}. Visual appearance: ${sign.visualDescription[lang]}`,
-        consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-US', {
+        consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
           year: 'numeric',
           month: 'short',
           day: 'numeric',

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -11,7 +11,6 @@ import {
   Activity,
   Flame,
   ArrowUpRight,
-  Share2,
   Tag,
   Check,
   Zap,
@@ -21,7 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { Language, TissueSalt, VaultTab, PatientNotebookEntry } from '../types';
-import { TISSUE_SALTS } from '../data/saltsData';
+import { getMergedTissueSalts } from '../utils/adminOverrides';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
 import { DosageBarChart } from './DosageBarChart';
 import { DailyVedicWisdomCard } from './DailyVedicWisdomCard';
@@ -63,9 +62,9 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
   const [compareSaltIds, setCompareSaltIds] = useState<string[]>(['calc-fluor', 'silicea']);
   const [flipDirection, setFlipDirection] = useState<'none' | 'next' | 'prev'>('none');
   const [isFlipping, setIsFlipping] = useState(false);
-  const [shareCopied, setShareCopied] = useState(false);
 
   const [quickAddedId, setQuickAddedId] = useState<string | null>(null);
+  const tissueSalts = useMemo(() => getMergedTissueSalts(), []);
 
   const [bookmarkedSalts, setBookmarkedSalts] = useState<string[]>(() => {
     try {
@@ -76,11 +75,11 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
     }
   });
 
-  const currentSalt: TissueSalt = TISSUE_SALTS[currentIdx];
+  const currentSalt: TissueSalt = tissueSalts[currentIdx] || tissueSalts[0];
   const currentTags = SALT_TAGS[currentSalt.id] || ['Tissue Salt', 'Mineral Remedy'];
 
   // Enhanced Filter: number (1-12, #1-12), common name in en/hi/pa, latin name, symptoms, formula, tags
-  const filteredSalts = TISSUE_SALTS.filter((s) => {
+  const filteredSalts = tissueSalts.filter((s) => {
     if (selectedTag) {
       const tags = SALT_TAGS[s.id] || [];
       if (!tags.includes(selectedTag)) return false;
@@ -143,7 +142,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
         frequency: 'TDS (3 times daily)',
         dosageInstructions: '4 tablets dissolved in lukewarm water before meals',
         followUpNotes: `Quick Added from Pothi Folio #${salt.number} (${salt.latinName})`,
-        consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-US', {
+        consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
           year: 'numeric',
           month: 'short',
           day: 'numeric',
@@ -177,31 +176,6 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
     playChime?.();
   };
 
-  const handleShareRemedy = async () => {
-    const text = `🌿 Biochemic Veda Remedy: #${currentSalt.number} ${currentSalt.latinName} (${currentSalt.chemicalFormula})\nTagline: ${currentSalt.tagline[lang]}\nKey Symptom: ${currentSalt.guidingSymptoms[lang][0]}`;
-    if (typeof navigator !== 'undefined' && navigator.share) {
-      try {
-        await navigator.share({
-          title: currentSalt.latinName,
-          text: text,
-          url: window.location.href,
-        });
-        return;
-      } catch {
-        // user cancelled or share failed
-      }
-    }
-    // Clipboard fallback
-    try {
-      await navigator.clipboard.writeText(text);
-      setShareCopied(true);
-      setTimeout(() => setShareCopied(false), 2500);
-    } catch {
-      alert(text);
-    }
-    playChime?.();
-  };
-
   const handleTagClick = (tag: string) => {
     if (selectedTag === tag) {
       setSelectedTag(null);
@@ -218,7 +192,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
     setFlipDirection('next');
     playChime?.();
     setTimeout(() => {
-      setCurrentIdx((prev) => (prev + 1) % TISSUE_SALTS.length);
+      setCurrentIdx((prev) => (prev + 1) % tissueSalts.length);
       setFlipDirection('none');
       setIsFlipping(false);
     }, 380);
@@ -230,7 +204,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
     setFlipDirection('prev');
     playChime?.();
     setTimeout(() => {
-      setCurrentIdx((prev) => (prev - 1 + TISSUE_SALTS.length) % TISSUE_SALTS.length);
+      setCurrentIdx((prev) => (prev - 1 + tissueSalts.length) % tissueSalts.length);
       setFlipDirection('none');
       setIsFlipping(false);
     }, 380);
@@ -249,7 +223,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
   };
 
   const jumpToSaltById = (id: string) => {
-    const idx = TISSUE_SALTS.findIndex((s) => s.id === id);
+    const idx = tissueSalts.findIndex((s) => s.id === id);
     if (idx !== -1) {
       jumpToSalt(idx);
     }
@@ -339,7 +313,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
       repertorizeSalt: 'ਸੰਕੇਤਕ ਚ ਦੇਖੋ',
       shareRemedy: 'ਸ਼ੇਅਰ ਕਰੋ',
       shared: 'ਕਾਪੀ ਹੋ ਗਿਆ!',
-      activeTagFilter: 'ਟੈਗ ਫ਼िल्टर:',
+      activeTagFilter: 'ਟੈਗ ਫਿਲਟਰ:',
       clearFilter: 'ਹਟਾਓ',
       quickAdd: '⚡ ਤੁਰੰਤ ਪਰਚੇ ਚ ਸ਼ਾਮਲ ਕਰੋ',
       quickAdded: '✓ ਪਰਚੇ ਚ ਦਰਜ ਹੋ ਗਿਆ!',
@@ -468,7 +442,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
         <div className="space-y-3">
           {/* Folio Quick Navigation Ribbon: 12 Salt Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 custom-scrollbar px-0.5">
-            {TISSUE_SALTS.map((salt, idx) => {
+            {tissueSalts.map((salt, idx) => {
               const isSelected = idx === currentIdx;
               const isMarked = bookmarkedSalts.includes(salt.id);
               return (
@@ -512,25 +486,6 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {/* Share Remedy Button */}
-                  <button
-                    onClick={handleShareRemedy}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-800 hover:bg-teal-900 text-white shadow-xs transition-all cursor-pointer"
-                    title={labels.shareRemedy}
-                  >
-                    {shareCopied ? (
-                      <>
-                        <Check className="w-3 h-3 text-emerald-300" />
-                        <span>{labels.shared}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Share2 className="w-3 h-3 text-amber-300" />
-                        <span>{labels.shareRemedy}</span>
-                      </>
-                    )}
-                  </button>
-
                   <button
                     onClick={() => toggleBookmark(currentSalt.id)}
                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
@@ -567,7 +522,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
 
                   <div className="mt-3 space-y-1">
                     <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-500/15 text-amber-800 dark:text-amber-200 border border-amber-500/30">
-                      Formula: {currentSalt.chemicalFormula}
+                      {lang === 'hi' ? 'सूत्र:' : lang === 'pa' ? 'ਫਾਰਮੂਲਾ:' : 'Formula:'} {currentSalt.chemicalFormula}
                     </span>
                     <h3 className="text-lg font-black font-serif text-[var(--text-main)]">
                       {currentSalt.latinName}
@@ -745,25 +700,33 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                       <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
-                        <span className="font-bold text-amber-700 dark:text-amber-400">3X Potency: </span>
+                        <span className="font-bold text-amber-700 dark:text-amber-400">
+                          {lang === 'hi' ? '३एक्स (3X): ' : lang === 'pa' ? '3X ਪੋਟੈਂਸੀ: ' : '3X Potency: '}
+                        </span>
                         <span className="text-[var(--text-main)]">
                           {currentSalt.constitutionalDosageGuide.potency3X[lang]}
                         </span>
                       </div>
                       <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
-                        <span className="font-bold text-amber-700 dark:text-amber-400">6X Potency (Standard): </span>
+                        <span className="font-bold text-amber-700 dark:text-amber-400">
+                          {lang === 'hi' ? '६एक्स मानक (6X Standard): ' : lang === 'pa' ? '6X ਮਿਆਰੀ (Standard): ' : '6X Potency (Standard): '}
+                        </span>
                         <span className="text-[var(--text-main)]">
                           {currentSalt.constitutionalDosageGuide.potency6X[lang]}
                         </span>
                       </div>
                       <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
-                        <span className="font-bold text-amber-700 dark:text-amber-400">12X Potency: </span>
+                        <span className="font-bold text-amber-700 dark:text-amber-400">
+                          {lang === 'hi' ? '१२एक्स (12X): ' : lang === 'pa' ? '12X ਪੋਟੈਂਸੀ: ' : '12X Potency: '}
+                        </span>
                         <span className="text-[var(--text-main)]">
                           {currentSalt.constitutionalDosageGuide.potency12X[lang]}
                         </span>
                       </div>
                       <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
-                        <span className="font-bold text-amber-700 dark:text-amber-400">200X Potency (Constitutional): </span>
+                        <span className="font-bold text-amber-700 dark:text-amber-400">
+                          {lang === 'hi' ? '२००एक्स (200X): ' : lang === 'pa' ? '200X ਸੰਵਿਧਾਨਕ: ' : '200X Potency (Constitutional): '}
+                        </span>
                         <span className="text-[var(--text-main)]">
                           {currentSalt.constitutionalDosageGuide.potency200X[lang]}
                         </span>
@@ -821,7 +784,13 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
       {viewMode === 'catalog' && (
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1 text-xs text-[var(--text-muted)] font-semibold">
-            <span>Showing {filteredSalts.length} of 12 Tissue Salts</span>
+            <span>
+              {lang === 'hi'
+                ? `१२ में से ${filteredSalts.length} ऊतक लवण प्रदर्शित`
+                : lang === 'pa'
+                ? `੧੨ ਵਿੱਚੋਂ ${filteredSalts.length} ਟਿਸ਼ੂ ਲੂਣ ਦਿਖਾਏ ਜਾ ਰਹੇ ਹਨ`
+                : `Showing ${filteredSalts.length} of 12 Tissue Salts`}
+            </span>
             {(searchQuery || selectedTag) && (
               <button
                 onClick={() => {
@@ -830,7 +799,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                 }}
                 className="text-amber-700 hover:underline cursor-pointer"
               >
-                Clear Search & Filters
+                {lang === 'hi' ? 'खोज और फ़िल्टर हटाएं' : lang === 'pa' ? 'ਖੋਜ ਅਤੇ ਫਿਲਟਰ ਹਟਾਓ' : 'Clear Search & Filters'}
               </button>
             )}
           </div>
@@ -929,7 +898,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
 
                     <button
                       onClick={() => {
-                        setCurrentIdx(TISSUE_SALTS.findIndex((s) => s.id === salt.id));
+                        setCurrentIdx(tissueSalts.findIndex((s) => s.id === salt.id));
                         setViewMode('book');
                         playChime?.();
                       }}
@@ -970,11 +939,26 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { label: 'Calc Fluor vs Silicea (Elasticity & Connective Fiber)', ids: ['calc-fluor', 'silicea'] },
-                  { label: 'Ferrum Phos vs Kali Mur (1st & 2nd Stage Inflammation)', ids: ['ferr-phos', 'kali-mur'] },
-                  { label: 'Kali Phos vs Mag Phos (Nerves & Spasms)', ids: ['kali-phos', 'mag-phos'] },
-                  { label: 'Nat Phos vs Nat Sulph (Acidity vs Liver Flush)', ids: ['nat-phos', 'nat-sulph'] },
-                  { label: 'Calc Phos vs Calc Fluor (Bone Structure)', ids: ['calc-phos', 'calc-fluor'] },
+                  {
+                    label: lang === 'hi' ? 'Calc Fluor बनाम Silicea (लचीलापन व ऊतक)' : lang === 'pa' ? 'Calc Fluor ਅਤੇ Silicea (ਲਚਕਤਾ ਤੇ ਸੈੱਲ)' : 'Calc Fluor vs Silicea (Elasticity & Connective Fiber)',
+                    ids: ['calc-fluor', 'silicea'],
+                  },
+                  {
+                    label: lang === 'hi' ? 'Ferrum Phos बनाम Kali Mur (सूजन चरण १ व २)' : lang === 'pa' ? 'Ferrum Phos ਅਤੇ Kali Mur (ਸੋਜ ਪੜਾਅ ੧ ਤੇ ੨)' : 'Ferrum Phos vs Kali Mur (1st & 2nd Stage Inflammation)',
+                    ids: ['ferr-phos', 'kali-mur'],
+                  },
+                  {
+                    label: lang === 'hi' ? 'Kali Phos बनाम Mag Phos (स्नायु व ऐंठन)' : lang === 'pa' ? 'Kali Phos ਅਤੇ Mag Phos (ਨਸਾਂ ਤੇ ਕੜਵੱਲ)' : 'Kali Phos vs Mag Phos (Nerves & Spasms)',
+                    ids: ['kali-phos', 'mag-phos'],
+                  },
+                  {
+                    label: lang === 'hi' ? 'Nat Phos बनाम Nat Sulph (अम्लता व यकृत)' : lang === 'pa' ? 'Nat Phos ਅਤੇ Nat Sulph (ਤੇਜ਼ਾਬ ਤੇ ਜਿਗਰ)' : 'Nat Phos vs Nat Sulph (Acidity vs Liver Flush)',
+                    ids: ['nat-phos', 'nat-sulph'],
+                  },
+                  {
+                    label: lang === 'hi' ? 'Calc Phos बनाम Calc Fluor (अस्थि रचना)' : lang === 'pa' ? 'Calc Phos ਅਤੇ Calc Fluor (ਹੱਡੀਆਂ ਦੀ ਮਜ਼ਬੂਤੀ)' : 'Calc Phos vs Calc Fluor (Bone Structure)',
+                    ids: ['calc-phos', 'calc-fluor'],
+                  },
                 ].map((preset, pIdx) => (
                   <button
                     key={pIdx}
@@ -996,7 +980,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                 {labels.selectPrompt}
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {TISSUE_SALTS.map((salt) => {
+                {tissueSalts.map((salt) => {
                   const isSelected = compareSaltIds.includes(salt.id);
                   return (
                     <button
@@ -1031,7 +1015,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
           <div className="overflow-x-auto pb-4 scrollbar-none">
             <div className="flex gap-3 min-w-max">
               {compareSaltIds.map((saltId) => {
-                const salt = TISSUE_SALTS.find((s) => s.id === saltId);
+                const salt = tissueSalts.find((s) => s.id === saltId);
                 if (!salt) return null;
 
                 return (
@@ -1153,7 +1137,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
 
                       <button
                         onClick={() => {
-                          setCurrentIdx(TISSUE_SALTS.findIndex((s) => s.id === salt.id));
+                          setCurrentIdx(tissueSalts.findIndex((s) => s.id === salt.id));
                           setViewMode('book');
                           playChime?.();
                         }}
@@ -1173,7 +1157,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
       <BiochemicFoundationsPanel
         lang={lang}
         onJumpToSalt={(id) => {
-          const idx = TISSUE_SALTS.findIndex((s) => s.id === id);
+          const idx = tissueSalts.findIndex((s) => s.id === id);
           if (idx >= 0) {
             setCurrentIdx(idx);
             setViewMode('book');

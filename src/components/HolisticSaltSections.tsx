@@ -47,6 +47,11 @@ import {
   TEN_ORIGIN_THEORY_STAGES,
 } from '../data/tenOriginAndChartsData';
 import { TenOriginAndChartsPanel } from './TenOriginAndChartsPanel';
+import { HolisticAtlasBatch3Panel } from './HolisticAtlasBatch3Panel';
+import {
+  YIN_YANG_FIXED_PAIRS,
+  SALT_SPIRITUAL_KABIR_MAP,
+} from '../data/holisticAtlasBatch3Data';
 
 interface HolisticSaltSectionsProps {
   saltId: string;
@@ -75,6 +80,10 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
   const fiveElement = FIVE_ELEMENTS_HERBS_DATA[saltId];
   const clinicalExt = CLINICAL_SUMMARY_12[saltId];
   const tamStages = TEN_ORIGIN_THEORY_STAGES.filter((st) => st.saltIds.includes(saltId));
+  const yyPair = YIN_YANG_FIXED_PAIRS.find(
+    (p) => p.yinSaltId === saltId || p.yangSaltId === saltId
+  );
+  const spiritualKabir = SALT_SPIRITUAL_KABIR_MAP[saltId];
   const currentSalt = TISSUE_SALTS.find((s) => s.id === saltId);
   if (!data || !currentSalt) return null;
 
@@ -1017,11 +1026,70 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
               )}
             </div>
           </div>
+
+          {(yyPair || spiritualKabir) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              {yyPair && (() => {
+                const isYin = yyPair.yinSaltId === saltId;
+                const partnerId = isYin ? yyPair.yangSaltId : yyPair.yinSaltId;
+                const partnerSalt = TISSUE_SALTS.find((x) => x.id === partnerId);
+                return (
+                  <div className="p-2 rounded-xl bg-sky-500/10 border border-sky-500/25 space-y-1">
+                    <div className="text-[10px] font-bold text-sky-900 dark:text-sky-200">
+                      {lang === 'hi'
+                        ? 'यिन-यांग स्थिर पूरक जोड़ी'
+                        : lang === 'pa'
+                        ? 'ਯਿਨ-ਯਾਂਗ ਪੱਕੀ ਪੂਰਕ ਜੋੜੀ'
+                        : 'Yin–Yang Fixed Complementary Pair'}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] text-[var(--text-main)]">
+                      <span className="px-1.5 py-0.5 rounded bg-[var(--bg-card)] font-bold">
+                        {isYin ? 'YIN' : 'YANG'}
+                      </span>
+                      <span>↔</span>
+                      <button
+                        type="button"
+                        onClick={() => onJumpToSalt(partnerId)}
+                        className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-900 dark:text-amber-300 font-bold hover:underline cursor-pointer"
+                      >
+                        {partnerSalt ? partnerSalt.latinName : partnerId} ({isYin ? 'YANG' : 'YIN'})
+                      </button>
+                    </div>
+                    <div className="text-[10px] text-[var(--text-muted)]">{yyPair.balanceInsight[lang]}</div>
+                  </div>
+                );
+              })()}
+              {spiritualKabir && (
+                <div className="p-2 rounded-xl bg-purple-500/10 border border-purple-500/25 space-y-1">
+                  <div className="text-[10px] font-bold text-purple-900 dark:text-purple-200">
+                    {lang === 'hi'
+                      ? 'सतगुरु कबीर साहेब प्रेरणा व भावनात्मक संकेत'
+                      : lang === 'pa'
+                      ? 'ਸਤਗੁਰੂ ਕਬੀਰ ਸਾਹੇਬ ਪ੍ਰੇਰਨਾ ਤੇ ਸੰਕੇਤ'
+                      : 'Satguru Kabir Inspiration & Emotional Note'}
+                  </div>
+                  <div className="text-[10.5px] font-serif italic text-[var(--text-main)]">
+                    {spiritualKabir.kabirQuote[lang]}
+                  </div>
+                  <div className="text-[10px] text-[var(--text-muted)]">
+                    {spiritualKabir.spiritualCue[lang]} · {spiritualKabir.emotionalExtra[lang]}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
       {/* Extended Reference Charts Library (TAM, Cravings, Potency, Sangam, Conditions, Golden Rules) */}
       <TenOriginAndChartsPanel
+        lang={lang}
+        onJumpToSalt={onJumpToSalt}
+        playChime={playChime}
+      />
+
+      {/* Batch 3 Deep Holistic Atlas (Yin-Yang Fixed Pairs, 24h Jeevan Ghadi, Sadhak Sutra, Modern Life & Digital Repertory) */}
+      <HolisticAtlasBatch3Panel
         lang={lang}
         onJumpToSalt={onJumpToSalt}
         playChime={playChime}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Biochemic Veda</string>
+    <string name="title_activity_main">Biochemic Veda</string>
+    <string name="package_name">com.sahebamritvani.biochemicveda</string>
+    <string name="custom_url_scheme">com.sahebamritvani.biochemicveda</string>
+</resources>

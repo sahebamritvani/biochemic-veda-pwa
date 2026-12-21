@@ -1,0 +1,13 @@
+{
+	"appId": "com.sahebamritvani.biochemicveda",
+	"appName": "Biochemic Veda",
+	"webDir": "dist",
+	"backgroundColor": "#FDFBF7",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"backgroundColor": "#FDFBF7",
+		"allowMixedContent": false
+	}
+}

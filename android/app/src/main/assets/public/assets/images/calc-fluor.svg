@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="100%" height="100%">
+  <defs>
+    <linearGradient id="grad-calc-fluor" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EEF2FF" />
+      <stop offset="100%" stop-color="#ffffff" />
+    </linearGradient>
+    <radialGradient id="halo-calc-fluor" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#4F46E5" stop-opacity="0" />
+    </radialGradient>
+    <filter id="glow-calc-fluor" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#4F46E5" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+
+  <rect width="400" height="400" rx="28" fill="url(#grad-calc-fluor)" stroke="#4F46E533" stroke-width="3"/>
+  <circle cx="200" cy="170" r="125" fill="url(#halo-calc-fluor)" />
+
+  <!-- Sacred Vedic Geometric Rings -->
+  <circle cx="200" cy="170" r="105" fill="none" stroke="#4F46E522" stroke-width="1.5" stroke-dasharray="4,6" />
+  <circle cx="200" cy="170" r="80" fill="none" stroke="#4F46E544" stroke-width="2" />
+  <polygon points="200,90 269,210 131,210" fill="none" stroke="#4F46E533" stroke-width="1.5" />
+  <polygon points="200,250 269,130 131,130" fill="none" stroke="#4F46E533" stroke-width="1.5" />
+
+  <!-- Central Crystalline Gem Diamond -->
+  <g filter="url(#glow-calc-fluor)">
+    <rect x="135" y="105" width="130" height="130" rx="24" fill="#4F46E5" transform="rotate(45 200 170)" opacity="0.95" />
+    <rect x="145" y="115" width="110" height="110" rx="20" fill="#ffffff" transform="rotate(45 200 170)" opacity="0.2" />
+  </g>
+
+  <!-- Number Badge -->
+  <circle cx="200" cy="130" r="18" fill="#ffffff" filter="url(#glow-calc-fluor)" />
+  <text x="200" y="136" font-family="system-ui, sans-serif" font-size="16" font-weight="900" fill="#4F46E5" text-anchor="middle">#1</text>
+
+  <!-- Chemical Formula in Center -->
+  <text x="200" y="185" font-family="serif" font-size="28" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="1">
+    CaF₂
+  </text>
+  <text x="200" y="206" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#ffffffCC" text-anchor="middle" letter-spacing="2">
+    BIOCHEMIC SALT
+  </text>
+
+  <!-- Remedy Name & Title Footer -->
+  <rect x="24" y="315" width="352" height="64" rx="16" fill="#ffffff" stroke="#4F46E533" stroke-width="1" />
+  <text x="200" y="340" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="800" fill="#1F2937" text-anchor="middle">
+    Calcarea Fluorica
+  </text>
+  <text x="200" y="362" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#4F46E5" text-anchor="middle">
+    ✦ Elasticity Salt ✦
+  </text>
+</svg>

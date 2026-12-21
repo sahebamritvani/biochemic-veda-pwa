@@ -34,6 +34,21 @@ import {
   TRIDOSHA_AND_DHATU_MAP,
   CRAVING_FINAL_REMINDER,
 } from '../data/tenOriginAndChartsData';
+import {
+  YIN_YANG_FIXED_PAIRS,
+  YIN_YANG_MASTER_PRINCIPLE,
+  JEEVAN_GHADI_24H_CLOCK,
+  JEEVAN_GHADI_DISCLAIMER,
+  SIX_HEALING_SOUNDS,
+  INNER_SMILE_5_STEPS,
+  SEVEN_GOLDEN_HABITS,
+  DIGITAL_REELS_ADDICTION_REPERTORY,
+  AGE_GROUP_SALTS_GUIDE,
+  SEASONS_SALTS_GUIDE,
+  BIOPLASMA_NOTE,
+  HOT_8_MAG_PHOS_NOTE,
+  EXTENDED_CRAVINGS_BATCH3,
+} from '../data/holisticAtlasBatch3Data';
 
 const RED_FLAG_PATTERNS = [
   'chest pain', 'heart attack', 'can\'t breathe', 'cannot breathe', 'breathing trouble',
@@ -638,6 +653,82 @@ export function runOfflineBiochemicEngine(params: {
     };
   }
 
+  // Batch 3: Fixed Yin-Yang Pairing Atlas
+  if (/pairing atlas|fixed pair|yin.?yang pair|यिन.?यांग जोड़ी|ਯਿਨ.?ਯਾਂਗ ਜੋੜੀ/.test(combinedText)) {
+    const lines = YIN_YANG_FIXED_PAIRS.map(
+      (p) => `• ${p.theme[lang]} (${p.axis[lang]}): ${p.yinSaltId} (YIN) ↔ ${p.yangSaltId} (YANG) — ${p.balanceInsight[lang]}`
+    ).join('\n');
+    return {
+      stage: 'recommend',
+      reply: `${YIN_YANG_MASTER_PRINCIPLE[lang]}\n\n${lines}`,
+      primarySalts: [],
+      supportiveSalts: [],
+      bioCombinations: [],
+      medicalConsultNote: EMERGENCY_COPY[lang].disclaimer,
+    };
+  }
+
+  // Batch 3: 24-Hour Jeevan Ghadi, 6 Healing Sounds, Inner Smile, 7 Golden Habits
+  if (/jeevan ghadi|organ clock|body clock|healing sound|inner smile|7 golden habits|जीवन.?घड़ी|उपचारक ध्वनि|स्वर्णिम आदत|ਜੀਵਨ.?ਘੜੀ/.test(combinedText)) {
+    const clock = JEEVAN_GHADI_24H_CLOCK.map((s) => `• ${s.timeRange} ${s.organ[lang]}: ${s.focus[lang]}`).join('\n');
+    const sounds = SIX_HEALING_SOUNDS.map((h) => `• ${h.element[lang]} (${h.sound}): ${h.quality[lang]}`).join('\n');
+    const smile = INNER_SMILE_5_STEPS.map((st) => st[lang]).join(' · ');
+    const habits = SEVEN_GOLDEN_HABITS.map((h) => h[lang]).join(' · ');
+    return {
+      stage: 'recommend',
+      reply: `${JEEVAN_GHADI_DISCLAIMER[lang]}\n\n${clock}\n\n${sounds}\n\nInner Smile: ${smile}\n\n${habits}`,
+      primarySalts: [],
+      supportiveSalts: [],
+      bioCombinations: [],
+      medicalConsultNote: JEEVAN_GHADI_DISCLAIMER[lang],
+    };
+  }
+
+  // Batch 3: Digital / Reels / Mobile Addiction
+  if (/reels|mobile addiction|screen addiction|scrolling|doomscroll|notification check|रील्स|मोबाइल लत|ਸਕ੍ਰੀਨ ਆਦਤ|ਰੀਲਜ਼/.test(combinedText)) {
+    const lines = DIGITAL_REELS_ADDICTION_REPERTORY.map(
+      (d) => `• ${d.pattern[lang]} → ${d.saltIds.join(', ')} (${d.tip[lang]})`
+    ).join('\n');
+    return {
+      stage: 'recommend',
+      reply: lines,
+      primarySalts: [
+        { saltId: 'kali-phos', role: 'primary', reason: DIGITAL_REELS_ADDICTION_REPERTORY[0].tip[lang] },
+      ],
+      supportiveSalts: [
+        { saltId: 'mag-phos', role: 'supportive', reason: DIGITAL_REELS_ADDICTION_REPERTORY[2].tip[lang] },
+      ],
+      bioCombinations: [],
+      medicalConsultNote: EMERGENCY_COPY[lang].disclaimer,
+    };
+  }
+
+  // Batch 3: Bioplasma & Hot 8 Method
+  if (/bioplasma|hot 8|hot eight|hot mag phos|बायोप्लाज्मा|हॉट 8|ਬਾਇਓਪਲਾਜ਼ਮਾ/.test(combinedText)) {
+    return {
+      stage: 'recommend',
+      reply: `${BIOPLASMA_NOTE[lang]}\n\n${HOT_8_MAG_PHOS_NOTE[lang]}`,
+      primarySalts: [],
+      supportiveSalts: [],
+      bioCombinations: [{ code: 'BC-28', reason: BIOPLASMA_NOTE[lang] }],
+      medicalConsultNote: EMERGENCY_COPY[lang].disclaimer,
+    };
+  }
+
+  // Batch 3: Age Groups & Seasons quick guide
+  if (/age group|which salt for elderly|salts by season|आयु वर्ग|ऋतु.*लवण|ਉਮਰ ਵਰਗ/.test(combinedText)) {
+    const ages = AGE_GROUP_SALTS_GUIDE.map((a) => `• ${a.ageLabel[lang]}: ${a.saltIds.join(', ')} — ${a.guidance[lang]}`).join('\n');
+    const seasons = SEASONS_SALTS_GUIDE.map((s) => `• ${s.season[lang]}: ${s.saltIds.join(', ')} — ${s.focus[lang]}`).join('\n');
+    return {
+      stage: 'recommend',
+      reply: `${ages}\n\n${seasons}`,
+      primarySalts: [],
+      supportiveSalts: [],
+      bioCombinations: [],
+      medicalConsultNote: EMERGENCY_COPY[lang].disclaimer,
+    };
+  }
+
   // Stage 1: Interactive clarifying intake before recommending (unless already clarified or forced)
   const hasRichClues =
     combinedText.length > 90 &&
@@ -821,6 +912,23 @@ export function runOfflineBiochemicEngine(params: {
     }
   }
 
+  // 3d4. Batch 3 Extended Cravings (banana, ice chewing w/ anemia flag, bitter, pungent, starch)
+  let iceAnemiaFlag = false;
+  for (const ec of EXTENDED_CRAVINGS_BATCH3) {
+    const rawHay = `${ec.craving.en} ${ec.craving.hi} ${ec.craving.pa}`.toLowerCase();
+    const distinctive = rawHay
+      .split(/[\s/,&-]+/)
+      .map((w) => w.trim())
+      .filter((w) => w.length >= 3 && !cravingStopWords.has(w));
+    if (distinctive.some((w) => combinedText.includes(w))) {
+      cravingMatched = true;
+      if (ec.id === 'ec_ice') iceAnemiaFlag = true;
+      ec.saltIds.forEach((id) => {
+        saltScores[id] = (saltScores[id] || 0) + 4;
+      });
+    }
+  }
+
   // 3e. Pregnancy Months 1–9 schedule matching (safety-first educational context)
   const isPregnancyQuery =
     combinedText.includes('pregnancy') ||
@@ -962,9 +1070,15 @@ export function runOfflineBiochemicEngine(params: {
   };
 
   const consultText: Record<Language, string> = {
-    hi: 'स्वास्थ्य अस्वीकरण: यह जानकारी केवल शैक्षिक मार्गदर्शन है। तेज बुखार, सांस की तकलीफ, सीने में दर्द, बेहोशी या 3 दिन से अधिक बने रहने वाले लक्षणों में तुरंत योग्य डॉक्टर से परामर्श लें।',
-    pa: 'ਸਿਹਤ ਸਲਾਹ: ਇਹ ਜਾਣਕਾਰੀ ਸਿਰਫ਼ ਸਿੱਖਿਆ ਲਈ ਹੈ। ਤੇਜ਼ ਬੁਖਾਰ, ਸਾਹ ਦੀ ਤਕਲੀਫ਼, ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਜਾਂ ਗੰਭੀਰ ਲੱਛਣਾਂ ਵਿੱਚ ਤੁਰੰਤ ਯੋਗ ਡਾਕਟਰ ਦੀ ਸਲਾਹ ਲਓ।',
-    en: 'Wellness Disclaimer: Educational reference only. Consult a qualified physician promptly for high fever, chest pain, breathing trouble, severe pain, or persistent symptoms.',
+    hi: iceAnemiaFlag
+      ? '⚠️ अनिवार्य डॉक्टरी जांच: बर्फ चबाने की इच्छा (Pagophagia) आयरन की कमी / एनीमिया का संकेत हो सकती है—कृपया हीमोग्लोबिन व फेरिटिन जांच अवश्य कराएं।'
+      : 'स्वास्थ्य अस्वीकरण: यह जानकारी केवल शैक्षिक मार्गदर्शन है। तेज बुखार, सांस की तकलीफ, सीने में दर्द, बेहोशी या 3 दिन से अधिक बने रहने वाले लक्षणों में तुरंत योग्य डॉक्टर से परामर्श लें।',
+    pa: iceAnemiaFlag
+      ? '⚠️ ਲਾਜ਼ਮੀ ਡਾਕਟਰੀ ਜਾਂਚ: ਬਰਫ਼ ਚਬਾਉਣ ਦੀ ਇੱਛਾ ਆਇਰਨ ਦੀ ਕਮੀ / ਅਨੀਮੀਆ ਦਾ ਸੰਕੇਤ ਹੋ ਸਕਦੀ ਹੈ—ਕਿਰਪਾ ਕਰਕੇ ਹੀਮੋਗਲੋਬਿਨ ਟੈਸਟ ਕਰਵਾਓ।'
+      : 'ਸਿਹਤ ਸਲਾਹ: ਇਹ ਜਾਣਕਾਰੀ ਸਿਰਫ਼ ਸਿੱਖਿਆ ਲਈ ਹੈ। ਤੇਜ਼ ਬੁਖਾਰ, ਸਾਹ ਦੀ ਤਕਲੀਫ਼, ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਜਾਂ ਗੰਭੀਰ ਲੱਛਣਾਂ ਵਿੱਚ ਤੁਰੰਤ ਯੋਗ ਡਾਕਟਰ ਦੀ ਸਲਾਹ ਲਓ।',
+    en: iceAnemiaFlag
+      ? '⚠️ Mandatory Medical Check: Craving/chewing ice (pagophagia) may indicate iron-deficiency anemia—please check Hemoglobin & Ferritin with a physician.'
+      : 'Wellness Disclaimer: Educational reference only. Consult a qualified physician promptly for high fever, chest pain, breathing trouble, severe pain, or persistent symptoms.',
   };
 
   return {

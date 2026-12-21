@@ -526,6 +526,56 @@ export const REPERTORY_CATEGORIES: RepertoryCategory[] = [
         },
         saltWeights: { 'mag-phos': 2, 'kali-phos': 2, 'silicea': 2 },
       },
+      {
+        id: 'cs_11',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Excessive mobile/reels scrolling, mental exhaustion & poor screen-related sleep',
+          hi: 'अत्यधिक मोबाइल/रील्स स्क्रॉलिंग, मानसिक थकान व स्क्रीन से नींद खराब होना',
+          pa: 'ਵੱਧ ਮੋਬਾਈਲ/ਰੀਲਜ਼ ਸਕ੍ਰੋਲਿੰਗ, ਦਿਮਾਗੀ ਥਕਾਵਟ ਤੇ ਨੀਂਦ ਦੀ ਕਮੀ',
+        },
+        saltWeights: { 'kali-phos': 3, 'calc-phos': 1 },
+      },
+      {
+        id: 'cs_12',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Restlessness without phone, impatient tension or craving hot drinks',
+          hi: 'फोन न होने पर बेचैनी, आवेगी तनाव या गर्म पेय की तीव्र इच्छा',
+          pa: 'ਫੋਨ ਬਿਨਾਂ ਬੇਚੈਨੀ, ਤਣਾਅ ਜਾਂ ਗਰਮ ਪੀਣ ਦੀ ਇੱਛਾ',
+        },
+        saltWeights: { 'mag-phos': 3, 'kali-phos': 1 },
+      },
+      {
+        id: 'cs_13',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Ice chewing / craving ice (mandatory medical anemia & iron check)',
+          hi: 'बर्फ चबाना या बर्फ की इच्छा (अनिवार्य डॉक्टरी एनीमिया व आयरन जांच)',
+          pa: 'ਬਰਫ਼ ਚਬਾਉਣਾ ਜਾਂ ਬਰਫ਼ ਦੀ ਇੱਛਾ (ਲਾਜ਼ਮੀ ਅਨੀਮੀਆ/ਆਇਰਨ ਜਾਂਚ)',
+        },
+        saltWeights: { 'ferr-phos': 3 },
+      },
+      {
+        id: 'cs_14',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Craving bitter/pungent foods, heavy starch or morning sluggishness',
+          hi: 'कड़वे/तीखे भोजन व ब्रेड की इच्छा या सुबह पाचन सुस्ती',
+          pa: 'ਕੌੜੇ/ਤਿੱਖੇ ਭੋਜਨ ਤੇ ਬ੍ਰੈਡ ਦੀ ਇੱਛਾ ਜਾਂ ਸਵੇਰ ਦੀ ਸੁਸਤੀ',
+        },
+        saltWeights: { 'nat-sulph': 2, 'kali-sulph': 2, 'nat-phos': 2 },
+      },
+      {
+        id: 'cs_15',
+        region: 'cravings_spiritual',
+        label: {
+          en: 'Night terrors/bad dreams, burnout or weather-sensitive gloomy mood',
+          hi: 'बुरे सपने/डर, बर्नआउट या मौसम बदलने पर मानसिक धुंध व उदासी',
+          pa: 'ਡਰਾਉਣੇ ਸੁਪਨੇ, ਬਰਨਆਉਟ ਜਾਂ ਮੌਸਮ ਨਾਲ ਉਦਾਸੀ ਤੇ ਧੁੰਦ',
+        },
+        saltWeights: { 'kali-phos': 2, 'nat-sulph': 3 },
+      },
     ],
   },
 ];

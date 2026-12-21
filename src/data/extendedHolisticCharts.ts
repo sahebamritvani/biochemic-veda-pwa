@@ -577,4 +577,51 @@ export const PRIVATE_CHART_KNOWLEDGE_SLOTS: PrivateChartKnowledgeRecord[] = [
     ],
     status: 'verified',
   },
+  {
+    chartId: 'batch3_jeevan_ghadi_yinyang_kabir',
+    topic: {
+      en: '24-Hour Jeevan Ghadi, Yin-Yang Fixed Atlas & Satguru Kabir Prerana',
+      hi: '२४ घंटे जीवन-घड़ी, यिन-यांग स्थिर जोड़ी एटलस व सतगुरु कबीर प्रेरणा',
+      pa: '24 ਘੰਟੇ ਜੀਵਨ-ਘੜੀ, ਯਿਨ-ਯਾਂਗ ਐਟਲਸ ਤੇ ਸਤਗੁਰੂ ਕਬੀਰ ਪ੍ਰੇਰਨਾ',
+    },
+    sourceLabel: 'Jeevan Ghadi, Yin-Yang Pairing Atlas & Mind-Spirit-Soul Charts (Audited)',
+    verifiedFacts: [
+      {
+        en: 'Adds 6 fixed Yin↔Yang complementary pairs, 24-Hour TCM organ routine, 7 Morning Steps, Food Wisdom, 7 Emotion Transformations, 6 Healing Sounds, Inner Smile, 7 Golden Habits, Naam-Sumiran cues, and 4 additional Satguru Kabir Dohas.',
+        hi: '६ स्थिर यिन-यांग जोड़ियां, २४-घंटे दिनचर्या, ७ प्रातः चरण, भोजन ज्ञान, ६ उपचारक ध्वनियां, Inner Smile, ७ स्वर्णिम आदतें व ४ अतिरिक्त सतगुरु कबीर दोहे जोड़े गए।',
+        pa: '6 ਪੱਕੀਆਂ ਯਿਨ-ਯਾਂਗ ਜੋੜੀਆਂ, 24 ਘੰਟੇ ਦਿਨਚਰਿਆ, 6 ਉਪਚਾਰਕ ਧੁਨੀਆਂ, 7 ਸੁਨਹਿਰੀ ਆਦਤਾਂ ਤੇ 4 ਵਾਧੂ ਸਤਗੁਰੂ ਕਬੀਰ ਦੋਹੇ ਸ਼ਾਮਲ।',
+      },
+    ],
+    linkedSaltIds: [
+      'calc-fluor', 'calc-phos', 'calc-sulph', 'ferr-phos', 'kali-mur', 'kali-phos',
+      'kali-sulph', 'mag-phos', 'nat-mur', 'nat-phos', 'nat-sulph', 'silicea',
+    ],
+    status: 'verified',
+  },
+  {
+    chartId: 'batch3_repertory_lifestyle_digital_cravings',
+    topic: {
+      en: 'Age Groups, Seasons, Modern Lifestyle, Digital/Reels Repertory & Extended Cravings',
+      hi: 'आयु वर्ग, ऋतुएं, आधुनिक जीवनशैली, डिजिटल/रील्स रिपर्टरी व अतिरिक्त इच्छाएं',
+      pa: 'ਉਮਰ ਵਰਗ, ਰੁੱਤਾਂ, ਡਿਜੀਟਲ/ਰੀਲਜ਼ ਰਿਪਰਟਰੀ ਤੇ ਵਾਧੂ ਖੁਰਾਕ ਇੱਛਾਵਾਂ',
+    },
+    sourceLabel: 'Master Repertory, Digital Craving Repertory, Quick Reference & Clinical Chart (2 Batch-2 duplicates skipped)',
+    verifiedFacts: [
+      {
+        en: 'Adds 5 age stages, 6 seasonal guides, 10 modern lifestyle patterns, 9 digital/reels addiction entries, extended cravings (bananas, ice chewing with mandatory anemia check, bitter, pungent, bread), 5 functional groups, Bioplasma & Hot 8 Mag Phos notes.',
+        hi: '५ आयु वर्ग, ६ ऋतु मार्गदर्शिका, १० आधुनिक पैटर्न, ९ डिजिटल/रील्स प्रविष्टियां, अतिरिक्त इच्छाएं (बर्फ चबाने हेतु अनिवार्य एनीमिया जांच), बायोप्लाज्मा व हॉट-8 विधि जोड़ी गई।',
+        pa: '5 ਉਮਰ ਵਰਗ, 6 ਰੁੱਤਾਂ, 9 ਡਿਜੀਟਲ/ਰੀਲਜ਼ ਸੰਕੇਤ, ਅਨੀਮੀਆ ਜਾਂਚ ਚੇਤਾਵਨੀ, ਬਾਇਓਪਲਾਜ਼ਮਾ ਤੇ ਹੌਟ-8 ਵਿਧੀ ਸ਼ਾਮਲ।',
+      },
+      {
+        en: 'AUDIT CORRECTIONS: Fixed source typos ("Nog Phos"→Mag Phos, "Forrum Phos"→Ferrum Phos, "Thin bolt"→thin build) and skipped 2 exact duplicates from Batch 2.',
+        hi: 'त्रुटि सुधार: मुद्रण त्रुटियां सुधारी गईं (Nog Phos→Mag Phos, Forrum Phos→Ferrum Phos) और २ दोहरे चार्ट छोड़े गए।',
+        pa: 'ਸੁਧਾਰ: Nog Phos→Mag Phos ਅਤੇ Forrum Phos→Ferrum Phos ਸੁਧਾਰ ਕੇ 2 ਡੁਪਲੀਕੇਟ ਚਾਰਟ ਛੱਡੇ ਗਏ।',
+      },
+    ],
+    linkedSaltIds: [
+      'calc-fluor', 'calc-phos', 'calc-sulph', 'ferr-phos', 'kali-mur', 'kali-phos',
+      'kali-sulph', 'mag-phos', 'nat-mur', 'nat-phos', 'nat-sulph', 'silicea',
+    ],
+    status: 'verified',
+  },
 ];

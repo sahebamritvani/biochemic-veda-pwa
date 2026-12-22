@@ -971,3 +971,106 @@ export function buildFaceDiagnosisReport(
     zoneMetrics: metrics,
   };
 }
+
+export interface NormalizedFaceBounds {
+  x: number;      // 0..1 relative to image width
+  y: number;      // 0..1 relative to image height
+  width: number;  // 0..1 relative to image width
+  height: number; // 0..1 relative to image height
+}
+
+export async function detectFaceBoundsOffline(
+  dataUrl: string
+): Promise<NormalizedFaceBounds | null> {
+  const img = await loadImageElement(dataUrl);
+
+  // 1. Experimental browser FaceDetector API (e.g. Chrome / Android native WebView)
+  if (typeof window !== 'undefined' && 'FaceDetector' in window) {
+    try {
+      // @ts-expect-error experimental API
+      const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+      const faces = await detector.detect(img);
+      if (faces && faces.length > 0) {
+        const box = faces[0].boundingBox;
+        const normW = Math.max(0.2, Math.min(1, box.width / img.width));
+        const normH = Math.max(0.25, Math.min(1, box.height / img.height));
+        const normX = Math.max(0, Math.min(1 - normW, box.x / img.width));
+        const normY = Math.max(0, Math.min(1 - normH, box.y / img.height));
+        return { x: normX, y: normY, width: normW, height: normH };
+      }
+    } catch {
+      // Fall through to canvas detector
+    }
+  }
+
+  // 2. High-speed canvas-based skin-tone & contrast centroid detector (100% offline, zero dependencies)
+  try {
+    const canvas = document.createElement('canvas');
+    const sampleSize = 120;
+    canvas.width = sampleSize;
+    canvas.height = sampleSize;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+
+    ctx.drawImage(img, 0, 0, sampleSize, sampleSize);
+    const imgData = ctx.getImageData(0, 0, sampleSize, sampleSize).data;
+
+    let skinCount = 0;
+    let sumX = 0;
+    let sumY = 0;
+    let minX = sampleSize;
+    let maxX = 0;
+    let minY = sampleSize;
+    let maxY = 0;
+
+    for (let y = 0; y < sampleSize; y++) {
+      for (let x = 0; x < sampleSize; x++) {
+        const idx = (y * sampleSize + x) * 4;
+        const r = imgData[idx];
+        const g = imgData[idx + 1];
+        const b = imgData[idx + 2];
+
+        // Skin chromaticity check across diverse Fitzpatrick skin phototypes (I-VI)
+        const isSkin =
+          r > 45 &&
+          g > 25 &&
+          b > 15 &&
+          r > g &&
+          r - b >= 10 &&
+          Math.abs(r - g) >= 6 &&
+          r < 252;
+
+        if (isSkin) {
+          skinCount++;
+          sumX += x;
+          sumY += y;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    const totalPixels = sampleSize * sampleSize;
+    if (skinCount > totalPixels * 0.025 && maxX > minX && maxY > minY) {
+      const centerX = sumX / skinCount / sampleSize;
+      const centerY = sumY / skinCount / sampleSize;
+      const spanW = (maxX - minX) / sampleSize;
+      const spanH = (maxY - minY) / sampleSize;
+
+      // Generously frame the face including forehead and chin
+      const faceW = Math.max(0.36, Math.min(0.85, spanW * 1.08));
+      const faceH = Math.max(0.42, Math.min(0.92, spanH * 1.15));
+      const faceX = Math.max(0, Math.min(1 - faceW, centerX - faceW / 2));
+      const faceY = Math.max(0, Math.min(1 - faceH, centerY - faceH * 0.44));
+
+      return { x: faceX, y: faceY, width: faceW, height: faceH };
+    }
+  } catch {
+    // Return null if canvas operations fail
+  }
+
+  return null;
+}
+

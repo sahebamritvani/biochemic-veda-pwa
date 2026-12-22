@@ -19,6 +19,12 @@ import {
   Loader2,
   Sun,
   Eye,
+  ZoomIn,
+  ZoomOut,
+  Move,
+  Download,
+  FileDown,
+  Image as ImageIcon,
 } from 'lucide-react';
 import {
   FaceDiagnosisReport,
@@ -34,10 +40,12 @@ import { TISSUE_SALTS } from '../data/saltsData';
 import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
 import {
   FACE_SIGN_CHIPS,
+  NormalizedFaceBounds,
   analyzeFaceImageOffline,
   buildFaceDiagnosisReport,
   createCompressedThumbnail,
   createNormalizedFaceDataUrl,
+  detectFaceBoundsOffline,
 } from '../utils/offlineFaceDiagnosis';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
 import {
@@ -50,6 +58,7 @@ import { SaltImage } from './SaltImage';
 import { EmergencySafetyBanner } from './EmergencySafetyBanner';
 import { speakText, stopTts } from '../utils/speechTts';
 import { Volume2, VolumeX } from 'lucide-react';
+import { exportElementAsPdf, exportElementAsPng } from '../utils/documentExport';
 
 interface FacePhotoAnalyzerProps {
   lang: Language;
@@ -58,42 +67,83 @@ interface FacePhotoAnalyzerProps {
   playChime?: () => void;
 }
 
-const ZONE_OVERLAY_COORDS: Array<{
+const ZONE_OVERLAY_METADATA: Array<{
   zone: FacialZoneKey;
-  style: React.CSSProperties;
   short: Record<Language, string>;
 }> = [
-  {
-    zone: 'forehead',
-    style: { left: '25%', top: '13%', width: '50%', height: '17%' },
-    short: { en: 'Forehead', hi: 'माथा', pa: 'ਮੱਥਾ' },
-  },
-  {
-    zone: 'eyes',
-    style: { left: '18%', top: '32%', width: '64%', height: '14%' },
-    short: { en: 'Eyes', hi: 'नेत्र', pa: 'ਅੱਖਾਂ' },
-  },
-  {
-    zone: 'cheeks',
-    style: { left: '16%', top: '48%', width: '68%', height: '17%' },
-    short: { en: 'Cheeks', hi: 'गाल', pa: 'ਗੱਲ੍ਹਾਂ' },
-  },
-  {
-    zone: 'nose',
-    style: { left: '38%', top: '44%', width: '24%', height: '21%', zIndex: 10 },
-    short: { en: 'Nose', hi: 'नाक', pa: 'ਨੱਕ' },
-  },
-  {
-    zone: 'lips_mouth',
-    style: { left: '30%', top: '67%', width: '40%', height: '12%', zIndex: 10 },
-    short: { en: 'Lips', hi: 'होंठ', pa: 'ਬੁੱਲ੍ਹ' },
-  },
-  {
-    zone: 'complexion_skin',
-    style: { left: '28%', top: '81%', width: '44%', height: '11%', zIndex: 10 },
-    short: { en: 'Tone / Skin', hi: 'कांति', pa: 'ਰੰਗਤ' },
-  },
+  { zone: 'forehead', short: { en: 'Forehead', hi: 'माथा', pa: 'ਮੱਥਾ' } },
+  { zone: 'eyes', short: { en: 'Eyes', hi: 'नेत्र', pa: 'ਅੱਖਾਂ' } },
+  { zone: 'cheeks', short: { en: 'Cheeks', hi: 'गाल', pa: 'ਗੱਲ੍ਹਾਂ' } },
+  { zone: 'nose', short: { en: 'Nose', hi: 'नाक', pa: 'ਨੱਕ' } },
+  { zone: 'lips_mouth', short: { en: 'Lips', hi: 'होंठ', pa: 'ਬੁੱਲ੍ਹ' } },
+  { zone: 'complexion_skin', short: { en: 'Tone / Skin', hi: 'कांति', pa: 'ਰੰਗਤ' } },
 ];
+
+function computeZoneStyle(
+  zone: FacialZoneKey,
+  bounds: NormalizedFaceBounds | null
+): React.CSSProperties {
+  if (!bounds) {
+    const defaultCoords: Record<FacialZoneKey, React.CSSProperties> = {
+      forehead: { left: '25%', top: '13%', width: '50%', height: '17%' },
+      eyes: { left: '18%', top: '32%', width: '64%', height: '14%' },
+      cheeks: { left: '16%', top: '48%', width: '68%', height: '17%' },
+      nose: { left: '38%', top: '44%', width: '24%', height: '21%', zIndex: 10 },
+      lips_mouth: { left: '30%', top: '67%', width: '40%', height: '12%', zIndex: 10 },
+      complexion_skin: { left: '28%', top: '81%', width: '44%', height: '11%', zIndex: 10 },
+    };
+    return defaultCoords[zone];
+  }
+
+  // Dynamic relative to detected face bounds on uploaded photo
+  switch (zone) {
+    case 'forehead':
+      return {
+        left: `${(bounds.x + bounds.width * 0.15) * 100}%`,
+        top: `${(bounds.y + bounds.height * 0.06) * 100}%`,
+        width: `${bounds.width * 0.70 * 100}%`,
+        height: `${bounds.height * 0.20 * 100}%`,
+      };
+    case 'eyes':
+      return {
+        left: `${(bounds.x + bounds.width * 0.10) * 100}%`,
+        top: `${(bounds.y + bounds.height * 0.28) * 100}%`,
+        width: `${bounds.width * 0.80 * 100}%`,
+        height: `${bounds.height * 0.15 * 100}%`,
+      };
+    case 'cheeks':
+      return {
+        left: `${(bounds.x + bounds.width * 0.08) * 100}%`,
+        top: `${(bounds.y + bounds.height * 0.44) * 100}%`,
+        width: `${bounds.width * 0.84 * 100}%`,
+        height: `${bounds.height * 0.22 * 100}%`,
+      };
+    case 'nose':
+      return {
+        left: `${(bounds.x + bounds.width * 0.35) * 100}%`,
+        top: `${(bounds.y + bounds.height * 0.40) * 100}%`,
+        width: `${bounds.width * 0.30 * 100}%`,
+        height: `${bounds.height * 0.24 * 100}%`,
+        zIndex: 10,
+      };
+    case 'lips_mouth':
+      return {
+        left: `${(bounds.x + bounds.width * 0.25) * 100}%`,
+        top: `${(bounds.y + bounds.height * 0.67) * 100}%`,
+        width: `${bounds.width * 0.50 * 100}%`,
+        height: `${bounds.height * 0.14 * 100}%`,
+        zIndex: 10,
+      };
+    case 'complexion_skin':
+      return {
+        left: `${(bounds.x + bounds.width * 0.22) * 100}%`,
+        top: `${(bounds.y + bounds.height * 0.82) * 100}%`,
+        width: `${bounds.width * 0.56 * 100}%`,
+        height: `${bounds.height * 0.14 * 100}%`,
+        zIndex: 10,
+      };
+  }
+}
 
 export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
   lang,
@@ -119,6 +169,15 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
   const [lighting, setLighting] = useState<FaceLightingQuality | null>(null);
   const [selectedChips, setSelectedChips] = useState<FaceSignChipId[]>([]);
   const [aiReportOverride, setAiReportOverride] = useState<FaceDiagnosisReport | null>(null);
+
+  // Face detection, pan, zoom and framing states
+  const [detectedBounds, setDetectedBounds] = useState<NormalizedFaceBounds | null>(null);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState<number>(1.0);
+  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const dragStartRef = useRef<{ x: number; y: number; startPanX: number; startPanY: number } | null>(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isExportingPng, setIsExportingPng] = useState(false);
 
   // UI interactions
   const [focusedZone, setFocusedZone] = useState<FacialZoneKey | null>(null);
@@ -161,6 +220,13 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
       overlayOff: 'Zones Off',
       clearPhoto: 'Clear Photo',
       newScan: 'New Photo',
+      centerFace: 'Center Face',
+      zoomLabel: 'Zoom',
+      panHint: 'Drag photo to adjust frame · Tap Center Face to realign',
+      autoDetected: 'Face auto-detected & centered',
+      downloadPdf: 'Download PDF',
+      savePng: 'Save Image',
+      exporting: 'Exporting...',
       verifyHeading: 'Confirm what you see in the mirror',
       verifySub: 'Tap any matching cues below to refine your biochemic recommendations live. Lighting can hide subtle lines or lip dryness.',
       enhancedAiBtn: 'Enhanced AI Scan (Optional)',
@@ -199,6 +265,13 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
       overlayOff: 'चिह्न छुपाएं',
       clearPhoto: 'फोटो हटाएं',
       newScan: 'नई फोटो',
+      centerFace: 'चेहरा केंद्रित करें',
+      zoomLabel: 'ज़ूम',
+      panHint: 'ड्रैग करके फ़ोटो संरेखित करें · स्वतः संरेखण हेतु चेहरा केंद्रित करें दबाएं',
+      autoDetected: 'चेहरा स्वतः संरेखित व केंद्रित',
+      downloadPdf: 'PDF डाउनलोड करें',
+      savePng: 'इमेज सेव करें',
+      exporting: 'एक्सपोर्ट हो रहा है...',
       verifyHeading: 'दर्पण में दिखने वाले लक्षणों की पुष्टि करें',
       verifySub: 'रोशनी के कारण बारीक झुर्रियां या होंठों का सूखापन छुप सकता है। नीचे मिलते-जुलते संकेतों पर टैप करें—दवा सूची तुरंत अपडेट होगी।',
       enhancedAiBtn: 'वैकल्पिक ऑनलाइन AI स्कैन',
@@ -237,6 +310,13 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
       overlayOff: 'ਚਿੰਨ੍ਹ ਲੁਕਾਓ',
       clearPhoto: 'ਫੋਟੋ ਹਟਾਓ',
       newScan: 'ਨਵੀਂ ਫੋਟੋ',
+      centerFace: 'ਚਿਹਰਾ ਕੇਂਦਰਿਤ ਕਰੋ',
+      zoomLabel: 'ਜ਼ੂਮ',
+      panHint: 'ਡਰੈਗ ਕਰਕੇ ਫੋਟੋ ਸੈੱਟ ਕਰੋ · ਸਹੀ ਕਰਨ ਲਈ ਚਿਹਰਾ ਕੇਂਦਰਿਤ ਕਰੋ ਦਬਾਓ',
+      autoDetected: 'ਚਿਹਰਾ ਸਵੈ-ਸੰਰੇਖਿਤ ਤੇ ਕੇਂਦਰਿਤ',
+      downloadPdf: 'PDF ਡਾਊਨਲੋਡ ਕਰੋ',
+      savePng: 'ਇਮੇਜ ਸੇਵ ਕਰੋ',
+      exporting: 'ਐਕਸਪੋਰਟ ਹੋ ਰਿਹਾ ਹੈ...',
       verifyHeading: 'ਸ਼ੀਸ਼ੇ ਚ ਦਿਸਣ ਵਾਲੇ ਲੱਛਣਾਂ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ',
       verifySub: 'ਰੋਸ਼ਨੀ ਕਰਕੇ ਬਾਰੀਕ ਲਕੀਰਾਂ ਜਾਂ ਬੁੱਲ੍ਹਾਂ ਦਾ ਸੁੱਕਾਪਨ ਲੁਕ ਸਕਦਾ ਹੈ। ਹੇਠਾਂ ਮਿਲਦੇ ਸੰਕੇਤਾਂ ਤੇ ਟੈਪ ਕਰੋ—ਦਵਾਈ ਸੂਚੀ ਤੁਰੰਤ ਅਪਡੇਟ ਹੋਵੇਗੀ।',
       enhancedAiBtn: 'ਵਿਕਲਪਿਕ ਆਨਲਾਈਨ AI ਸਕੈਨ',
@@ -263,6 +343,58 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
     },
   }[lang];
 
+  const handleCenterFace = (boundsOverride?: NormalizedFaceBounds | null) => {
+    const activeBounds = boundsOverride !== undefined ? boundsOverride : detectedBounds;
+    if (activeBounds) {
+      const offsetX = (0.5 - (activeBounds.x + activeBounds.width / 2)) * 260;
+      const offsetY = (0.45 - (activeBounds.y + activeBounds.height / 2)) * 325;
+      const autoZoom =
+        activeBounds.width < 0.45
+          ? Math.min(2.0, Math.max(1.15, 0.58 / activeBounds.width))
+          : 1.0;
+      setPan({ x: Math.round(offsetX * autoZoom), y: Math.round(offsetY * autoZoom) });
+      setZoom(Number(autoZoom.toFixed(2)));
+    } else {
+      setPan({ x: 0, y: 0 });
+      setZoom(1.0);
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore synthetic/inactive capture errors
+    }
+    dragStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      startPanX: pan.x,
+      startPanY: pan.y,
+    };
+    setIsDragging(true);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStartRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    setPan({
+      x: dragStartRef.current.startPanX + dx,
+      y: dragStartRef.current.startPanY + dy,
+    });
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    dragStartRef.current = null;
+    setIsDragging(false);
+  };
+
   const runOfflineScan = async (normalizedDataUrl: string) => {
     setIsAnalyzing(true);
     setErrorMsg(null);
@@ -270,14 +402,21 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
     setAiReportOverride(null);
     setSavedNotice(false);
     try {
-      const result = await analyzeFaceImageOffline(normalizedDataUrl);
+      const [result, bounds] = await Promise.all([
+        analyzeFaceImageOffline(normalizedDataUrl),
+        detectFaceBoundsOffline(normalizedDataUrl),
+      ]);
       setZoneMetrics(result.metrics);
       setLighting(result.lighting);
       setSelectedChips(result.suggestedChips);
       setFocusedZone(null);
-      setExpandedZone(result.suggestedChips.length > 0
-        ? FACE_SIGN_CHIPS.find((c) => c.id === result.suggestedChips[0])?.zone || 'forehead'
-        : 'forehead');
+      setExpandedZone(
+        result.suggestedChips.length > 0
+          ? FACE_SIGN_CHIPS.find((c) => c.id === result.suggestedChips[0])?.zone || 'forehead'
+          : 'forehead'
+      );
+      setDetectedBounds(bounds);
+      handleCenterFace(bounds);
       playChime?.();
     } catch {
       setErrorMsg(t.invalidFile);
@@ -552,37 +691,68 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
     if (!ok) setIsSpeaking(false);
   };
 
+  const handleExportPdf = async () => {
+    const el = document.getElementById('face-diagnosis-report-card');
+    if (!el) return;
+    setIsExportingPdf(true);
+    await exportElementAsPdf(el, `Biochemic_Face_Diagnosis_${new Date().toISOString().slice(0, 10)}`, {
+      title: 'Biochemic Face Diagnosis Report',
+    });
+    setIsExportingPdf(false);
+  };
+
+  const handleExportPng = async () => {
+    const el = document.getElementById('face-diagnosis-report-card');
+    if (!el) return;
+    setIsExportingPng(true);
+    await exportElementAsPng(el, `Biochemic_Face_Diagnosis_${new Date().toISOString().slice(0, 10)}`);
+    setIsExportingPng(false);
+  };
+
   return (
     <section
       aria-label={t.heading}
-      className="rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-5 space-y-4"
+      className="rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] p-4 sm:p-5 pt-4 sm:pt-5 space-y-4 overflow-visible"
     >
       {/* Emergency Red-Flag Notice */}
       <EmergencySafetyBanner lang={lang} compact />
 
-      {/* Clean Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-color)] pb-3">
-        <div>
-          <h3 className="text-base sm:text-lg font-bold font-serif text-[var(--text-main)]">
+      {/* Clean Header with safe padding and responsive action buttons row */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3.5 pt-1">
+        <div className="min-w-0 flex-1">
+          <h3 className="text-base sm:text-lg font-bold font-serif text-[var(--text-main)] leading-snug">
             {t.heading}
           </h3>
-          <p className="text-xs text-[var(--text-muted)] mt-0.5">{t.sub}</p>
+          <p className="text-xs text-[var(--text-muted)] mt-1 leading-normal break-words">
+            {t.sub}
+          </p>
         </div>
 
         {(photoDataUrl || cameraOpen) && (
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[var(--bg-card-sub)] hover:bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-main)] flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[var(--bg-card-sub)] hover:bg-[var(--bg-secondary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-main)] flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors active:scale-95"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
+              <RefreshCw className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>{t.newScan}</span>
             </button>
+            {photoDataUrl && !cameraOpen && (
+              <button
+                type="button"
+                onClick={() => handleCenterFace()}
+                className="min-h-[38px] px-3 py-1.5 rounded-xl bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/30 text-xs font-semibold text-teal-800 dark:text-teal-300 flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors active:scale-95"
+                title={t.centerFace}
+              >
+                <Move className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
+                <span>{t.centerFace}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleClear}
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-xs font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors active:scale-95"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{t.clearPhoto}</span>
@@ -728,74 +898,152 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Column: Portrait + Interactive 6-Zone Map + Confirmation Chips */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="space-y-2">
-              <div className="relative rounded-2xl overflow-hidden bg-black/5 aspect-[4/5] w-full max-w-[340px] mx-auto border border-[var(--border-color)]">
-                <img
-                  src={photoDataUrl}
-                  alt="Uploaded face for offline biochemic observation"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
-                />
+            <div className="space-y-2.5">
+              <div
+                className="relative rounded-2xl overflow-hidden bg-black/95 aspect-[4/5] w-full max-w-[340px] mx-auto border border-[var(--border-color)] select-none touch-none cursor-grab active:cursor-grabbing shadow-inner"
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={handlePointerUp}
+              >
+                {/* Transformed Pan & Zoom Image + Dynamic Zone Markers */}
+                <div
+                  style={{
+                    transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                    transformOrigin: 'center center',
+                    width: '100%',
+                    height: '100%',
+                    transition: isDragging ? 'none' : 'transform 0.15s ease-out',
+                  }}
+                  className="relative w-full h-full"
+                >
+                  <img
+                    src={photoDataUrl}
+                    alt="Uploaded face for offline biochemic observation"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover pointer-events-none"
+                    draggable={false}
+                  />
 
-                {showZoneOverlay &&
-                  ZONE_OVERLAY_COORDS.map((ov) => {
-                    const isActive = focusedZone === ov.zone;
-                    const hasHit = selectedChips.some(
-                      (cid) => FACE_SIGN_CHIPS.find((c) => c.id === cid)?.zone === ov.zone
-                    );
-                    return (
-                      <button
-                        key={ov.zone}
-                        type="button"
-                        onClick={() => handleSelectZoneOnPhoto(ov.zone)}
-                        style={ov.style}
-                        aria-label={ov.short[lang]}
-                        className={`absolute rounded-xl border transition-all cursor-pointer flex items-end justify-center pb-0.5 ${
-                          isActive
-                            ? 'border-amber-300 bg-amber-400/25 ring-2 ring-amber-300/70'
-                            : hasHit
-                            ? 'border-amber-400/80 bg-amber-400/10 hover:bg-amber-400/20'
-                            : 'border-white/55 bg-white/5 hover:bg-white/15'
-                        }`}
-                      >
-                        <span className="text-[10px] font-semibold text-white bg-black/55 px-1.5 py-0.2 rounded">
-                          {ov.short[lang]}
-                        </span>
-                      </button>
-                    );
-                  })}
+                  {/* 6 Dynamic Facial Zone Overlay Boxes pinned to detected face */}
+                  {showZoneOverlay &&
+                    ZONE_OVERLAY_METADATA.map((ov) => {
+                      const isActive = focusedZone === ov.zone;
+                      const hasHit = selectedChips.some(
+                        (cid) => FACE_SIGN_CHIPS.find((c) => c.id === cid)?.zone === ov.zone
+                      );
+                      const style = computeZoneStyle(ov.zone, detectedBounds);
+                      return (
+                        <button
+                          key={ov.zone}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSelectZoneOnPhoto(ov.zone);
+                          }}
+                          style={style}
+                          aria-label={ov.short[lang]}
+                          className={`absolute rounded-xl border transition-all cursor-pointer flex items-end justify-center pb-0.5 pointer-events-auto ${
+                            isActive
+                              ? 'border-amber-300 bg-amber-400/30 ring-2 ring-amber-300/80 shadow-md'
+                              : hasHit
+                              ? 'border-amber-400/90 bg-amber-400/15 hover:bg-amber-400/25'
+                              : 'border-white/60 bg-white/10 hover:bg-white/20'
+                          }`}
+                        >
+                          <span className="text-[10px] font-semibold text-white bg-black/65 px-1.5 py-0.5 rounded shadow-sm">
+                            {ov.short[lang]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+
+                {/* Subtle Face Alignment Oval Guide */}
+                <svg
+                  viewBox="0 0 320 400"
+                  className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
+                  aria-hidden="true"
+                >
+                  <ellipse
+                    cx="160"
+                    cy="196"
+                    rx="105"
+                    ry="140"
+                    fill="none"
+                    stroke="#FCD34D"
+                    strokeWidth="2"
+                    strokeDasharray="6 6"
+                  />
+                  <line x1="85" y1="154" x2="235" y2="154" stroke="#FCD34D" strokeOpacity="0.4" strokeWidth="1" strokeDasharray="4 4" />
+                  <line x1="95" y1="268" x2="225" y2="268" stroke="#FCD34D" strokeOpacity="0.4" strokeWidth="1" strokeDasharray="4 4" />
+                </svg>
 
                 {isAnalyzing && (
-                  <div className="absolute inset-0 bg-black/55 flex flex-col items-center justify-center text-white gap-2">
+                  <div className="absolute inset-0 bg-black/65 flex flex-col items-center justify-center text-white gap-2 z-20">
                     <Loader2 className="w-6 h-6 animate-spin text-amber-300" />
                     <span className="text-xs font-medium px-4 text-center">{t.analyzing}</span>
                   </div>
                 )}
               </div>
 
-              <div className="w-full max-w-[340px] mx-auto px-2.5 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shadow-2xs pr-3">
-                <button
-                  type="button"
-                  onClick={() => setShowZoneOverlay((v) => !v)}
-                  className="min-h-[36px] px-2.5 py-1 rounded-lg bg-[var(--bg-card-sub)] hover:bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--accent-primary)] font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
-                  aria-label={showZoneOverlay ? t.overlayOff : t.overlayOn}
-                >
-                  <Eye className="w-3.5 h-3.5 shrink-0" />
-                  <span>{showZoneOverlay ? t.overlayOff : t.overlayOn}</span>
-                </button>
-                <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2 py-1 rounded-lg flex items-center gap-1.5 shrink-0">
-                  {report?.engine === 'ai' ? (
-                    <>
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                      <span className="truncate">{t.aiActive}</span>
-                    </>
-                  ) : (
-                    <>
-                      <WifiOff className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                      <span className="truncate">{t.offlineActive}</span>
-                    </>
-                  )}
-                </span>
+              {/* Pan & Zoom Controls Toolbar */}
+              <div className="w-full max-w-[340px] mx-auto p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-2 shadow-2xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setZoom((z) => Math.max(1.0, Number((z - 0.2).toFixed(1))))}
+                      className="min-h-[32px] w-8 rounded-lg bg-[var(--bg-card-sub)] hover:bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-main)] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                      title={t.zoomLabel}
+                    >
+                      <ZoomOut className="w-3.5 h-3.5" />
+                    </button>
+                    <input
+                      type="range"
+                      min="1.0"
+                      max="3.0"
+                      step="0.1"
+                      value={zoom}
+                      onChange={(e) => setZoom(parseFloat(e.target.value))}
+                      className="flex-1 accent-teal-800 h-1.5 bg-stone-300 dark:bg-stone-700 rounded-lg cursor-pointer"
+                      aria-label={t.zoomLabel}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setZoom((z) => Math.min(3.0, Number((z + 0.2).toFixed(1))))}
+                      className="min-h-[32px] w-8 rounded-lg bg-[var(--bg-card-sub)] hover:bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-main)] flex items-center justify-center cursor-pointer transition-colors active:scale-95"
+                      title={t.zoomLabel}
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="text-[11px] font-mono text-[var(--text-muted)] w-8 text-right tabular-nums">
+                      {zoom.toFixed(1)}x
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleCenterFace()}
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-teal-500/10 hover:bg-teal-500/20 text-teal-800 dark:text-teal-300 border border-teal-500/30 text-[11px] font-semibold flex items-center gap-1 cursor-pointer shrink-0 transition-colors active:scale-95"
+                  >
+                    <Move className="w-3 h-3" />
+                    <span>{t.centerFace}</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 border-t border-[var(--border-color)] pt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowZoneOverlay((v) => !v)}
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg bg-[var(--bg-card-sub)] hover:bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--accent-primary)] font-bold text-xs flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                  >
+                    <Eye className="w-3.5 h-3.5 shrink-0" />
+                    <span>{showZoneOverlay ? t.overlayOff : t.overlayOn}</span>
+                  </button>
+                  <span className="text-[10px] text-[var(--text-muted)] truncate text-right">
+                    {detectedBounds ? t.autoDetected : t.panHint}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -865,7 +1113,7 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
 
           {/* Right Column: Full Detailed Report (1 + 2 + 3) */}
           {report && (
-            <div className="lg:col-span-7 space-y-5">
+            <div id="face-diagnosis-report-card" className="lg:col-span-7 space-y-5 bg-[var(--bg-card)] p-4 sm:p-5 rounded-3xl border border-[var(--border-color)]">
               {/* Summary & Lighting Quality */}
               <div className="space-y-2 pb-3 border-b border-[var(--border-color)]">
                 <div className="flex items-start gap-2 text-xs text-[var(--text-muted)]">

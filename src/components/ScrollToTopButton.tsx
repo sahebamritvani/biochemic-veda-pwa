@@ -9,8 +9,8 @@ interface ScrollToTopButtonProps {
   lang?: Language;
 }
 
-const DEFAULT_BOTTOM = 135;
-const DEFAULT_RIGHT = 12;
+const DEFAULT_BOTTOM = 156;
+const DEFAULT_RIGHT = 14;
 
 export const ScrollToTopButton: React.FC<ScrollToTopButtonProps> = ({
   showInTabs,
@@ -51,7 +51,11 @@ export const ScrollToTopButton: React.FC<ScrollToTopButtonProps> = ({
       origLeft: rect.left,
       origTop: rect.top,
     };
-    el.setPointerCapture(e.pointerId);
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore inactive pointer capture errors
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {

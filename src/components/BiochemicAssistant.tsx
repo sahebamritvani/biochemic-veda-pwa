@@ -67,7 +67,7 @@ interface TriageSelectionState {
   ageGroup?: AgeGroupKey;
 }
 
-const LAUNCHER_POS_KEY = 'biochem_veda_assistant_pos_v1';
+const LAUNCHER_POS_KEY = 'biochem_veda_assistant_pos_v2';
 
 const DISCHARGE_CHIPS: TriageChipOption[] = [
   {
@@ -312,7 +312,11 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
       origLeft: rect.left,
       origTop: rect.top,
     };
-    el.setPointerCapture(e.pointerId);
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore inactive pointer capture errors
+    }
   };
 
   const handleLauncherPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -365,7 +369,11 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
       origX: modalOffset.x,
       origY: modalOffset.y,
     };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // ignore inactive pointer capture errors
+    }
   };
 
   const handleModalHeaderPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -736,15 +744,13 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
     field: keyof TriageSelectionState,
     value: string
   ) => {
-    setTriageByMsg((prev) => {
-      const current = prev[msgId] || {};
-      const next: TriageSelectionState = {
-        ...current,
-        [field]: current[field] === value ? undefined : value,
-      };
-      setLastTriage((lt) => ({ ...lt, ...next }));
-      return { ...prev, [msgId]: next };
-    });
+    const current = triageByMsg[msgId] || {};
+    const next: TriageSelectionState = {
+      ...current,
+      [field]: current[field] === value ? undefined : value,
+    };
+    setTriageByMsg((prev) => ({ ...prev, [msgId]: next }));
+    setLastTriage((lt) => ({ ...lt, ...next }));
     playChime?.();
   };
 
@@ -1724,7 +1730,7 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
 
   const launcherStyle: React.CSSProperties = launcherPos
     ? { left: `${launcherPos.x}px`, top: `${launcherPos.y}px`, touchAction: 'none' }
-    : { left: '12px', bottom: '135px', touchAction: 'none' };
+    : { right: '14px', bottom: '68px', touchAction: 'none' };
 
   return (
     <>

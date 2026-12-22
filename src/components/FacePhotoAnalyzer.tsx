@@ -18,6 +18,7 @@ import {
   WifiOff,
   Loader2,
   Sun,
+  Eye,
 } from 'lucide-react';
 import {
   FaceDiagnosisReport,
@@ -64,33 +65,33 @@ const ZONE_OVERLAY_COORDS: Array<{
 }> = [
   {
     zone: 'forehead',
-    style: { left: '25%', top: '14%', width: '50%', height: '17%' },
+    style: { left: '25%', top: '13%', width: '50%', height: '17%' },
     short: { en: 'Forehead', hi: 'माथा', pa: 'ਮੱਥਾ' },
   },
   {
     zone: 'eyes',
-    style: { left: '19%', top: '34%', width: '62%', height: '14%' },
+    style: { left: '18%', top: '32%', width: '64%', height: '14%' },
     short: { en: 'Eyes', hi: 'नेत्र', pa: 'ਅੱਖਾਂ' },
   },
   {
-    zone: 'nose',
-    style: { left: '40%', top: '42%', width: '20%', height: '21%' },
-    short: { en: 'Nose', hi: 'नाक', pa: 'ਨੱਕ' },
-  },
-  {
     zone: 'cheeks',
-    style: { left: '16%', top: '50%', width: '23%', height: '16%' },
+    style: { left: '16%', top: '48%', width: '68%', height: '17%' },
     short: { en: 'Cheeks', hi: 'गाल', pa: 'ਗੱਲ੍ਹਾਂ' },
   },
   {
+    zone: 'nose',
+    style: { left: '38%', top: '44%', width: '24%', height: '21%', zIndex: 10 },
+    short: { en: 'Nose', hi: 'नाक', pa: 'ਨੱਕ' },
+  },
+  {
     zone: 'lips_mouth',
-    style: { left: '34%', top: '67%', width: '32%', height: '12%' },
+    style: { left: '30%', top: '67%', width: '40%', height: '12%', zIndex: 10 },
     short: { en: 'Lips', hi: 'होंठ', pa: 'ਬੁੱਲ੍ਹ' },
   },
   {
     zone: 'complexion_skin',
-    style: { left: '33%', top: '81%', width: '34%', height: '11%' },
-    short: { en: 'Tone', hi: 'कांति', pa: 'ਰੰਗਤ' },
+    style: { left: '28%', top: '81%', width: '44%', height: '11%', zIndex: 10 },
+    short: { en: 'Tone / Skin', hi: 'कांति', pa: 'ਰੰਗਤ' },
   },
 ];
 
@@ -194,8 +195,8 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
       tips: 'सटीक परिणाम हेतु: दिन की प्राकृतिक रोशनी · सीधा चेहरा · चश्मा व फिल्टर हटाएं',
       privacyShort: 'पूर्ण गोपनीयता: आपकी फोटो केवल फोन की मेमोरी में रहती है। जब तक आप वैकल्पिक AI स्कैन न दबाएं, कहीं भेजी नहीं जाती।',
       analyzing: 'आपके फोन पर ६ मुखमंडलों का विश्लेषण हो रहा है...',
-      overlayOn: 'ज़ोन दिखाएं',
-      overlayOff: 'ज़ोन छुपाएं',
+      overlayOn: 'चिह्न दिखाएं',
+      overlayOff: 'चिह्न छुपाएं',
       clearPhoto: 'फोटो हटाएं',
       newScan: 'नई फोटो',
       verifyHeading: 'दर्पण में दिखने वाले लक्षणों की पुष्टि करें',
@@ -232,8 +233,8 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
       tips: 'ਵਧੀਆ ਨਤੀਜਿਆਂ ਲਈ: ਦਿਨ ਦੀ ਕੁਦਰਤੀ ਰੋਸ਼ਨੀ · ਸਿੱਧਾ ਚਿਹਰਾ · ਐਨਕ ਤੇ ਫਿਲਟਰ ਹਟਾਓ',
       privacyShort: 'ਪੂਰੀ ਨਿੱਜਤਾ: ਤੁਹਾਡੀ ਫੋਟੋ ਸਿਰਫ਼ ਫੋਨ ਦੀ ਮੈਮੋਰੀ ਚ ਰਹਿੰਦੀ ਹੈ, ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਆਨਲਾਈਨ AI ਸਕੈਨ ਨਾ ਦਬਾਓ ਕਿਤੇ ਨਹੀਂ ਭੇਜੀ ਜਾਂਦੀ।',
       analyzing: 'ਤੁਹਾਡੇ ਫੋਨ ਤੇ 6 ਚਿਹਰਾ ਖੇਤਰਾਂ ਦੀ ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ...',
-      overlayOn: 'ਜ਼ੋਨ ਦਿਖਾਓ',
-      overlayOff: 'ਜ਼ੋਨ ਲੁਕਾਓ',
+      overlayOn: 'ਚਿੰਨ੍ਹ ਦਿਖਾਓ',
+      overlayOff: 'ਚਿੰਨ੍ਹ ਲੁਕਾਓ',
       clearPhoto: 'ਫੋਟੋ ਹਟਾਓ',
       newScan: 'ਨਵੀਂ ਫੋਟੋ',
       verifyHeading: 'ਸ਼ੀਸ਼ੇ ਚ ਦਿਸਣ ਵਾਲੇ ਲੱਛਣਾਂ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ',
@@ -772,24 +773,26 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
                 )}
               </div>
 
-              <div className="flex items-center justify-between text-xs max-w-[340px] mx-auto px-1">
+              <div className="w-full max-w-[340px] mx-auto px-2.5 py-1.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 shadow-2xs pr-3">
                 <button
                   type="button"
                   onClick={() => setShowZoneOverlay((v) => !v)}
-                  className="text-[var(--accent-primary)] font-semibold hover:underline cursor-pointer min-h-[36px]"
+                  className="min-h-[36px] px-2.5 py-1 rounded-lg bg-[var(--bg-card-sub)] hover:bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--accent-primary)] font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors shrink-0"
+                  aria-label={showZoneOverlay ? t.overlayOff : t.overlayOn}
                 >
-                  {showZoneOverlay ? t.overlayOff : t.overlayOn}
+                  <Eye className="w-3.5 h-3.5 shrink-0" />
+                  <span>{showZoneOverlay ? t.overlayOff : t.overlayOn}</span>
                 </button>
-                <span className="text-[11px] text-[var(--text-muted)] flex items-center gap-1">
+                <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 px-2 py-1 rounded-lg flex items-center gap-1.5 shrink-0">
                   {report?.engine === 'ai' ? (
                     <>
-                      <Sparkles className="w-3.5 h-3.5 text-amber-600" />
-                      <span>{t.aiActive}</span>
+                      <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span className="truncate">{t.aiActive}</span>
                     </>
                   ) : (
                     <>
-                      <WifiOff className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                      <span>{t.offlineActive}</span>
+                      <WifiOff className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                      <span className="truncate">{t.offlineActive}</span>
                     </>
                   )}
                 </span>

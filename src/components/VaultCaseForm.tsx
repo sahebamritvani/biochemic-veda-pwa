@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
+  AssistantCaseFormPrefill,
   BiochemicCaseRecord,
   CaseComplaintRow,
   Language,
@@ -46,6 +47,14 @@ import {
   loadSecureNotebook,
   saveSecureNotebook,
 } from '../utils/crypto';
+import {
+  formatDosageForLang,
+  formatFrequencyForLang,
+  formatGenderForLang,
+  formatPatientNameForLang,
+  normalizeGenderKey,
+  resolvePatientDemographics,
+} from '../utils/caseRecordFormatting';
 import { CaseFormA4PrintSheet } from './CaseFormA4PrintSheet';
 
 interface FamilyMemberStored {
@@ -53,6 +62,7 @@ interface FamilyMemberStored {
   name: string;
   ageGroup?: string;
   ageYears?: number;
+  gender?: string;
   notes?: string;
 }
 
@@ -61,6 +71,7 @@ interface VaultCaseFormProps {
   onNavigateVault?: (tab: VaultTab, preselectedSaltId?: string) => void;
   playChime?: () => void;
   initialCaseId?: string | null;
+  assistantCasePrefill?: AssistantCaseFormPrefill | null;
 }
 
 function createEmptyComplaintRow(): CaseComplaintRow {
@@ -133,6 +144,7 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
   onNavigateVault,
   playChime,
   initialCaseId,
+  assistantCasePrefill,
 }) => {
   const [record, setRecord] = useState<BiochemicCaseRecord>(() => createFreshCaseRecord());
   const [savedRecords, setSavedRecords] = useState<BiochemicCaseRecord[]>([]);
@@ -176,6 +188,7 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
             id: 'primary_profile',
             name: p.name,
             ageYears: p.age,
+            gender: p.gender,
             notes: p.primaryComplaints || p.notes,
           });
         }
@@ -204,6 +217,72 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
     };
   }, [initialCaseId]);
 
+  // Apply one-click auto-fill from Veda Assistant v2.0
+  const lastAppliedPrefillTsRef = React.useRef<number | null>(null);
+  useEffect(() => {
+    if (!assistantCasePrefill || assistantCasePrefill.timestamp === lastAppliedPrefillTsRef.current) {
+      return;
+    }
+    lastAppliedPrefillTsRef.current = assistantCasePrefill.timestamp;
+    const demo = resolvePatientDemographics(lang);
+    const hasCustomProfileName =
+      typeof window !== 'undefined' &&
+      Boolean(
+        (() => {
+          try {
+            const p = JSON.parse(localStorage.getItem('biochem_patient_profile') || '{}');
+            return p?.name?.trim();
+          } catch {
+            return '';
+          }
+        })()
+      );
+    const hasCustomProfileAge =
+      typeof window !== 'undefined' &&
+      Boolean(
+        (() => {
+          try {
+            const p = JSON.parse(localStorage.getItem('biochem_patient_profile') || '{}');
+            return p?.age !== undefined && p?.age !== null && String(p.age).trim() !== '';
+          } catch {
+            return '';
+          }
+        })()
+      );
+
+    setRecord((prev) => {
+      const fresh = createFreshCaseRecord();
+      const firstRow = createEmptyComplaintRow();
+      firstRow.locationTissue = assistantCasePrefill.chiefComplaint;
+      firstRow.modalities = assistantCasePrefill.modalitiesText || '';
+
+      return {
+        ...fresh,
+        patientName: prev.patientName.trim() || (hasCustomProfileName ? demo.patientName : ''),
+        age: prev.age.trim() || (hasCustomProfileAge ? String(demo.age) : ''),
+        sex: prev.sex.trim() || (demo.gender ? formatGenderForLang(demo.gender, lang) : ''),
+        complaints: [firstRow],
+        onsetAndCourse: assistantCasePrefill.onsetAndCourse || '',
+        tongueCoating: assistantCasePrefill.tongueCoating || [],
+        dischargeAppearance: assistantCasePrefill.dischargeAppearance || [],
+        ameliorations: assistantCasePrefill.ameliorations || [],
+        aggravations: assistantCasePrefill.aggravations || [],
+        potencyBioCombNotes: assistantCasePrefill.potencyBioCombNotes,
+        dietRegimenAdvice: assistantCasePrefill.dietRegimenAdvice,
+        updatedAt: new Date().toISOString(),
+      };
+    });
+    setOpenSections({ 1: true, 2: true, 3: false, 4: true, 5: false, 6: false, 7: false, 8: true });
+    showStatus(
+      lang === 'hi'
+        ? '✓ वेद सहायक के निष्कर्ष से केस प्रपत्र भर दिया गया!'
+        : lang === 'pa'
+        ? '✓ ਵੇਦ ਸਹਾਇਕ ਦੀ ਰਿਪੋਰਟ ਨਾਲ ਕੇਸ ਫਾਰਮ ਭਰ ਦਿੱਤਾ ਗਿਆ!'
+        : '✓ Case Record Form auto-filled from Veda Assistant!'
+    );
+    playChime?.();
+  }, [assistantCasePrefill, lang, playChime]);
+
   const showStatus = (msg: string) => {
     setSaveToast(msg);
     setTimeout(() => setSaveToast(null), 3000);
@@ -230,7 +309,14 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
     setRecord((prev) => ({
       ...prev,
       patientName: member.name || prev.patientName,
-      age: member.ageYears ? String(member.ageYears) : prev.age,
+      age:
+        member.ageYears !== undefined && member.ageYears !== null
+          ? String(member.ageYears)
+          : prev.age,
+      sex:
+        member.gender || member.ageGroup
+          ? formatGenderForLang(member.gender || member.ageGroup, lang)
+          : prev.sex,
       pastHistory:
         member.notes && !prev.pastHistory
           ? member.notes
@@ -308,8 +394,8 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
     const recordToSave: BiochemicCaseRecord = {
       ...record,
       patientName:
-        record.patientName.trim() ||
-        (lang === 'hi' ? 'अनाम रोगी केस' : lang === 'pa' ? 'ਮਰੀਜ਼ ਕੇਸ' : 'Unnamed Case Record'),
+        record.patientName.trim() || formatPatientNameForLang('Unnamed Case Record', lang),
+      sex: record.sex ? formatGenderForLang(record.sex, lang) : '',
       updatedAt: nowIso,
     };
 
@@ -335,39 +421,68 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
   const handleLogToJournal = async () => {
     const topSaltId = analyzedSalts[0]?.saltId || 'calc-phos';
     const topSalt = tissueSalts.find((s) => s.id === topSaltId);
+    const defaultEvaluation =
+      lang === 'hi'
+        ? 'बायोकेमिक केस मूल्यांकन'
+        : lang === 'pa'
+        ? 'ਬਾਇਓਕੈਮਿਕ ਕੇਸ ਮੁਲਾਂਕਣ'
+        : 'Biochemic Case Evaluation';
     const complaintSummary =
       record.complaints
         .map((c) => [c.locationTissue, c.sensationCharacter].filter(Boolean).join(': '))
         .filter(Boolean)
-        .join(' | ') || 'Biochemic Case Evaluation';
+        .join(' | ') || defaultEvaluation;
+
+    const caseFallbackName = formatPatientNameForLang('Case Record Patient', lang);
+    const { patientName, age, gender, prakriti } = resolvePatientDemographics(
+      lang,
+      {
+        patientName: record.patientName,
+        age: record.age,
+        gender: record.sex,
+      },
+      caseFallbackName
+    );
+
+    const regPrefix =
+      lang === 'hi' ? 'केस पंजीकरण' : lang === 'pa' ? 'ਕੇਸ ਰਜਿਸਟ੍ਰੇਸ਼ਨ' : 'Case Reg';
+    const datePrefix =
+      lang === 'hi' ? 'दिनांक' : lang === 'pa' ? 'ਮਿਤੀ' : 'Date';
+    const bpPrefix = lang === 'hi' ? 'रक्तचाप' : lang === 'pa' ? 'ਬੀ.ਪੀ.' : 'BP';
+    const pulsePrefix = lang === 'hi' ? 'नाड़ी' : lang === 'pa' ? 'ਨਬਜ਼' : 'Pulse';
+    const tempPrefix = lang === 'hi' ? 'तापमान' : lang === 'pa' ? 'ਤਾਪਮਾਨ' : 'Temp';
+    const mentalPrefix =
+      lang === 'hi' ? 'मानसिक स्थिति' : lang === 'pa' ? 'ਮਾਨਸਿਕ ਸਥਿਤੀ' : 'Mental';
 
     const newEntry: PatientNotebookEntry = {
       id: `case_rx_${Date.now()}`,
-      patientName:
-        record.patientName.trim() ||
-        (lang === 'hi' ? 'केस रोगी' : lang === 'pa' ? 'ਕੇਸ ਮਰੀਜ਼' : 'Case Record Patient'),
-      age: Number(record.age) || 35,
-      gender: record.sex || 'Adult',
+      patientName,
+      age,
+      gender,
       primaryComplaint: `[${record.caseRegNo}] ${complaintSummary}`,
       saltId: topSalt?.id || 'calc-phos',
       potency: '6X',
-      frequency: 'TDS (3 times daily)',
+      frequency: formatFrequencyForLang('TDS (3 times daily)', lang),
       dosageInstructions:
         record.potencyBioCombNotes.trim() ||
-        '4 tablets dissolved in warm water before meals (per Case Record)',
+        formatDosageForLang(
+          '4 tablets dissolved in warm water before meals (per Case Record)',
+          lang
+        ),
       followUpNotes:
         record.dietRegimenAdvice.trim() ||
-        `Case Reg: ${record.caseRegNo} | Date: ${record.date}`,
+        `${regPrefix}: ${record.caseRegNo} | ${datePrefix}: ${record.date}`,
       consultationDate: new Date().toLocaleDateString(
         lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US',
         { year: 'numeric', month: 'short', day: 'numeric' }
       ),
       updatedAt: new Date().toISOString(),
+      prakriti,
       customClinicalNotes: [
-        record.bp ? `BP: ${record.bp}` : '',
-        record.pulse ? `Pulse: ${record.pulse}` : '',
-        record.temp ? `Temp: ${record.temp}` : '',
-        record.mentalNotes ? `Mental: ${record.mentalNotes}` : '',
+        record.bp ? `${bpPrefix}: ${record.bp}` : '',
+        record.pulse ? `${pulsePrefix}: ${record.pulse}` : '',
+        record.temp ? `${tempPrefix}: ${record.temp}` : '',
+        record.mentalNotes ? `${mentalPrefix}: ${record.mentalNotes}` : '',
       ]
         .filter(Boolean)
         .join(' • '),
@@ -531,20 +646,20 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
       cancel: 'रद्द',
       prevSec: 'पिछला खंड',
       nextSec: 'अगला खंड',
-      sec1: '१. रोगी का परिचय (Patient Demographics)',
-      sec2: '२. मुख्य शिकायतें तालिका (Chief Complaints)',
+      sec1: '१. रोगी का परिचय',
+      sec2: '२. मुख्य शिकायतें तालिका',
       sec3: '३. रोग का इतिहास, पूर्व व पारिवारिक इतिहास',
-      sec4: '४. बायोकेमिक संवैधानिक एवं ऊतक संकेतक (Smart Checkboxes)',
-      sec5: '५. शारीरिक सामान्य लक्षण (Physical Generals)',
-      sec6: '६. मानसिक एवं स्नायु स्थिति (Mental & Nervous State)',
-      sec7: '७. क्लिनिकल परीक्षण एवं वाइटल्स (Clinical Vitals)',
+      sec4: '४. बायोकेमिक संवैधानिक एवं ऊतक संकेतक',
+      sec5: '५. शारीरिक सामान्य लक्षण',
+      sec6: '६. मानसिक एवं स्नायु स्थिति',
+      sec7: '७. क्लिनिकल परीक्षण एवं वाइटल्स',
       sec8: '८. बायोकेमिक विश्लेषण एवं उपचार सारांश',
       date: 'दिनांक',
       caseNo: 'केस / पंजीकरण नं.',
       patientName: 'रोगी का पूरा नाम',
       age: 'आयु',
       sex: 'लिंग',
-      sexOptions: ['पुरुष (Male)', 'महिला (Female)', 'अन्य (Other)', 'बालक (Child)'],
+      sexOptions: ['पुरुष', 'महिला', 'अन्य', 'बालक'],
       maritalStatus: 'वैवाहिक स्थिति',
       occupation: 'व्यवसाय',
       addressPhone: 'पता और फ़ोन नं.',
@@ -559,29 +674,29 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
       meds: 'पूर्व / वर्तमान औषधियां',
       familyHist: 'पारिवारिक दीर्घकालिक प्रवृत्तियां',
       tongueCoat: 'जीभ परीक्षण — रंग व परत',
-      tongueMoist: 'जीभ की नमी (Moisture)',
+      tongueMoist: 'जीभ की नमी',
       discType: 'स्राव का प्रकार',
       discApp: 'स्राव का स्वरूप व रंग',
       faceComp: 'मुखाकृति व रंगत',
       skinTex: 'त्वचा की बनावट व चिह्न',
       thermal: 'तापीय प्रतिक्रिया',
-      aggr: 'रोग वृद्धि (< Aggravation)',
-      amel: 'रोग राहत (> Amelioration)',
-      appetite: 'भूख व विशेष इच्छाएं (Cravings)',
+      aggr: 'रोग वृद्धि (<)',
+      amel: 'रोग राहत (>)',
+      appetite: 'भूख व विशेष इच्छाएं',
       aversions: 'अरुचि / नापसंद',
       thirst: 'प्यास का स्वरूप',
-      thirstOpts: ['सामान्य (Normal)', 'प्यास रहित (Thirstless)', 'अत्यधिक ठंडा पानी', 'गुनगुना / गर्म पानी'],
+      thirstOpts: ['सामान्य', 'प्यास रहित', 'अत्यधिक ठंडा पानी', 'गुनगुना / गर्म पानी'],
       thirstNotes: 'प्यास विवरण',
       stoolUrine: 'मल व मूत्र विवरण',
       sleepDreams: 'नींद व स्वप्न',
       menstrual: 'मासिक धर्म / प्रसूति इतिहास',
-      temperament: 'मानसिक स्वभाव (Temperament)',
-      mentalNotes: 'मानसिक थकान (Brain-fag) टिप्पणी',
-      bp: 'रक्तचाप BP (mmHg)',
-      pulse: 'नाड़ी Pulse (/min)',
-      temp: 'तापमान Temp (°F)',
-      weight: 'वजन Weight (kg)',
-      systemic: 'प्रणालीगत परीक्षण (Systemic Examination)',
+      temperament: 'मानसिक स्वभाव',
+      mentalNotes: 'मानसिक थकान टिप्पणी',
+      bp: 'रक्तचाप (mmHg)',
+      pulse: 'नाड़ी (/min)',
+      temp: 'तापमान (°F)',
+      weight: 'वजन (kg)',
+      systemic: 'प्रणालीगत परीक्षण',
       analysisHead: 'स्वतः-पहचाने गए ऊतक लवण संकेतक (खंड ४ व ६ के आधार पर)',
       analysisEmpty: 'खंड ४ और ६ में जीभ, स्राव, चेहरा, तापमान, या मानसिक संकेतक चुनते ही यहाँ उपयुक्त शूस्लर ऊतक लवण स्वतः उभर आएंगे।',
       matchesLabel: 'संकेतक मेल खाते हैं',
@@ -596,8 +711,8 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
       saveBtn: 'ਕੇਸ ਸੁਰੱਖਿਅਤ ਕਰੋ',
       freshBtn: 'ਨਵਾਂ ਫਾਰਮ ਸ਼ੁਰੂ ਕਰੋ',
       savedBtn: 'ਸੰਭਾਲੇ ਕੇਸ',
-      logJournalBtn: 'ਡਾਇਰੀ (Journal) ਚ ਦਰਜ ਕਰੋ',
-      logJournalDone: '✓ ਡਾਇਰੀ ਚ ਦਰਜ ਹੋ ਗਿਆ!',
+      logJournalBtn: 'ਡਾਇਰੀ ਵਿੱਚ ਦਰਜ ਕਰੋ',
+      logJournalDone: '✓ ਡਾਇਰੀ ਵਿੱਚ ਦਰਜ ਹੋ ਗਿਆ!',
       expandAll: 'ਸਾਰੇ ੮ ਖੋਲ੍ਹੋ',
       collapseAll: 'ਸਾਰੇ ਬੰਦ ਕਰੋ',
       autofillTitle: 'ਪਰਿਵਾਰ ਪ੍ਰੋਫਾਈਲ ਤੋਂ ੧-ਟੈਪ ਆਟੋ-ਭਰੋ:',
@@ -606,11 +721,11 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
       cancel: 'ਰੱਦ ਕਰੋ',
       prevSec: 'ਪਿਛਲਾ ਭਾਗ',
       nextSec: 'ਅਗਲਾ ਭਾਗ',
-      sec1: '੧. ਮਰੀਜ਼ ਦੀ ਜਾਣਕਾਰੀ (Demographics)',
+      sec1: '੧. ਮਰੀਜ਼ ਦੀ ਜਾਣਕਾਰੀ',
       sec2: '੨. ਮੁੱਖ ਤਕਲੀਫ਼ਾਂ ਦੀ ਸਾਰਣੀ',
       sec3: '੩. ਮੌਜੂਦਾ, ਪਿਛਲਾ ਅਤੇ ਪਰਿਵਾਰਕ ਇਤਿਹਾਸ',
       sec4: '੪. ਬਾਇਓਕੈਮਿਕ ਸੰਵਿਧਾਨਕ ਅਤੇ ਟਿਸ਼ੂ ਸੰਕੇਤ',
-      sec5: '੫. ਸਰੀਰਕ ਆਮ ਲੱਛਣ (Physical Generals)',
+      sec5: '੫. ਸਰੀਰਕ ਆਮ ਲੱਛਣ',
       sec6: '੬. ਮਾਨਸਿਕ ਅਤੇ ਨਸਾਂ ਦੀ ਸਥਿਤੀ',
       sec7: '੭. ਕਲੀਨਿਕਲ ਜਾਂਚ ਅਤੇ ਵਾਈਟਲਜ਼',
       sec8: '੮. ਬਾਇਓਕੈਮਿਕ ਵਿਸ਼ਲੇਸ਼ਣ ਅਤੇ ਸਲਾਹ',
@@ -619,7 +734,7 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
       patientName: 'ਮਰੀਜ਼ ਦਾ ਪੂਰਾ ਨਾਮ',
       age: 'ਉਮਰ',
       sex: 'ਲਿੰਗ',
-      sexOptions: ['ਪੁਰਸ਼ (Male)', 'ਔਰਤ (Female)', 'ਹੋਰ (Other)', 'ਬੱਚਾ (Child)'],
+      sexOptions: ['ਪੁਰਸ਼', 'ਔਰਤ', 'ਹੋਰ', 'ਬੱਚਾ'],
       maritalStatus: 'ਵਿਆਹੁਤਾ ਸਥਿਤੀ',
       occupation: 'ਕਿੱਤਾ',
       addressPhone: 'ਪਤਾ ਅਤੇ ਫ਼ੋਨ ਨੰ.',
@@ -634,29 +749,29 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
       meds: 'ਪੁਰਾਣੀਆਂ / ਮੌਜੂਦਾ ਦਵਾਈਆਂ',
       familyHist: 'ਪਰਿਵਾਰਕ ਪੁਰਾਣੀਆਂ ਪ੍ਰਵਿਰਤੀਆਂ',
       tongueCoat: 'ਜੀਭ ਦੀ ਜਾਂਚ — ਰੰਗ ਤੇ ਤਹਿ',
-      tongueMoist: 'ਜੀਭ ਦੀ ਨਮੀ (Moisture)',
+      tongueMoist: 'ਜੀਭ ਦੀ ਨਮੀ',
       discType: 'ਰਿਸਾਅ ਦੀ ਕਿਸਮ',
       discApp: 'ਰਿਸਾਅ ਦਾ ਸਰੂਪ ਤੇ ਰੰਗ',
       faceComp: 'ਚਿਹਰੇ ਦਾ ਰੰਗ ਤੇ ਰੂਪ',
       skinTex: 'ਚਮੜੀ ਦੀ ਬਣਤਰ ਤੇ ਨਿਸ਼ਾਨ',
       thermal: 'ਤਾਪਮਾਨ ਪ੍ਰਤੀਕਿਰਿਆ',
-      aggr: 'ਵਾਧਾ (< Aggravation)',
-      amel: 'ਰਾਹਤ (> Amelioration)',
+      aggr: 'ਵਾਧਾ (<)',
+      amel: 'ਰਾਹਤ (>)',
       appetite: 'ਭੁੱਖ ਤੇ ਖਾਣ ਦੀਆਂ ਇੱਛਾਵਾਂ',
       aversions: 'ਨਾਪਸੰਦ / ਪਰਹੇਜ਼',
       thirst: 'ਪਿਆਸ',
-      thirstOpts: ['ਆਮ (Normal)', 'ਬਿਨਾਂ ਪਿਆਸ (Thirstless)', 'ਬਹੁਤ ਠੰਢਾ ਪਾਣੀ', 'ਕੋਸਾ / ਗਰਮ ਪਾਣੀ'],
+      thirstOpts: ['ਆਮ', 'ਬਿਨਾਂ ਪਿਆਸ', 'ਬਹੁਤ ਠੰਢਾ ਪਾਣੀ', 'ਕੋਸਾ / ਗਰਮ ਪਾਣੀ'],
       thirstNotes: 'ਪਿਆਸ ਵੇਰਵਾ',
       stoolUrine: 'ਮਲ ਅਤੇ ਪਿਸ਼ਾਬ',
       sleepDreams: 'ਨੀਂਦ ਤੇ ਸੁਪਨੇ',
       menstrual: 'ਮਾਹਵਾਰੀ / ਪ੍ਰਸੂਤੀ ਇਤਿਹਾਸ',
-      temperament: 'ਮਾਨਸਿਕ ਸੁਭਾਅ (Temperament)',
+      temperament: 'ਮਾਨਸਿਕ ਸੁਭਾਅ',
       mentalNotes: 'ਦਿਮਾਗੀ ਥਕਾਵਟ ਨੋਟਸ',
-      bp: 'ਬੀ.ਪੀ. BP (mmHg)',
-      pulse: 'ਨਬਜ਼ Pulse (/min)',
-      temp: 'ਤਾਪਮਾਨ Temp (°F)',
-      weight: 'ਭਾਰ Weight (kg)',
-      systemic: 'ਸਿਸਟਮਿਕ ਜਾਂਚ (Systemic Examination)',
+      bp: 'ਬੀ.ਪੀ. (mmHg)',
+      pulse: 'ਨਬਜ਼ (/min)',
+      temp: 'ਤਾਪਮਾਨ (°F)',
+      weight: 'ਭਾਰ (kg)',
+      systemic: 'ਸਿਸਟਮਿਕ ਜਾਂਚ',
       analysisHead: 'ਆਪਣੇ-ਆਪ ਚੁਣੇ ਟਿਸ਼ੂ ਲੂਣ ਸੰਕੇਤ (ਭਾਗ ੪ ਤੇ ੬ ਤੋਂ)',
       analysisEmpty: 'ਭਾਗ ੪ ਅਤੇ ੬ ਵਿੱਚ ਜੀਭ, ਰਿਸਾਅ, ਚਿਹਰਾ, ਤਾਪਮਾਨ ਜਾਂ ਮਾਨਸਿਕ ਸੰਕੇਤ ਚੁਣਨ ਤੇ ਇੱਥੇ ਢੁਕਵੇਂ ਟਿਸ਼ੂ ਲੂਣ ਆਪਣੇ-ਆਪ ਦਿਖਾਈ ਦੇਣਗੇ।',
       matchesLabel: 'ਸੰਕੇਤ ਮੇਲ ਖਾਂਦੇ ਹਨ',
@@ -947,7 +1062,7 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
                       className="text-left flex-1 min-w-0 cursor-pointer"
                     >
                       <p className="text-xs font-bold text-[var(--text-main)] truncate">
-                        {item.patientName || 'Unnamed Case'}{' '}
+                        {formatPatientNameForLang(item.patientName, lang)}{' '}
                         <span className="font-mono text-[10px] text-amber-700 dark:text-amber-300">
                           ({item.caseRegNo})
                         </span>
@@ -1078,7 +1193,7 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
                   {t.sex}
                 </label>
                 <select
-                  value={record.sex}
+                  value={record.sex ? formatGenderForLang(record.sex, lang) : ''}
                   onChange={(e) => setRecord({ ...record, sex: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs"
                 >
@@ -1088,6 +1203,12 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
                       {opt}
                     </option>
                   ))}
+                  {record.sex &&
+                    !t.sexOptions.includes(formatGenderForLang(record.sex, lang)) && (
+                      <option value={formatGenderForLang(record.sex, lang)}>
+                        {formatGenderForLang(record.sex, lang)}
+                      </option>
+                    )}
                 </select>
               </div>
               <div>

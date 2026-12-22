@@ -18,6 +18,13 @@ import {
   CaseIndicatorOption,
 } from '../data/caseFormOptions';
 import { getMergedTissueSalts } from '../utils/adminOverrides';
+import {
+  formatClinicalTextForLang,
+  formatGenderForLang,
+  formatPatientNameForLang,
+  formatSaltLabel,
+  formatThirstTypeForLang,
+} from '../utils/caseRecordFormatting';
 
 interface CaseFormA4PrintSheetProps {
   mode: 'filled' | 'blank';
@@ -118,7 +125,7 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
       switchBlank: 'खाली फॉर्म देखें',
       switchFilled: 'भरा हुआ फॉर्म देखें',
       close: 'बंद करें',
-      sec1: '१. रोगी का परिचय (Patient Demographics)',
+      sec1: '१. रोगी का परिचय',
       date: 'दिनांक',
       caseNo: 'केस / पंजीकरण सं.',
       name: 'रोगी का पूरा नाम',
@@ -126,7 +133,7 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
       marital: 'वैवाहिक स्थिति',
       occupation: 'व्यवसाय',
       addressPhone: 'पता और फ़ोन नं.',
-      sec2: '२. मुख्य शिकायतें (Chief Complaints)',
+      sec2: '२. मुख्य शिकायतें',
       colLoc: 'स्थान व प्रभावित ऊतक',
       colSens: 'अनुभूति / लक्षण प्रकृति',
       colDur: 'अवधि',
@@ -147,22 +154,22 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
       thermal: 'तापीय प्रतिक्रिया',
       aggr: 'रोग वृद्धि (<)',
       amel: 'रोग राहत (>)',
-      sec5: '५. शारीरिक सामान्य लक्षण (Physical Generals)',
-      appetite: 'भूख व विशेष इच्छाएं (Cravings)',
+      sec5: '५. शारीरिक सामान्य लक्षण',
+      appetite: 'भूख व विशेष इच्छाएं',
       aversions: 'अरुचि / नापसंद',
       thirst: 'प्यास',
       stoolUrine: 'मल व मूत्र',
       sleepDreams: 'नींद व स्वप्न',
       menstrual: 'मासिक धर्म / प्रसूति इतिहास',
-      sec6: '६. मानसिक एवं स्नायु स्थिति (Mental & Nervous State)',
-      temperament: 'स्वभाव (Temperament)',
-      mentalNotes: 'मानसिक थकान (Brain-fag) टिप्पणी',
-      sec7: '७. क्लिनिकल परीक्षण एवं वाइटल्स (Vitals)',
-      bp: 'रक्तचाप (BP mmHg)',
+      sec6: '६. मानसिक एवं स्नायु स्थिति',
+      temperament: 'स्वभाव',
+      mentalNotes: 'मानसिक थकान टिप्पणी',
+      sec7: '७. क्लिनिकल परीक्षण एवं वाइटल्स',
+      bp: 'रक्तचाप (mmHg)',
       pulse: 'नाड़ी (/min)',
       temp: 'तापमान (°F)',
       weight: 'वजन (kg)',
-      systemic: 'प्रणालीगत परीक्षण (Systemic Exam)',
+      systemic: 'प्रणालीगत परीक्षण',
       sec8: '८. बायोकेमिक विश्लेषण एवं उपचार सारांश',
       matchedSalts: 'संभावित ऊतक लवण संकेतक (खंड ४ व ६ से)',
       potencyNotes: 'पोटेंसी / बायो-कॉम्बिनेशन टिप्पणी',
@@ -180,7 +187,7 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
       switchBlank: 'ਖਾਲੀ ਫਾਰਮ ਦੇਖੋ',
       switchFilled: 'ਭਰਿਆ ਫਾਰਮ ਦੇਖੋ',
       close: 'ਬੰਦ ਕਰੋ',
-      sec1: '੧. ਮਰੀਜ਼ ਦੀ ਜਾਣਕਾਰੀ (Demographics)',
+      sec1: '੧. ਮਰੀਜ਼ ਦੀ ਜਾਣਕਾਰੀ',
       date: 'ਮਿਤੀ',
       caseNo: 'ਕੇਸ / ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਨੰ.',
       name: 'ਮਰੀਜ਼ ਦਾ ਪੂਰਾ ਨਾਮ',
@@ -209,7 +216,7 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
       thermal: 'ਤਾਪਮਾਨ ਪ੍ਰਤੀਕਿਰਿਆ',
       aggr: 'ਵਾਧਾ (<)',
       amel: 'ਰਾਹਤ (>)',
-      sec5: '੫. ਸਰੀਰਕ ਆਮ ਲੱਛਣ (Physical Generals)',
+      sec5: '੫. ਸਰੀਰਕ ਆਮ ਲੱਛਣ',
       appetite: 'ਭੁੱਖ ਤੇ ਖਾਣ ਦੀ ਇੱਛਾ',
       aversions: 'ਨਾਪਸੰਦ',
       thirst: 'ਪਿਆਸ',
@@ -217,14 +224,14 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
       sleepDreams: 'ਨੀਂਦ ਤੇ ਸੁਪਨੇ',
       menstrual: 'ਮਾਹਵਾਰੀ / ਪ੍ਰਸੂਤੀ ਇਤਿਹਾਸ',
       sec6: '੬. ਮਾਨਸਿਕ ਅਤੇ ਨਸਾਂ ਦੀ ਸਥਿਤੀ',
-      temperament: 'ਸੁਭਾਅ (Temperament)',
+      temperament: 'ਸੁਭਾਅ',
       mentalNotes: 'ਦਿਮਾਗੀ ਥਕਾਵਟ ਨੋਟਸ',
       sec7: '੭. ਕਲੀਨਿਕਲ ਜਾਂਚ ਅਤੇ ਵਾਈਟਲਜ਼',
       bp: 'ਬੀ.ਪੀ. (mmHg)',
       pulse: 'ਨਬਜ਼ (/min)',
       temp: 'ਤਾਪਮਾਨ (°F)',
       weight: 'ਭਾਰ (kg)',
-      systemic: 'ਸਿਸਟਮਿਕ ਜਾਂਚ (Systemic Exam)',
+      systemic: 'ਸਿਸਟਮਿਕ ਜਾਂਚ',
       sec8: '੮. ਬਾਇਓਕੈਮਿਕ ਵਿਸ਼ਲੇਸ਼ਣ ਅਤੇ ਸਲਾਹ',
       matchedSalts: 'ਸੁਝਾਏ ਟਿਸ਼ੂ ਲੂਣ (ਭਾਗ ੪ ਤੇ ੬ ਤੋਂ)',
       potencyNotes: 'ਪੋਟੈਂਸੀ / ਬਾਇਓ-ਕੰਬੀਨੇਸ਼ਨ ਨੋਟਸ',
@@ -356,13 +363,15 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
             <div className="col-span-2">
               <span className="font-bold text-stone-600">{labels.name}: </span>
               <span className="inline-block w-full border-b border-dotted border-stone-500 min-h-4 font-semibold">
-                {blankLine(record.patientName)}
+                {isBlank ? '\u00A0' : record.patientName?.trim() ? formatPatientNameForLang(record.patientName, lang) : '\u00A0'}
               </span>
             </div>
             <div>
               <span className="font-bold text-stone-600">{labels.ageSex}: </span>
               <span className="inline-block w-full border-b border-dotted border-stone-500 min-h-4">
-                {isBlank ? '\u00A0' : `${record.age || '—'} / ${record.sex || '—'}`}
+                {isBlank
+                  ? '\u00A0'
+                  : `${record.age?.trim() || '—'} / ${record.sex?.trim() ? formatGenderForLang(record.sex, lang) : '—'}`}
               </span>
             </div>
             <div>
@@ -525,8 +534,14 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
               <span className="font-bold text-stone-700">{labels.thirst}: </span>
               <span className="border-b border-dotted border-stone-400 inline-block w-full min-h-4">
                 {isBlank
-                  ? '☐ Thirstless   ☐ Excessive Cold   ☐ Warm'
-                  : [record.thirstType, record.thirstNotes].filter(Boolean).join(' — ') || '—'}
+                  ? lang === 'hi'
+                    ? '☐ प्यास रहित   ☐ अत्यधिक ठंडा   ☐ गुनगुना'
+                    : lang === 'pa'
+                    ? '☐ ਬਿਨਾਂ ਪਿਆਸ   ☐ ਬਹੁਤ ਠੰਢਾ   ☐ ਕੋਸਾ'
+                    : '☐ Thirstless   ☐ Excessive Cold   ☐ Warm'
+                  : [formatThirstTypeForLang(record.thirstType, lang), record.thirstNotes]
+                      .filter(Boolean)
+                      .join(' — ') || '—'}
               </span>
             </div>
             <div>
@@ -616,7 +631,7 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
                       key={m.saltId}
                       className="px-1.5 py-0.5 rounded border border-teal-800/40 bg-teal-50 font-semibold text-teal-950"
                     >
-                      #{s.number} {s.latinName} ({m.score})
+                      #{s.number} {formatSaltLabel(s.id, lang)} ({m.score})
                     </span>
                   );
                 })}
@@ -628,13 +643,13 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
           <div>
             <span className="font-bold text-stone-700">{labels.potencyNotes}: </span>
             <p className="border-b border-dotted border-stone-400 min-h-8">
-              {blankLine(record.potencyBioCombNotes)}
+              {blankLine(formatClinicalTextForLang(record.potencyBioCombNotes, lang))}
             </p>
           </div>
           <div>
             <span className="font-bold text-stone-700">{labels.dietAdvice}: </span>
             <p className="border-b border-dotted border-stone-400 min-h-8">
-              {blankLine(record.dietRegimenAdvice)}
+              {blankLine(formatClinicalTextForLang(record.dietRegimenAdvice, lang))}
             </p>
           </div>
         </div>

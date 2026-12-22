@@ -22,6 +22,11 @@ import {
 import { TISSUE_SALTS } from '../data/saltsData';
 import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
+import {
+  buildLabComplaintText,
+  formatFrequencyForLang,
+  resolvePatientDemographics,
+} from '../utils/caseRecordFormatting';
 import { EmergencySafetyBanner } from './EmergencySafetyBanner';
 import { SaltImage } from './SaltImage';
 import { speakText, stopTts } from '../utils/speechTts';
@@ -235,39 +240,36 @@ export const LabReportAnalyzer: React.FC<LabReportAnalyzerProps> = ({
   const handleSaveJournal = async () => {
     if (!result || result.findings.length === 0) return;
     try {
-      const profileData = (() => {
-        try {
-          const p = localStorage.getItem('biochem_patient_profile');
-          return p ? JSON.parse(p) : null;
-        } catch {
-          return null;
-        }
-      })();
+      const { patientName, age, gender, prakriti } = resolvePatientDemographics(lang);
       const primarySaltId = result.supportiveSalts[0]?.saltId || 'calc-phos';
+      const bcPrefix =
+        lang === 'hi'
+          ? 'बायो-कॉम्बिनेशन'
+          : lang === 'pa'
+          ? 'ਬਾਇਓ-ਕੰਬੀਨੇਸ਼ਨ'
+          : 'Bio-Combination';
+      const bcEmpty =
+        lang === 'hi' ? 'कोई नहीं' : lang === 'pa' ? 'ਕੋਈ ਨਹੀਂ' : 'None';
       const entry: PatientNotebookEntry = {
         id: 'lab_' + Date.now(),
-        patientName:
-          profileData?.name?.trim() ||
-          (lang === 'hi' ? 'प्राथमिक रोगी' : lang === 'pa' ? 'ਮੁੱਖ ਮਰੀਜ਼' : 'Primary Patient'),
-        age: Number(profileData?.age) || 35,
-        gender: profileData?.gender || 'Adult',
-        primaryComplaint:
-          (lang === 'hi' ? 'लैब रिपोर्ट सारांश: ' : lang === 'pa' ? 'ਲੈਬ ਰਿਪੋਰਟ: ' : 'Lab Report Summary: ') +
-          result.findings
-            .slice(0, 3)
-            .map((f) => `${f.markerName[lang]} ${f.detectedValue}`)
-            .join(', '),
+        patientName,
+        age,
+        gender,
+        primaryComplaint: buildLabComplaintText(
+          result.findings.slice(0, 3).map((f) => `${f.markerName[lang]} ${f.detectedValue}`),
+          lang
+        ),
         saltId: primarySaltId,
         potency: '6X',
-        frequency: 'BD / TDS',
+        frequency: formatFrequencyForLang('BD / TDS', lang),
         dosageInstructions: result.disclaimer[lang],
-        followUpNotes: `BC: ${result.bioCombinations.join(', ') || 'None'} | ${result.summary[lang]}`,
+        followUpNotes: `${bcPrefix}: ${result.bioCombinations.join(', ') || bcEmpty} | ${result.summary[lang]}`,
         consultationDate: new Date().toLocaleDateString(
           lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US',
           { year: 'numeric', month: 'short', day: 'numeric' }
         ),
         updatedAt: new Date().toISOString(),
-        prakriti: profileData?.prakriti,
+        prakriti,
       };
       const existing = (await loadSecureNotebook()) || [];
       await saveSecureNotebook([entry, ...existing]);

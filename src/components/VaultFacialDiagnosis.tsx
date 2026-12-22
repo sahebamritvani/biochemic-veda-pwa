@@ -13,6 +13,11 @@ import { FacialSign, Language, PatientNotebookEntry, VaultTab } from '../types';
 import { FACIAL_SIGNS } from '../data/facialSignsData';
 import { TISSUE_SALTS } from '../data/saltsData';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
+import {
+  formatDosageForLang,
+  formatFrequencyForLang,
+  resolvePatientDemographics,
+} from '../utils/caseRecordFormatting';
 import { FacePhotoAnalyzer } from './FacePhotoAnalyzer';
 import { TongueDiagnosisStudio } from './TongueDiagnosisStudio';
 import { LabReportAnalyzer } from './LabReportAnalyzer';
@@ -23,6 +28,7 @@ interface VaultFacialDiagnosisProps {
   lang: Language;
   onNavigateVault: (tab: VaultTab, preselectedSaltId?: string) => void;
   onOpenAssistantWithContext?: (promptText: string) => void;
+  initialStudio?: 'face' | 'tongue' | 'lab';
   playChime?: () => void;
 }
 
@@ -30,9 +36,16 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
   lang,
   onNavigateVault,
   onOpenAssistantWithContext,
+  initialStudio,
   playChime,
 }) => {
-  const [activeStudio, setActiveStudio] = useState<'face' | 'tongue' | 'lab'>('face');
+  const [activeStudio, setActiveStudio] = useState<'face' | 'tongue' | 'lab'>(initialStudio || 'face');
+
+  React.useEffect(() => {
+    if (initialStudio) {
+      setActiveStudio(initialStudio);
+    }
+  }, [initialStudio]);
   const [activeZone, setActiveZone] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [quickAddedSignId, setQuickAddedSignId] = useState<string | null>(null);
@@ -63,36 +76,42 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
 
   const handleQuickAddPrescription = async (sign: FacialSign) => {
     try {
-      const profileData = (() => {
-        try {
-          const p = localStorage.getItem('biochem_patient_profile');
-          return p ? JSON.parse(p) : null;
-        } catch {
-          return null;
-        }
-      })();
+      const { patientName, age: patientAge, gender: patientGender, prakriti: patientPrakriti } =
+        resolvePatientDemographics(lang);
 
-      const patientName =
-        profileData?.name?.trim() ||
-        (lang === 'hi' ? 'प्राथमिक रोगी' : lang === 'pa' ? 'ਮੁੱਖ ਮਰੀਜ਼' : 'Primary Patient');
-      const patientAge = Number(profileData?.age) || 35;
-      const patientGender = profileData?.gender || 'Adult';
-      const patientPrakriti = profileData?.prakriti;
-
-      const salt = TISSUE_SALTS.find((s) => s.id === sign.saltDeficiencyId);
-      const saltName = salt ? salt.latinName : sign.saltDeficiencyId;
+      const complaintPrefix =
+        lang === 'hi'
+          ? 'मुखाकृति संकेत'
+          : lang === 'pa'
+          ? 'ਚਿਹਰਾ ਸੰਕੇਤ'
+          : 'Facial Diagnosis Sign';
+      const indicatorPrefix =
+        lang === 'hi'
+          ? 'मुखाकृति संकेत'
+          : lang === 'pa'
+          ? 'ਚਿਹਰਾ ਸੰਕੇਤ'
+          : 'Facial Indicator';
+      const appearancePrefix =
+        lang === 'hi'
+          ? 'बाह्य स्वरूप'
+          : lang === 'pa'
+          ? 'ਬਾਹਰੀ ਦਿੱਖ'
+          : 'Visual appearance';
 
       const newEntry: PatientNotebookEntry = {
         id: 'facial_case_' + Date.now(),
         patientName,
         age: patientAge,
         gender: patientGender,
-        primaryComplaint: `Facial Diagnosis Sign: ${sign.signName[lang]} (${sign.zoneLabel[lang]})`,
+        primaryComplaint: `${complaintPrefix}: ${sign.signName[lang]} (${sign.zoneLabel[lang]})`,
         saltId: sign.saltDeficiencyId,
         potency: '6X',
-        frequency: 'TDS (3 times daily)',
-        dosageInstructions: '4 tablets dissolved in lukewarm water before meals',
-        followUpNotes: `Facial Indicator: ${sign.signName[lang]}. Visual appearance: ${sign.visualDescription[lang]}`,
+        frequency: formatFrequencyForLang('TDS (3 times daily)', lang),
+        dosageInstructions: formatDosageForLang(
+          '4 tablets dissolved in lukewarm water before meals',
+          lang
+        ),
+        followUpNotes: `${indicatorPrefix}: ${sign.signName[lang]}. ${appearancePrefix}: ${sign.visualDescription[lang]}`,
         consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
           year: 'numeric',
           month: 'short',

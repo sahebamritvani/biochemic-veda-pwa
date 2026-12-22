@@ -20,10 +20,15 @@ import {
   Check,
   Plus,
 } from 'lucide-react';
-import { Language, PatientNotebookEntry, PatientProfile, TissueSalt, VaultTab } from '../types';
+import { Language, PatientNotebookEntry, TissueSalt, VaultTab } from '../types';
 import { REPERTORY_CATEGORIES } from '../data/repertoryData';
 import { TISSUE_SALTS } from '../data/saltsData';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
+import {
+  formatDosageForLang,
+  formatFrequencyForLang,
+  resolvePatientDemographics,
+} from '../utils/caseRecordFormatting';
 
 interface VaultRepertoryProps {
   lang: Language;
@@ -47,39 +52,43 @@ export const VaultRepertory: React.FC<VaultRepertoryProps> = ({
   const handleQuickAddPrescription = async (salt: TissueSalt, matchedLabels: string[]) => {
     try {
       const existing = await loadSecureNotebook();
-      let patientName = 'Primary Patient';
-      let age = 35;
-      let gender = 'Female';
-      let prakriti: string | undefined = undefined;
+      const { patientName, age, gender, prakriti } = resolvePatientDemographics(lang);
 
-      try {
-        const p = localStorage.getItem('biochem_patient_profile');
-        if (p) {
-          const prof: PatientProfile = JSON.parse(p);
-          if (prof.name) patientName = prof.name;
-          if (prof.age) age = prof.age;
-          if (prof.gender) gender = prof.gender;
-          if (prof.prakriti) prakriti = prof.prakriti;
-        }
-      } catch {
-        // use fallback
-      }
-
-      const symptomsSummary = matchedLabels.length > 0
-        ? matchedLabels.slice(0, 3).join(', ')
-        : 'Repertory Keynote Match';
+      const fallbackSummary =
+        lang === 'hi'
+          ? 'प्रमुख रिपर्टरी लक्षण मेल'
+          : lang === 'pa'
+          ? 'ਮੁੱਖ ਰਿਪਰਟਰੀ ਲੱਛਣ ਮੇਲ'
+          : 'Repertory Keynote Match';
+      const symptomsSummary =
+        matchedLabels.length > 0 ? matchedLabels.slice(0, 3).join(', ') : fallbackSummary;
+      const complaintPrefix =
+        lang === 'hi'
+          ? 'लक्षण रिपर्टरी संकेत'
+          : lang === 'pa'
+          ? 'ਰਿਪਰਟਰੀ ਸੰਕੇਤ'
+          : 'Repertory Indication';
+      const followUpText =
+        lang === 'hi'
+          ? `लक्षण रिपर्टरी द्वारा स्वतः अनुशंसित (${matchedLabels.length} प्रमुख लक्षण मेल)`
+          : lang === 'pa'
+          ? `ਲੱਛਣ ਰਿਪਰਟਰੀ ਵੱਲੋਂ ਸੁਝਾਇਆ ਗਿਆ (${matchedLabels.length} ਮੁੱਖ ਲੱਛਣ ਮੇਲ)`
+          : `Auto-recommended by Symptom Repertory (${matchedLabels.length} keynotes match)`;
 
       const newEntry: PatientNotebookEntry = {
         id: 'rx_' + Date.now(),
         patientName,
         age,
         gender,
-        primaryComplaint: `Repertory Indication: ${symptomsSummary}`,
+        primaryComplaint: `${complaintPrefix}: ${symptomsSummary}`,
         saltId: salt.id,
         potency: '6X',
-        frequency: 'TDS (3 times daily)',
-        dosageInstructions: '4 tablets dissolved in 1/2 cup warm water before meals',
-        followUpNotes: `Auto-recommended by Symptom Repertory (${matchedLabels.length} keynotes match)`,
+        frequency: formatFrequencyForLang('TDS (3 times daily)', lang),
+        dosageInstructions: formatDosageForLang(
+          '4 tablets dissolved in 1/2 cup warm water before meals',
+          lang
+        ),
+        followUpNotes: followUpText,
         consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
           year: 'numeric',
           month: 'short',

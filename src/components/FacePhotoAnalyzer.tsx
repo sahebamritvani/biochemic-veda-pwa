@@ -39,6 +39,12 @@ import {
   createNormalizedFaceDataUrl,
 } from '../utils/offlineFaceDiagnosis';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
+import {
+  buildFaceComplaintText,
+  formatFrequencyForLang,
+  formatSaltLabel,
+  resolvePatientDemographics,
+} from '../utils/caseRecordFormatting';
 import { SaltImage } from './SaltImage';
 import { EmergencySafetyBanner } from './EmergencySafetyBanner';
 import { speakText, stopTts } from '../utils/speechTts';
@@ -438,30 +444,21 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
   const handleSaveToJournal = async () => {
     if (!report || report.topSalts.length === 0) return;
     try {
-      const profileData = (() => {
-        try {
-          const p = localStorage.getItem('biochem_patient_profile');
-          return p ? JSON.parse(p) : null;
-        } catch {
-          return null;
-        }
-      })();
-
-      const patientName =
-        profileData?.name?.trim() ||
-        (lang === 'hi' ? 'प्राथमिक रोगी' : lang === 'pa' ? 'ਮੁੱਖ ਮਰੀਜ਼' : 'Primary Patient');
-      const patientAge = Number(profileData?.age) || 35;
-      const patientGender = profileData?.gender || 'Adult';
+      const { patientName, age: patientAge, gender: patientGender, prakriti } =
+        resolvePatientDemographics(lang);
 
       const primarySalt = report.topSalts[0];
       const saltSummary = report.topSalts
-        .map((s) => {
-          const obj = TISSUE_SALTS.find((ts) => ts.id === s.saltId);
-          return `${obj ? obj.latinName : s.saltId} (${s.role})`;
-        })
+        .map((s) => formatSaltLabel(s.saltId, lang, s.role))
         .join(', ');
+      const bcPrefix =
+        lang === 'hi'
+          ? 'बायो-कॉम्बिनेशन'
+          : lang === 'pa'
+          ? 'ਬਾਇਓ-ਕੰਬੀਨੇਸ਼ਨ'
+          : 'Bio-Combination';
       const bcSummary = report.bioCombinations.length
-        ? ` | Bio-Comb: ${report.bioCombinations.map((b) => b.code).join(', ')}`
+        ? ` | ${bcPrefix}: ${report.bioCombinations.map((b) => b.code).join(', ')}`
         : '';
 
       const thumbnail =
@@ -474,24 +471,19 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
         patientName,
         age: patientAge,
         gender: patientGender,
-        primaryComplaint:
-          (lang === 'hi'
-            ? 'मुखाकृति फोटो विश्लेषण: '
-            : lang === 'pa'
-            ? 'ਫੇਸ ਫੋਟੋ ਵਿਸ਼ਲੇਸ਼ਣ: '
-            : 'Face Photo Diagnosis: ') +
-          report.detectedChipIds
-            .slice(0, 3)
-            .map((id) => FACE_SIGN_CHIPS.find((c) => c.id === id)?.label[lang] || id)
-            .join(', '),
+        primaryComplaint: buildFaceComplaintText(
+          report.detectedChipIds,
+          (id) => FACE_SIGN_CHIPS.find((c) => c.id === id)?.label[lang] || id,
+          lang
+        ),
         saltId: primarySalt.saltId,
         potency: '6X',
-        frequency: 'TDS (3 times daily)',
+        frequency: formatFrequencyForLang('TDS (3 times daily)', lang),
         dosageInstructions:
           lang === 'hi'
-            ? '4 गोलियां गुनगुने पानी में घोलकर (शिशुओं हेतु पूर्णतः पानी में घोलें)'
+            ? '४ गोलियां गुनगुने पानी में घोलकर (शिशुओं हेतु पूर्णतः पानी में घोलें)'
             : lang === 'pa'
-            ? '4 ਗੋਲੀਆਂ ਕੋਸੇ ਪਾਣੀ ਚ ਘੋਲ ਕੇ (ਬੱਚਿਆਂ ਲਈ ਪੂਰੀ ਤਰ੍ਹਾਂ ਘੋਲੋ)'
+            ? '4 ਗੋਲੀਆਂ ਕੋਸੇ ਪਾਣੀ ਵਿੱਚ ਘੋਲ ਕੇ (ਬੱਚਿਆਂ ਲਈ ਪੂਰੀ ਤਰ੍ਹਾਂ ਘੋਲੋ)'
             : '4 tablets dissolved in warm water (fully dissolve for children)',
         followUpNotes: `${saltSummary}${bcSummary}`,
         consultationDate: new Date().toLocaleDateString(
@@ -499,7 +491,7 @@ export const FacePhotoAnalyzer: React.FC<FacePhotoAnalyzerProps> = ({
           { year: 'numeric', month: 'short', day: 'numeric' }
         ),
         updatedAt: new Date().toISOString(),
-        prakriti: profileData?.prakriti,
+        prakriti,
         customClinicalNotes: `${report.summary[lang]} | ${report.potencyGuidance[lang]}`,
         ...(thumbnail ? { photoThumbnail: thumbnail } : {}),
       };

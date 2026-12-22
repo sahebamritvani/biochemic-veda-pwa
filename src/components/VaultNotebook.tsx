@@ -33,6 +33,17 @@ import {
 import { AssistantNotebookPrefill, BiochemicCaseRecord, Language, PatientNotebookEntry, PatientProfile, DoseLogItem } from '../types';
 import { TISSUE_SALTS } from '../data/saltsData';
 import { loadSecureCaseRecords, loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
+import {
+  formatClinicalTextForLang,
+  formatComplaintForDisplay,
+  formatDosageForLang,
+  formatFrequencyForLang,
+  formatGenderForLang,
+  formatPatientNameForLang,
+  formatPrakritiForLang,
+  formatSaltLabel,
+  parseValidAge,
+} from '../utils/caseRecordFormatting';
 import { SaltImage } from './SaltImage';
 
 interface VaultNotebookProps {
@@ -370,18 +381,19 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
     e.preventDefault();
     if (!patientName.trim()) return;
 
+    const resolvedAge = parseValidAge(age);
     const newEntry: PatientNotebookEntry = {
       id: 'case_' + Date.now(),
       patientName: patientName.trim(),
-      age: Number(age) || 30,
-      gender,
-      primaryComplaint: primaryComplaint.trim(),
+      age: resolvedAge !== null ? resolvedAge : 30,
+      gender: formatGenderForLang(gender, lang),
+      primaryComplaint: formatComplaintForDisplay(primaryComplaint.trim(), lang),
       saltId,
       potency,
-      frequency,
-      dosageInstructions,
-      followUpNotes: followUpNotes.trim(),
-      customClinicalNotes: customClinicalNotes.trim(),
+      frequency: formatFrequencyForLang(frequency, lang),
+      dosageInstructions: formatDosageForLang(dosageInstructions, lang),
+      followUpNotes: formatClinicalTextForLang(followUpNotes.trim(), lang),
+      customClinicalNotes: formatClinicalTextForLang(customClinicalNotes.trim(), lang),
       consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
         year: 'numeric',
         month: 'short',
@@ -395,7 +407,12 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
             dateStyle: 'short',
             timeStyle: 'short',
           }),
-          note: 'Prescription initiated (Clinical Caregiver)',
+          note:
+            lang === 'hi'
+              ? 'खुराक प्रारंभ की गई'
+              : lang === 'pa'
+              ? 'ਖੁਰਾਕ ਸ਼ੁਰੂ ਕੀਤੀ ਗਈ'
+              : 'Prescription initiated (Clinical Caregiver)',
         },
       ],
     };
@@ -468,15 +485,46 @@ export const VaultNotebook: React.FC<VaultNotebookProps> = ({
 
   const handleCopyPrescription = (entry: PatientNotebookEntry) => {
     const salt = TISSUE_SALTS.find((s) => s.id === entry.saltId);
-    const text = `🌿 BIOCHEMIC VEDA CAREGLOG REGIMEN 🌿
-Patient: ${entry.patientName} (${entry.age}y / ${entry.gender})
+    const pName = formatPatientNameForLang(entry.patientName, lang);
+    const pGender = formatGenderForLang(entry.gender, lang);
+    const pComplaint = formatComplaintForDisplay(entry.primaryComplaint, lang);
+    const pFreq = formatFrequencyForLang(entry.frequency, lang);
+    const pDosage = formatDosageForLang(entry.dosageInstructions, lang);
+    const pFollow = formatClinicalTextForLang(entry.followUpNotes, lang);
+    const pNotes = formatClinicalTextForLang(entry.customClinicalNotes, lang);
+    const saltTitle = salt ? formatSaltLabel(salt.id, lang) : entry.saltId;
+    const formulaPart = salt?.chemicalFormula ? ` (${salt.chemicalFormula})` : '';
+
+    const text =
+      lang === 'hi'
+        ? `🌿 बायोकेमिक वेद — स्वास्थ्य दैनिकी पर्चा 🌿
+रोगी: ${pName} (${entry.age} वर्ष / ${pGender})
+दिनांक: ${entry.consultationDate}
+मुख्य शिकायत: ${pComplaint || '—'}
+ऊतक लवण: ${saltTitle}${formulaPart}
+पोटेंसी: ${entry.potency}
+आवृत्ति: ${pFreq}
+सेवन निर्देश: ${pDosage}${pNotes ? `\nनैदानिक टिप्पणी: ${pNotes}` : ''}
+अनुवर्ती टिप्पणी: ${pFollow || '१४ दिन बाद पुनः समीक्षा करें'}`
+        : lang === 'pa'
+        ? `🌿 ਬਾਇਓਕੈਮਿਕ ਵੇਦ — ਸਿਹਤ ਡਾਇਰੀ ਪਰਚਾ 🌿
+ਮਰੀਜ਼: ${pName} (${entry.age} ਸਾਲ / ${pGender})
+ਮਿਤੀ: ${entry.consultationDate}
+ਮੁੱਖ ਤਕਲੀਫ਼: ${pComplaint || '—'}
+ਟਿਸ਼ੂ ਲੂਣ: ${saltTitle}${formulaPart}
+ਪੋਟੈਂਸੀ: ${entry.potency}
+ਸਮਾਂ: ${pFreq}
+ਖੁਰਾਕ ਤਰੀਕਾ: ${pDosage}${pNotes ? `\nਕਲੀਨਿਕਲ ਨੋਟ: ${pNotes}` : ''}
+ਸਮੀਖਿਆ: ${pFollow || '14 ਦਿਨਾਂ ਬਾਅਦ ਮੁੜ ਜਾਂਚ ਕਰੋ'}`
+        : `🌿 BIOCHEMIC VEDA CAREGIVER REGIMEN 🌿
+Patient: ${pName} (${entry.age}y / ${pGender})
 Date: ${entry.consultationDate}
-Primary Complaint: ${entry.primaryComplaint}
-Tissue Salt Regimen: ${salt?.latinName} (${salt?.chemicalFormula})
+Primary Complaint: ${pComplaint || '—'}
+Tissue Salt Regimen: ${saltTitle}${formulaPart}
 Potency: ${entry.potency}
-Frequency: ${entry.frequency}
-Directions: ${entry.dosageInstructions}
-Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
+Frequency: ${pFreq}
+Directions: ${pDosage}${pNotes ? `\nClinical Notes: ${pNotes}` : ''}
+Follow-up: ${pFollow || 'Review after 14 days'}`;
 
     navigator.clipboard.writeText(text);
     setCopiedId(entry.id);
@@ -1046,9 +1094,9 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                   onChange={(e) => setGender(e.target.value)}
                   className="w-full px-2 py-2 text-xs rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)]"
                 >
-                  <option value="Female">Female</option>
-                  <option value="Male">Male</option>
-                  <option value="Child">Child</option>
+                  <option value="Female">{formatGenderForLang('Female', lang)}</option>
+                  <option value="Male">{formatGenderForLang('Male', lang)}</option>
+                  <option value="Child">{formatGenderForLang('Child', lang)}</option>
                 </select>
               </div>
             </div>
@@ -1317,14 +1365,16 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="text-sm font-bold font-serif text-[var(--text-main)]">
-                        {entry.patientName}
+                        {formatPatientNameForLang(entry.patientName, lang)}
                       </h4>
                       <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-muted)]">
-                        {entry.age}y • {entry.gender}
+                        {entry.age}
+                        {lang === 'hi' ? ' वर्ष' : lang === 'pa' ? ' ਸਾਲ' : 'y'} •{' '}
+                        {formatGenderForLang(entry.gender, lang)}
                       </span>
                       {entry.prakriti && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300">
-                          🌿 {entry.prakriti}
+                          🌿 {formatPrakritiForLang(entry.prakriti, lang)}
                         </span>
                       )}
                     </div>
@@ -1406,7 +1456,7 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                     )}
                     {entry.primaryComplaint && (
                       <p className="text-xs text-[var(--text-main)] italic">
-                        "{entry.primaryComplaint}"
+                        "{formatComplaintForDisplay(entry.primaryComplaint, lang)}"
                       </p>
                     )}
                   </div>
@@ -1429,28 +1479,30 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                     <div>
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs font-black text-amber-900 dark:text-amber-200">
-                          {salt?.latinName}
+                          {salt ? formatSaltLabel(salt.id, lang) : entry.saltId}
                         </span>
                         <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-amber-600 text-white">
                           {entry.potency}
                         </span>
                       </div>
                       <span className="text-[11px] text-[var(--text-muted)]">
-                        {entry.frequency}
+                        {formatFrequencyForLang(entry.frequency, lang)}
                       </span>
                     </div>
                   </div>
 
                   <span className="text-[11px] font-medium text-[var(--text-main)]">
-                    {entry.dosageInstructions}
+                    {formatDosageForLang(entry.dosageInstructions, lang)}
                   </span>
                 </div>
 
                 {/* Follow up notes & Custom Clinical Notes Display */}
                 {entry.followUpNotes && (
-                  <div className="text-[11px] text-[var(--text-muted)] border-t border-[var(--border-color)]/60 pt-2 flex items-center gap-1.5">
-                    <span className="font-bold text-[var(--text-main)]">Follow-up:</span>
-                    <span>{entry.followUpNotes}</span>
+                  <div className="text-[11px] text-[var(--text-muted)] border-t border-[var(--border-color)]/60 pt-2 flex items-start gap-1.5">
+                    <span className="font-bold text-[var(--text-main)] shrink-0">
+                      {lang === 'hi' ? 'सारांश / अनुवर्ती:' : lang === 'pa' ? 'ਸਾਰ / ਸਮੀਖਿਆ:' : 'Follow-up:'}
+                    </span>
+                    <span>{formatClinicalTextForLang(entry.followUpNotes, lang)}</span>
                   </div>
                 )}
 
@@ -1458,10 +1510,16 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                   <div className="p-2.5 rounded-xl bg-teal-500/10 border border-teal-500/25 text-xs text-[var(--text-main)] space-y-1">
                     <div className="flex items-center gap-1.5 text-[10px] font-bold text-teal-800 dark:text-teal-300 uppercase">
                       <Edit3 className="w-3 h-3 text-teal-600" />
-                      <span>{lang === 'hi' ? 'नैदानिक टिप्पणियाँ (Clinical Notes)' : 'Clinical Notes & Observations'}</span>
+                      <span>
+                        {lang === 'hi'
+                          ? 'नैदानिक टिप्पणियाँ एवं मार्गदर्शन'
+                          : lang === 'pa'
+                          ? 'ਕਲੀਨਿਕਲ ਨੋਟਸ ਤੇ ਸੇਧ'
+                          : 'Clinical Notes & Observations'}
+                      </span>
                     </div>
                     <p className="text-[11px] leading-relaxed text-[var(--text-main)] whitespace-pre-wrap">
-                      {entry.customClinicalNotes}
+                      {formatClinicalTextForLang(entry.customClinicalNotes, lang)}
                     </p>
                   </div>
                 )}
@@ -1777,7 +1835,11 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                 /* ALL PRESCRIPTIONS LEDGER */
                 <div className="space-y-4">
                   <h3 className="text-sm font-bold text-teal-950 uppercase tracking-wider border-b border-stone-200 pb-1">
-                    Caregiver Clinical Consultation Ledger ({entries.length} Records)
+                    {lang === 'hi'
+                      ? `देखभाल परामर्श रजिस्टर (${entries.length} रिकॉर्ड)`
+                      : lang === 'pa'
+                      ? `ਦੇਖਭਾਲ ਸਲਾਹ ਰਜਿਸਟਰ (${entries.length} ਰਿਕਾਰਡ)`
+                      : `Caregiver Clinical Consultation Ledger (${entries.length} Records)`}
                   </h3>
                   <div className="divide-y divide-stone-200">
                     {entries.map((entry, idx) => {
@@ -1785,14 +1847,32 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                       return (
                         <div key={entry.id} className="py-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div className="space-y-0.5">
-                            <span className="font-bold text-stone-900 mr-2">#{idx + 1}. {entry.patientName}</span>
-                            <span className="text-stone-500 font-mono">({entry.age}y, {entry.gender})</span>
-                            <p className="text-stone-600 italic">Complaint: {entry.primaryComplaint}</p>
+                            <span className="font-bold text-stone-900 mr-2">
+                              #{idx + 1}. {formatPatientNameForLang(entry.patientName, lang)}
+                            </span>
+                            <span className="text-stone-500 font-mono">
+                              ({entry.age}
+                              {lang === 'hi' ? ' वर्ष' : lang === 'pa' ? ' ਸਾਲ' : 'y'},{' '}
+                              {formatGenderForLang(entry.gender, lang)})
+                            </span>
+                            <p className="text-stone-600 italic">
+                              {lang === 'hi' ? 'मुख्य शिकायत: ' : lang === 'pa' ? 'ਮੁੱਖ ਤਕਲੀਫ਼: ' : 'Complaint: '}
+                              {formatComplaintForDisplay(entry.primaryComplaint, lang)}
+                            </p>
                           </div>
                           <div className="text-left sm:text-right">
-                            <p className="font-bold text-teal-900">{salt?.latinName} ({salt?.chemicalFormula}) - {entry.potency}</p>
-                            <p className="text-stone-600 text-[11px]">{entry.frequency} • {entry.dosageInstructions}</p>
-                            <p className="text-[10px] text-stone-400 font-mono">Date: {entry.consultationDate}</p>
+                            <p className="font-bold text-teal-900">
+                              {salt ? formatSaltLabel(salt.id, lang) : entry.saltId}
+                              {salt?.chemicalFormula ? ` (${salt.chemicalFormula})` : ''} - {entry.potency}
+                            </p>
+                            <p className="text-stone-600 text-[11px]">
+                              {formatFrequencyForLang(entry.frequency, lang)} •{' '}
+                              {formatDosageForLang(entry.dosageInstructions, lang)}
+                            </p>
+                            <p className="text-[10px] text-stone-400 font-mono">
+                              {lang === 'hi' ? 'दिनांक: ' : lang === 'pa' ? 'ਮਿਤੀ: ' : 'Date: '}
+                              {entry.consultationDate}
+                            </p>
                           </div>
                         </div>
                       );
@@ -1809,19 +1889,35 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                       {/* Patient Demographic Box */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs">
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-stone-500 block">Patient Name</span>
-                          <span className="font-bold text-stone-900 text-sm">{entry.patientName}</span>
+                          <span className="text-[10px] uppercase font-bold text-stone-500 block">
+                            {lang === 'hi' ? 'रोगी का नाम' : lang === 'pa' ? 'ਮਰੀਜ਼ ਦਾ ਨਾਮ' : 'Patient Name'}
+                          </span>
+                          <span className="font-bold text-stone-900 text-sm">
+                            {formatPatientNameForLang(entry.patientName, lang)}
+                          </span>
                         </div>
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-stone-500 block">Age & Gender</span>
-                          <span className="font-medium text-stone-800">{entry.age} yrs / {entry.gender}</span>
+                          <span className="text-[10px] uppercase font-bold text-stone-500 block">
+                            {lang === 'hi' ? 'आयु व लिंग' : lang === 'pa' ? 'ਉਮਰ ਤੇ ਲਿੰਗ' : 'Age & Gender'}
+                          </span>
+                          <span className="font-medium text-stone-800">
+                            {entry.age}
+                            {lang === 'hi' ? ' वर्ष' : lang === 'pa' ? ' ਸਾਲ' : ' yrs'} /{' '}
+                            {formatGenderForLang(entry.gender, lang)}
+                          </span>
                         </div>
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-stone-500 block">Prakriti Constitution</span>
-                          <span className="font-bold text-amber-800">{entry.prakriti || 'Tridoshic (Sama)'}</span>
+                          <span className="text-[10px] uppercase font-bold text-stone-500 block">
+                            {lang === 'hi' ? 'प्रकृति' : lang === 'pa' ? 'ਪ੍ਰਕਿਰਤੀ' : 'Prakriti Constitution'}
+                          </span>
+                          <span className="font-bold text-amber-800">
+                            {formatPrakritiForLang(entry.prakriti, lang)}
+                          </span>
                         </div>
                         <div>
-                          <span className="text-[10px] uppercase font-bold text-stone-500 block">Consultation Date</span>
+                          <span className="text-[10px] uppercase font-bold text-stone-500 block">
+                            {lang === 'hi' ? 'परामर्श दिनांक' : lang === 'pa' ? 'ਸਲਾਹ ਮਿਤੀ' : 'Consultation Date'}
+                          </span>
                           <span className="font-mono text-stone-800">{entry.consultationDate}</span>
                         </div>
                       </div>
@@ -1829,8 +1925,16 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                       {/* Chief Complaint */}
                       {entry.primaryComplaint && (
                         <div className="text-xs">
-                          <span className="font-bold text-stone-700 mr-1.5 uppercase tracking-wider text-[11px]">Chief Complaint / Symptoms:</span>
-                          <span className="text-stone-900 italic font-serif">"{entry.primaryComplaint}"</span>
+                          <span className="font-bold text-stone-700 mr-1.5 uppercase tracking-wider text-[11px]">
+                            {lang === 'hi'
+                              ? 'मुख्य शिकायत / लक्षण:'
+                              : lang === 'pa'
+                              ? 'ਮੁੱਖ ਤਕਲੀਫ਼ / ਲੱਛਣ:'
+                              : 'Chief Complaint / Symptoms:'}
+                          </span>
+                          <span className="text-stone-900 italic font-serif">
+                            "{formatComplaintForDisplay(entry.primaryComplaint, lang)}"
+                          </span>
                         </div>
                       )}
 
@@ -1838,9 +1942,15 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                       {entry.customClinicalNotes && (
                         <div className="p-3 bg-teal-50/70 rounded-xl border border-teal-200 text-xs">
                           <span className="font-bold text-teal-900 block text-[10px] uppercase tracking-wider mb-0.5">
-                            Clinical Notes & Observations:
+                            {lang === 'hi'
+                              ? 'नैदानिक टिप्पणियाँ एवं अवलोकन:'
+                              : lang === 'pa'
+                              ? 'ਕਲੀਨਿਕਲ ਨੋਟਸ ਤੇ ਵੇਰਵਾ:'
+                              : 'Clinical Notes & Observations:'}
                           </span>
-                          <p className="text-stone-800 leading-relaxed font-sans">{entry.customClinicalNotes}</p>
+                          <p className="text-stone-800 leading-relaxed font-sans">
+                            {formatClinicalTextForLang(entry.customClinicalNotes, lang)}
+                          </p>
                         </div>
                       )}
 
@@ -1849,20 +1959,32 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                         <div className="flex items-center gap-2">
                           <span className="text-2xl font-serif font-black text-teal-900">℞</span>
                           <span className="text-xs font-bold uppercase tracking-wider text-stone-500">
-                            Prescribed Schüssler Cell Remedy
+                            {lang === 'hi'
+                              ? 'निर्धारित शुस्लर ऊतक लवण'
+                              : lang === 'pa'
+                              ? 'ਸੁਝਾਇਆ ਸ਼ੂਸਲਰ ਟਿਸ਼ੂ ਲੂਣ'
+                              : 'Prescribed Schüssler Cell Remedy'}
                           </span>
                         </div>
 
                         <div className="bg-amber-50/60 p-4 rounded-xl border border-amber-200 flex items-start justify-between gap-4">
                           <div className="space-y-1">
                             <h4 className="text-base font-black text-amber-950 font-serif">
-                              {salt?.latinName}
+                              {salt ? formatSaltLabel(salt.id, lang) : entry.saltId}
                             </h4>
                             <p className="text-xs text-amber-900 font-medium">
-                              Formula: {salt?.chemicalFormula} • Common: {salt?.commonName[lang]}
+                              {lang === 'hi' ? 'सूत्र:' : lang === 'pa' ? 'ਸੂਤਰ:' : 'Formula:'}{' '}
+                              {salt?.chemicalFormula} • {salt?.commonName[lang]}
                             </p>
                             <p className="text-xs text-stone-700 pt-1">
-                              <strong>Dosage & Mode:</strong> {entry.dosageInstructions}
+                              <strong>
+                                {lang === 'hi'
+                                  ? 'मात्रा व सेवन विधि:'
+                                  : lang === 'pa'
+                                  ? 'ਖੁਰਾਕ ਤੇ ਤਰੀਕਾ:'
+                                  : 'Dosage & Mode:'}
+                              </strong>{' '}
+                              {formatDosageForLang(entry.dosageInstructions, lang)}
                             </p>
                           </div>
                           <div className="text-right">
@@ -1870,7 +1992,7 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                               {entry.potency}
                             </span>
                             <p className="text-xs text-stone-600 font-semibold mt-1">
-                              {entry.frequency}
+                              {formatFrequencyForLang(entry.frequency, lang)}
                             </p>
                           </div>
                         </div>
@@ -1879,13 +2001,35 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                       {/* Administration Guidelines */}
                       <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-1 text-[11px] text-stone-700">
                         <p className="font-bold text-stone-800 uppercase tracking-wide text-[10px]">
-                          Vedic & Biochemic Administration Rules:
+                          {lang === 'hi'
+                            ? 'वैदिक एवं बायोकेमिक सेवन नियम:'
+                            : lang === 'pa'
+                            ? 'ਵੈਦਿਕ ਤੇ ਬਾਇਓਕੈਮਿਕ ਸੇਵਨ ਨਿਯਮ:'
+                            : 'Vedic & Biochemic Administration Rules:'}
                         </p>
                         <ul className="list-disc list-inside space-y-0.5 text-stone-600 leading-relaxed">
-                          <li>Take 4 tablets dissolved slowly in a quarter cup of warm water or under tongue.</li>
-                          <li>Administer 15-20 minutes before meals or on an empty mouth.</li>
-                          <li>Strictly avoid camphor, eucalyptus, and strong menthol 30 mins before & after dose.</li>
-                          <li>Maintain clean hydration and keep medicine away from direct sunlight.</li>
+                          {lang === 'hi' ? (
+                            <>
+                              <li>४ गोलियां जीभ के नीचे धीरे-धीरे घोलकर या गुनगुने पानी में घोलकर लें।</li>
+                              <li>भोजन से १५–२० मिनट पहले या स्वच्छ मुंह में सेवन करें।</li>
+                              <li>दवा के ३० मिनट आगे-पीछे कपूर, पुदीना व तेज गंध वाले पदार्थों से बचें।</li>
+                              <li>पर्याप्त स्वच्छ जल पिएं तथा दवा को सीधी धूप से दूर रखें।</li>
+                            </>
+                          ) : lang === 'pa' ? (
+                            <>
+                              <li>4 ਗੋਲੀਆਂ ਜੀਭ ਹੇਠਾਂ ਹੌਲੀ-ਹੌਲੀ ਘੋਲ ਕੇ ਜਾਂ ਕੋਸੇ ਪਾਣੀ ਵਿੱਚ ਘੋਲ ਕੇ ਲਓ।</li>
+                              <li>ਖਾਣੇ ਤੋਂ 15–20 ਮਿੰਟ ਪਹਿਲਾਂ ਸਾਫ਼ ਮੂੰਹ ਨਾਲ ਲਓ।</li>
+                              <li>ਦਵਾਈ ਦੇ 30 ਮਿੰਟ ਅੱਗੇ-ਪਿੱਛੇ ਕਪੂਰ, ਪੁਦੀਨਾ ਤੇ ਤੇਜ਼ ਖੁਸ਼ਬੂ ਤੋਂ ਬਚੋ।</li>
+                              <li>ਲੋੜੀਂਦਾ ਪਾਣੀ ਪੀਓ ਤੇ ਦਵਾਈ ਨੂੰ ਸਿੱਧੀ ਧੁੱਪ ਤੋਂ ਦੂਰ ਰੱਖੋ।</li>
+                            </>
+                          ) : (
+                            <>
+                              <li>Take 4 tablets dissolved slowly in a quarter cup of warm water or under tongue.</li>
+                              <li>Administer 15-20 minutes before meals or on an empty mouth.</li>
+                              <li>Strictly avoid camphor, eucalyptus, and strong menthol 30 mins before & after dose.</li>
+                              <li>Maintain clean hydration and keep medicine away from direct sunlight.</li>
+                            </>
+                          )}
                         </ul>
                       </div>
 
@@ -1893,7 +2037,11 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                       {entry.doseLogs && entry.doseLogs.length > 0 && (
                         <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs space-y-1">
                           <span className="font-bold text-stone-700 block text-[10px] uppercase tracking-wider">
-                            Caregiver Dose Administration Audit Log ({entry.doseLogs.length} Doses Logged):
+                            {lang === 'hi'
+                              ? `खुराक पालन लॉग (${entry.doseLogs.length} खुराक दर्ज):`
+                              : lang === 'pa'
+                              ? `ਖੁਰਾਕ ਲੌਗ (${entry.doseLogs.length} ਖੁਰਾਕਾਂ ਦਰਜ):`
+                              : `Caregiver Dose Administration Audit Log (${entry.doseLogs.length} Doses Logged):`}
                           </span>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[10.5px]">
                             {entry.doseLogs.slice(0, 4).map((dLog, dIdx) => (
@@ -1907,16 +2055,39 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
                       )}
 
                       {/* Follow-up & Vaidya Signature */}
-                      <div className="pt-3 flex items-end justify-between text-xs">
-                        <div>
-                          <p className="font-bold text-stone-700">Clinical Review & Follow-up:</p>
+                      <div className="pt-3 flex items-end justify-between text-xs gap-4">
+                        <div className="min-w-0">
+                          <p className="font-bold text-stone-700">
+                            {lang === 'hi'
+                              ? 'समीक्षा एवं अनुवर्ती परामर्श:'
+                              : lang === 'pa'
+                              ? 'ਸਮੀਖਿਆ ਅਤੇ ਅਗਲੀ ਸਲਾਹ:'
+                              : 'Clinical Review & Follow-up:'}
+                          </p>
                           <p className="text-stone-600 italic text-[11px] mt-0.5">
-                            {entry.followUpNotes || 'Review progress in 14 days or earlier if acute symptoms change.'}
+                            {formatClinicalTextForLang(entry.followUpNotes, lang) ||
+                              (lang === 'hi'
+                                ? '१४ दिन बाद प्रगति की समीक्षा करें या तीव्र लक्षण बदलने पर चिकित्सक से परामर्श लें।'
+                                : lang === 'pa'
+                                ? '14 ਦਿਨਾਂ ਬਾਅਦ ਪ੍ਰਗਤੀ ਦੀ ਸਮੀਖਿਆ ਕਰੋ ਜਾਂ ਗੰਭੀਰ ਲੱਛਣਾਂ ਲਈ ਡਾਕਟਰ ਦੀ ਸਲਾਹ ਲਓ।'
+                                : 'Review progress in 14 days or earlier if acute symptoms change.')}
                           </p>
                         </div>
-                        <div className="text-center pt-6 border-t border-stone-400 min-w-44">
-                          <p className="text-xs font-serif font-bold text-stone-900">Registered Holistic Caregiver</p>
-                          <p className="text-[10px] text-stone-500 font-mono">Biochemic Veda System</p>
+                        <div className="text-center pt-6 border-t border-stone-400 min-w-44 shrink-0">
+                          <p className="text-xs font-serif font-bold text-stone-900">
+                            {lang === 'hi'
+                              ? 'पंजीकृत समग्र देखभालकर्ता'
+                              : lang === 'pa'
+                              ? 'ਰਜਿਸਟਰਡ ਦੇਖਭਾਲਕਰਤਾ'
+                              : 'Registered Holistic Caregiver'}
+                          </p>
+                          <p className="text-[10px] text-stone-500 font-mono">
+                            {lang === 'hi'
+                              ? 'बायोकेमिक वेद प्रणाली'
+                              : lang === 'pa'
+                              ? 'ਬਾਇਓਕੈਮਿਕ ਵੇਦ ਪ੍ਰਣਾਲੀ'
+                              : 'Biochemic Veda System'}
+                          </p>
                         </div>
                       </div>
                     </div>
@@ -1926,8 +2097,20 @@ Follow-up: ${entry.followUpNotes || 'Review after 14 days'}`;
 
               {/* PDF Footer Stamp */}
               <div className="border-t border-stone-200 pt-3 flex items-center justify-between text-[10px] text-stone-400 font-mono">
-                <span>Biochemic Veda PWA Clinical System</span>
-                <span>Generated from Encrypted Caregiver Ledger</span>
+                <span>
+                  {lang === 'hi'
+                    ? 'बायोकेमिक वेद ऑफ़लाइन प्रणाली'
+                    : lang === 'pa'
+                    ? 'ਬਾਇਓਕੈਮਿਕ ਵੇਦ ਆਫ਼ਲਾਈਨ ਪ੍ਰਣਾਲੀ'
+                    : 'Biochemic Veda PWA Clinical System'}
+                </span>
+                <span>
+                  {lang === 'hi'
+                    ? 'एन्क्रिप्टेड स्थानीय दैनिकी से निर्मित'
+                    : lang === 'pa'
+                    ? 'ਏਨਕ੍ਰਿਪਟਡ ਲੋਕਲ ਡਾਇਰੀ ਤੋਂ ਤਿਆਰ'
+                    : 'Generated from Encrypted Caregiver Ledger'}
+                </span>
                 <span>।। सर्वे सन्तु निरामयाः ।।</span>
               </div>
             </div>

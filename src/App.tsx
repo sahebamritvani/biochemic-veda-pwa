@@ -19,7 +19,13 @@ import {
   Loader2,
   ClipboardList,
 } from 'lucide-react';
-import { AssistantNotebookPrefill, Language, ThemeMode, VaultTab } from './types';
+import {
+  AssistantCaseFormPrefill,
+  AssistantNotebookPrefill,
+  Language,
+  ThemeMode,
+  VaultTab,
+} from './types';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -111,7 +117,9 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerSide, setDrawerSide] = useState<'left' | 'right'>('left');
   const [preselectedSaltId, setPreselectedSaltId] = useState<string | undefined>();
+  const [facialInitialStudio, setFacialInitialStudio] = useState<'face' | 'tongue' | 'lab'>('face');
   const [assistantPrefill, setAssistantPrefill] = useState<AssistantNotebookPrefill | null>(null);
+  const [assistantCasePrefill, setAssistantCasePrefill] = useState<AssistantCaseFormPrefill | null>(null);
   const [assistantExternalPrompt, setAssistantExternalPrompt] = useState<{
     text: string;
     timestamp: number;
@@ -252,6 +260,23 @@ export default function App() {
     setAssistantPrefill(prefill);
     setPreselectedSaltId(prefill.saltId);
     setActiveTab('notebook');
+    playChime();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenFacialStudio = (studio: 'face' | 'tongue' | 'lab') => {
+    setFacialInitialStudio(studio);
+    setActiveTab('facial');
+    setDrawerOpen(false);
+    playChime();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleFillCaseFormFromAssistant = (prefill: AssistantCaseFormPrefill) => {
+    setSelectedCaseId(null);
+    setAssistantCasePrefill(prefill);
+    setActiveTab('caseform');
+    setDrawerOpen(false);
     playChime();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -479,6 +504,7 @@ export default function App() {
               key={`facial-${overridesVersion}`}
               lang={lang}
               onNavigateVault={navigateVault}
+              initialStudio={facialInitialStudio}
               onOpenAssistantWithContext={(text) =>
                 setAssistantExternalPrompt({ text, timestamp: Date.now() })
               }
@@ -513,6 +539,7 @@ export default function App() {
               onNavigateVault={navigateVault}
               playChime={playChime}
               initialCaseId={selectedCaseId}
+              assistantCasePrefill={assistantCasePrefill}
             />
           )}
 
@@ -689,7 +716,9 @@ export default function App() {
           lang={lang}
           theme={theme}
           onNavigateVault={navigateVault}
+          onOpenFacialStudio={handleOpenFacialStudio}
           onSaveToRxBook={handleSaveFromAssistant}
+          onFillCaseForm={handleFillCaseFormFromAssistant}
           externalPrompt={assistantExternalPrompt}
           playChime={playChime}
         />

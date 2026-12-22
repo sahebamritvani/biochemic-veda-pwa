@@ -3,6 +3,12 @@ import { Timer, Play, RotateCcw, Check, Coffee, BookmarkPlus } from 'lucide-reac
 import { Language, PatientNotebookEntry } from '../types';
 import { TISSUE_SALTS } from '../data/saltsData';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
+import {
+  formatDosageForLang,
+  formatFrequencyForLang,
+  formatSaltLabel,
+  resolvePatientDemographics,
+} from '../utils/caseRecordFormatting';
 
 interface SmartDosageTimerProps {
   lang: Language;
@@ -59,24 +65,54 @@ export const SmartDosageTimer: React.FC<SmartDosageTimerProps> = ({
   const handleOneTapLog = async () => {
     try {
       const salt = TISSUE_SALTS.find((s) => s.id === selectedSaltId);
+      const dailyFallback =
+        lang === 'hi' ? 'दैनिक खुराक लॉग' : lang === 'pa' ? 'ਰੋਜ਼ਾਨਾ ਖੁਰਾਕ ਲੌਗ' : 'Daily Dose Log';
+      const { patientName, age, gender, prakriti } = resolvePatientDemographics(
+        lang,
+        undefined,
+        dailyFallback
+      );
+      const saltLabel = salt ? formatSaltLabel(salt.id, lang) : selectedSaltId;
+      const complaintPrefix =
+        lang === 'hi'
+          ? 'स्मार्ट टाइमर खुराक'
+          : lang === 'pa'
+          ? 'ਸਮਾਰਟ ਟਾਈਮਰ ਖੁਰਾਕ'
+          : 'Smart Timer Dose';
+      const noteText =
+        lang === 'hi'
+          ? '४५ सेकंड में पूर्णतः घोला गया'
+          : lang === 'pa'
+          ? '45 ਸਕਿੰਟਾਂ ਵਿੱਚ ਪੂਰੀ ਤਰ੍ਹਾਂ ਘੋਲਿਆ ਗਿਆ'
+          : '45s dissolve completed';
+      const followUp =
+        lang === 'hi'
+          ? `स्मार्ट खुराक टाइमर द्वारा दर्ज समय: ${new Date().toLocaleTimeString('hi-IN')}`
+          : lang === 'pa'
+          ? `ਸਮਾਰਟ ਖੁਰਾਕ ਟਾਈਮਰ ਰਾਹੀਂ ਦਰਜ ਸਮਾਂ: ${new Date().toLocaleTimeString('pa-IN')}`
+          : `Logged via Smart Dosage Timer at ${new Date().toLocaleTimeString()}`;
+
       const entry: PatientNotebookEntry = {
         id: 'dose_' + Date.now(),
-        patientName:
-          lang === 'hi' ? 'दैनिक खुराक लॉग' : lang === 'pa' ? 'ਰੋਜ਼ਾਨਾ ਖੁਰਾਕ' : 'Daily Dose Log',
-        age: 30,
-        gender: 'Adult',
-        primaryComplaint: `Smart Timer Dose: ${salt ? salt.latinName : selectedSaltId}`,
+        patientName,
+        age,
+        gender,
+        primaryComplaint: `${complaintPrefix}: ${saltLabel}`,
         saltId: selectedSaltId,
         potency: '6X',
-        frequency: 'Logged dose',
-        dosageInstructions: 'Dissolved sublingually (45s timer); 15 min spacing from food/tea/coffee.',
-        followUpNotes: `Logged via Smart Dosage Timer at ${new Date().toLocaleTimeString()}`,
+        frequency: formatFrequencyForLang('Logged dose', lang),
+        dosageInstructions: formatDosageForLang(
+          'Dissolved sublingually (45s timer); 15 min spacing from food/tea/coffee.',
+          lang
+        ),
+        followUpNotes: followUp,
         consultationDate: new Date().toLocaleDateString(
           lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US',
           { year: 'numeric', month: 'short', day: 'numeric' }
         ),
         updatedAt: new Date().toISOString(),
-        doseLogs: [{ timestamp: new Date().toISOString(), note: '45s dissolve completed' }],
+        prakriti,
+        doseLogs: [{ timestamp: new Date().toISOString(), note: noteText }],
       };
       const existing = (await loadSecureNotebook()) || [];
       await saveSecureNotebook([entry, ...existing]);

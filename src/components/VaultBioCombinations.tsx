@@ -13,6 +13,11 @@ import { BioCombination, Language, PatientNotebookEntry, VaultTab } from '../typ
 import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
 import { TISSUE_SALTS } from '../data/saltsData';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
+import {
+  formatFrequencyForLang,
+  formatSaltLabel,
+  resolvePatientDemographics,
+} from '../utils/caseRecordFormatting';
 
 interface VaultBioCombinationsProps {
   lang: Language;
@@ -59,21 +64,20 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
 
   const handleQuickAddPrescription = async (bc: BioCombination) => {
     try {
-      const profileData = (() => {
-        try {
-          const p = localStorage.getItem('biochem_patient_profile');
-          return p ? JSON.parse(p) : null;
-        } catch {
-          return null;
-        }
-      })();
+      const { patientName, age: patientAge, gender: patientGender, prakriti: patientPrakriti } =
+        resolvePatientDemographics(lang);
 
-      const patientName =
-        profileData?.name?.trim() ||
-        (lang === 'hi' ? 'प्राथमिक रोगी' : lang === 'pa' ? 'ਮੁੱਖ ਮਰੀਜ਼' : 'Primary Patient');
-      const patientAge = Number(profileData?.age) || 35;
-      const patientGender = profileData?.gender || 'Adult';
-      const patientPrakriti = profileData?.prakriti;
+      const bcPrefix =
+        lang === 'hi'
+          ? 'बायो-कॉम्बिनेशन'
+          : lang === 'pa'
+          ? 'ਬਾਇਓ-ਕੰਬੀਨੇਸ਼ਨ'
+          : 'Bio-Combination';
+      const compPrefix =
+        lang === 'hi' ? 'संरचना' : lang === 'pa' ? 'ਬਣਤਰ' : 'Composition';
+      const compText = bc.composition
+        .map((c) => `${formatSaltLabel(c.saltId, lang)} ${c.potency}`)
+        .join(', ');
 
       const newEntry: PatientNotebookEntry = {
         id: 'bc_case_' + Date.now(),
@@ -83,11 +87,9 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
         primaryComplaint: bc.title[lang],
         saltId: bc.composition[0]?.saltId || 'calc-phos',
         potency: '3X',
-        frequency: 'TDS (3 times daily)',
+        frequency: formatFrequencyForLang('TDS (3 times daily)', lang),
         dosageInstructions: bc.dosage[lang],
-        followUpNotes: `Bio-Combination ${bc.code}: ${bc.title[lang]}. Composition: ${bc.composition
-          .map((c) => `${c.saltId} ${c.potency}`)
-          .join(', ')}`,
+        followUpNotes: `${bcPrefix} ${bc.code}: ${bc.title[lang]}. ${compPrefix}: ${compText}`,
         consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
           year: 'numeric',
           month: 'short',

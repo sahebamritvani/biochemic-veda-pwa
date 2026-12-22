@@ -22,6 +22,12 @@ import {
 import { Language, TissueSalt, VaultTab, PatientNotebookEntry } from '../types';
 import { getMergedTissueSalts } from '../utils/adminOverrides';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
+import {
+  formatDosageForLang,
+  formatFrequencyForLang,
+  formatSaltLabel,
+  resolvePatientDemographics,
+} from '../utils/caseRecordFormatting';
 import { DosageBarChart } from './DosageBarChart';
 import { DailyVedicWisdomCard } from './DailyVedicWisdomCard';
 import { SaltImage } from './SaltImage';
@@ -114,34 +120,47 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
 
   const handleQuickAddPrescription = async (salt: TissueSalt) => {
     try {
-      const profileData = (() => {
-        try {
-          const p = localStorage.getItem('biochem_patient_profile');
-          return p ? JSON.parse(p) : null;
-        } catch {
-          return null;
-        }
-      })();
+      const {
+        patientName,
+        age: patientAge,
+        gender: patientGender,
+        preferredPotency,
+        prakriti: patientPrakriti,
+      } = resolvePatientDemographics(lang);
 
-      const patientName =
-        profileData?.name?.trim() ||
-        (lang === 'hi' ? 'प्राथमिक रोगी' : lang === 'pa' ? 'ਮੁੱਖ ਮਰੀਜ਼' : 'Primary Patient');
-      const patientAge = Number(profileData?.age) || 30;
-      const patientGender = profileData?.gender || 'Adult';
-      const patientPotency = profileData?.preferredPotency || '6X';
-      const patientPrakriti = profileData?.prakriti;
+      const validPotencies: PatientNotebookEntry['potency'][] = ['3X', '6X', '12X', '30X', '200X'];
+      const patientPotency: PatientNotebookEntry['potency'] = validPotencies.includes(
+        preferredPotency as PatientNotebookEntry['potency']
+      )
+        ? (preferredPotency as PatientNotebookEntry['potency'])
+        : '6X';
+      const fallbackComplaint =
+        lang === 'hi'
+          ? 'ऊतक खनिज संतुलन'
+          : lang === 'pa'
+          ? 'ਟਿਸ਼ੂ ਖਣਿਜ ਸੰਤੁਲਨ'
+          : 'Tissue mineral equilibrium';
+      const followUpNote =
+        lang === 'hi'
+          ? `पोथी पत्र #${salt.number} से जोड़ा गया: ${formatSaltLabel(salt.id, 'hi')}`
+          : lang === 'pa'
+          ? `ਪੋਥੀ ਪੱਤਰ #${salt.number} ਤੋਂ ਜੋੜਿਆ ਗਿਆ: ${formatSaltLabel(salt.id, 'pa')}`
+          : `Quick Added from Pothi Folio #${salt.number} (${salt.latinName})`;
 
       const newEntry: PatientNotebookEntry = {
         id: 'case_' + Date.now(),
         patientName,
         age: patientAge,
         gender: patientGender,
-        primaryComplaint: salt.guidingSymptoms[lang][0] || 'Tissue mineral equilibrium',
+        primaryComplaint: salt.guidingSymptoms[lang][0] || fallbackComplaint,
         saltId: salt.id,
         potency: patientPotency,
-        frequency: 'TDS (3 times daily)',
-        dosageInstructions: '4 tablets dissolved in lukewarm water before meals',
-        followUpNotes: `Quick Added from Pothi Folio #${salt.number} (${salt.latinName})`,
+        frequency: formatFrequencyForLang('TDS (3 times daily)', lang),
+        dosageInstructions: formatDosageForLang(
+          '4 tablets dissolved in lukewarm water before meals',
+          lang
+        ),
+        followUpNotes: followUpNote,
         consultationDate: new Date().toLocaleDateString(lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US', {
           year: 'numeric',
           month: 'short',

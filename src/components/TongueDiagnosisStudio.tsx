@@ -26,6 +26,12 @@ import {
 import { TISSUE_SALTS } from '../data/saltsData';
 import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
+import {
+  buildTongueComplaintText,
+  formatFrequencyForLang,
+  formatSaltLabel,
+  resolvePatientDemographics,
+} from '../utils/caseRecordFormatting';
 import { SaltImage } from './SaltImage';
 import { EmergencySafetyBanner } from './EmergencySafetyBanner';
 import { speakText, stopTts } from '../utils/speechTts';
@@ -278,43 +284,46 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
   const handleSaveToJournal = async () => {
     if (!report.hasEvidence || report.topSalts.length === 0) return;
     try {
-      const profileData = (() => {
-        try {
-          const p = localStorage.getItem('biochem_patient_profile');
-          return p ? JSON.parse(p) : null;
-        } catch {
-          return null;
-        }
-      })();
-      const signText = selectedSigns
-        .map((id) => TONGUE_SIGNS.find((s) => s.id === id)?.shortLabel[lang] || id)
-        .join(', ');
+      const { patientName, age, gender, prakriti } = resolvePatientDemographics(lang);
       const primarySalt = report.topSalts[0];
+      const bcPrefix =
+        lang === 'hi'
+          ? 'बायो-कॉम्बिनेशन'
+          : lang === 'pa'
+          ? 'ਬਾਇਓ-ਕੰਬੀਨੇਸ਼ਨ'
+          : 'Bio-Combination';
+      const bcEmpty =
+        lang === 'hi' ? 'कोई नहीं' : lang === 'pa' ? 'ਕੋਈ ਨਹੀਂ' : 'None';
+      const saltSummary = report.topSalts
+        .map((s) => formatSaltLabel(s.saltId, lang, s.role))
+        .join(', ');
       const entry: PatientNotebookEntry = {
         id: 'tongue_scan_' + Date.now(),
-        patientName:
-          profileData?.name?.trim() ||
-          (lang === 'hi' ? 'प्राथमिक रोगी' : lang === 'pa' ? 'ਮੁੱਖ ਮਰੀਜ਼' : 'Primary Patient'),
-        age: Number(profileData?.age) || 35,
-        gender: profileData?.gender || 'Adult',
-        primaryComplaint:
-          (lang === 'hi' ? 'जिह्वा परीक्षण: ' : lang === 'pa' ? 'ਜੀਭ ਜਾਂਚ: ' : 'Tongue Diagnosis: ') + signText,
+        patientName,
+        age,
+        gender,
+        primaryComplaint: buildTongueComplaintText(
+          selectedSigns,
+          (id) => TONGUE_SIGNS.find((s) => s.id === id)?.shortLabel[lang] || id,
+          lang
+        ),
         saltId: primarySalt.saltId,
         potency: '6X',
-        frequency: 'TDS (3 times daily)',
+        frequency: formatFrequencyForLang('TDS (3 times daily)', lang),
         dosageInstructions:
           lang === 'hi'
-            ? '4 गोलियां गुनगुने पानी में घोलकर (शिशुओं हेतु पूर्णतः पानी में घोलें)'
+            ? '४ गोलियां गुनगुने पानी में घोलकर (शिशुओं हेतु पूर्णतः पानी में घोलें)'
             : lang === 'pa'
-            ? '4 ਗੋਲੀਆਂ ਕੋਸੇ ਪਾਣੀ ਵਿੱਚ ਘੋਲ ਕੇ'
-            : '4 tablets dissolved in warm water',
-        followUpNotes: `BC: ${report.bioCombinations.join(', ') || 'None'} | ${report.summary[lang]}`,
+            ? '4 ਗੋਲੀਆਂ ਕੋਸੇ ਪਾਣੀ ਵਿੱਚ ਘੋਲ ਕੇ (ਬੱਚਿਆਂ ਲਈ ਪੂਰੀ ਤਰ੍ਹਾਂ ਘੋਲੋ)'
+            : '4 tablets dissolved in warm water (fully dissolve for children)',
+        followUpNotes: `${saltSummary} | ${bcPrefix}: ${report.bioCombinations.join(', ') || bcEmpty}`,
         consultationDate: new Date().toLocaleDateString(
           lang === 'hi' ? 'hi-IN' : lang === 'pa' ? 'pa-IN' : 'en-US',
           { year: 'numeric', month: 'short', day: 'numeric' }
         ),
         updatedAt: new Date().toISOString(),
-        prakriti: profileData?.prakriti,
+        prakriti,
+        customClinicalNotes: report.summary[lang],
       };
       const existing = (await loadSecureNotebook()) || [];
       await saveSecureNotebook([entry, ...existing]);

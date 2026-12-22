@@ -223,6 +223,20 @@ export interface AssistantNotebookPrefill {
   timestamp: number;
 }
 
+export interface AssistantCaseFormPrefill {
+  chiefComplaint: string;
+  modalitiesText?: string;
+  onsetAndCourse?: string;
+  tongueCoating?: string[];
+  dischargeAppearance?: string[];
+  ameliorations?: string[];
+  aggravations?: string[];
+  potencyBioCombNotes: string;
+  dietRegimenAdvice: string;
+  ageGroupHint?: 'infant' | 'child' | 'adult' | 'senior';
+  timestamp: number;
+}
+
 export type FacialZoneKey =
   | 'forehead'
   | 'eyes'

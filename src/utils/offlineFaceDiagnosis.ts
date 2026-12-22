@@ -9,6 +9,7 @@ import {
   FacialZoneMetrics,
   LocalizedString,
 } from '../types';
+import { formatSaltLabel } from './caseRecordFormatting';
 
 export interface FaceSignChipDefinition {
   id: FaceSignChipId;
@@ -917,19 +918,19 @@ export function buildFaceDiagnosisReport(
     };
   });
 
-  const primaryNames = topSalts
-    .filter((s) => s.role === 'primary')
-    .map((s) => s.saltId.replace('-', ' ').toUpperCase())
-    .join(' & ');
+  const primarySaltIds = topSalts.filter((s) => s.role === 'primary').map((s) => s.saltId);
+  const primaryNamesEn = primarySaltIds.map((id) => formatSaltLabel(id, 'en')).join(' & ');
+  const primaryNamesHi = primarySaltIds.map((id) => formatSaltLabel(id, 'hi')).join(' एवं ');
+  const primaryNamesPa = primarySaltIds.map((id) => formatSaltLabel(id, 'pa')).join(' ਅਤੇ ');
 
   return {
     engine,
     analyzedAt: new Date().toISOString(),
     lighting,
     summary: {
-      en: `Based on ${activeChips.length} active facial indicator(s), your profile highlights ${primaryNames || 'constitutional balance'} for further study in Pothi Patra.`,
-      hi: `${activeChips.length} सक्रिय मुखाकृति संकेतों के आधार पर आपका विवरण मुख्य रूप से ${primaryNames || 'संतुलन'} की ओर संकेत करता है।`,
-      pa: `${activeChips.length} ਸਰਗਰਮ ਚਿਹਰਾ ਸੰਕੇਤਾਂ ਦੇ ਅਧਾਰ ਤੇ ਤੁਹਾਡਾ ਵੇਰਵਾ ਮੁੱਖ ਤੌਰ ਤੇ ${primaryNames || 'ਸੰਤੁਲਨ'} ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ।`,
+      en: `Based on ${activeChips.length} active facial indicator(s), your profile highlights ${primaryNamesEn || 'constitutional balance'} for further study in Pothi Patra.`,
+      hi: `${activeChips.length} सक्रिय मुखाकृति संकेतों के आधार पर आपका विवरण मुख्य रूप से ${primaryNamesHi || 'संतुलन'} की ओर संकेत करता है।`,
+      pa: `${activeChips.length} ਸਰਗਰਮ ਚਿਹਰਾ ਸੰਕੇਤਾਂ ਦੇ ਅਧਾਰ ਤੇ ਤੁਹਾਡਾ ਵੇਰਵਾ ਮੁੱਖ ਤੌਰ ਤੇ ${primaryNamesPa || 'ਸੰਤੁਲਨ'} ਵੱਲ ਇਸ਼ਾਰਾ ਕਰਦਾ ਹੈ।`,
     },
     detectedChipIds: activeChipIds,
     topSalts,

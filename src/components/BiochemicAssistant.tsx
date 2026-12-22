@@ -1053,7 +1053,7 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
 
   const launcherStyle: React.CSSProperties = launcherPos
     ? { left: `${launcherPos.x}px`, top: `${launcherPos.y}px`, touchAction: 'none' }
-    : { left: '12px', bottom: '24px', touchAction: 'none' };
+    : { left: '12px', bottom: '135px', touchAction: 'none' };
 
   return (
     <>
@@ -1077,9 +1077,9 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
         aria-label={t.title}
         title={t.title}
       >
-        <span className="w-11 h-11 rounded-full bg-white border-2 border-amber-500/80 shadow-xl flex items-center justify-center overflow-hidden p-0.5 transition-transform group-hover:scale-105 group-active:scale-95">
+        <span className="w-11 h-11 rounded-full bg-[var(--bg-card)]/95 border-2 border-amber-500/70 shadow-xl flex items-center justify-center overflow-hidden p-0.5 transition-transform group-hover:scale-105 group-active:scale-95">
           <img
-            src="/veda-logo-badge.jpg"
+            src="/images/biochemic-lotus-mortar-3d.png"
             alt={t.launcher}
             draggable={false}
             className="w-full h-full object-contain rounded-full pointer-events-none"

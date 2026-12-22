@@ -123,9 +123,9 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="flex items-center justify-between pb-2.5 border-b border-[var(--border-color)]">
                 <div className="flex items-center gap-2">
                   <img
-                    src="/veda-logo-badge.jpg"
+                    src="/images/biochemic-lotus-mortar-3d.png"
                     alt="Biochemic Veda"
-                    className="w-7 h-7 rounded-full border border-amber-500/60 bg-white object-contain p-0.5 shrink-0"
+                    className="w-8 h-8 rounded-full border border-amber-500/50 bg-transparent object-contain p-0.5 shrink-0"
                   />
                   <h2 className="text-sm sm:text-base font-bold font-serif text-[var(--text-main)]">
                     {labels.settingsTitle}
@@ -281,64 +281,67 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      {/* 1. FROZEN TOP-MOST CENTER BAR ACROSS THE ENTIRE APP — ONLY ।।सत्यनाम।। */}
-      <div
-        role="banner"
-        className="sticky top-0 z-50 w-full bg-[#064e3b] border-b border-amber-400/35 shadow-xs pt-[env(safe-area-inset-top)]"
-      >
-        <div className="h-10 flex items-center justify-center px-4">
-          <span className="font-serif text-base sm:text-lg font-bold tracking-widest text-amber-200 select-none">
-            ।।सत्यनाम।।
-          </span>
-        </div>
-      </div>
-
-      {/* 2. MOVABLE TOP HEADER BAR (scrolls with page): 3-line menu icon + App Icon | User Settings */}
-      <header className="relative z-30 w-full border-b bg-[var(--bg-card)] border-[var(--border-color)] shadow-xs transition-colors duration-300">
-        <div className="max-w-4xl mx-auto px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
-          {/* Left Group: 3-Line Side Menu Icon + Golden Lotus App Icon + App Title */}
-          <div className="flex items-center gap-2 min-w-0">
-            {onOpenMenu && (
-              <button
-                type="button"
-                onClick={onOpenMenu}
-                className="w-10 h-10 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-amber-500 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
-                aria-label={labels.menu}
-                title={labels.menu}
-              >
-                <Menu className="w-5 h-5 text-amber-700 dark:text-amber-300" />
-              </button>
-            )}
-
-            <img
-              src="/veda-logo-badge.jpg"
-              alt={labels.appName}
-              className="w-10 h-10 rounded-full border-2 border-amber-500/75 bg-white object-contain p-0.5 shadow-xs shrink-0"
-            />
-
-            <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-black font-serif tracking-wide text-[var(--text-main)] truncate leading-tight">
-                {labels.appName}
-              </h1>
-              <p className="text-[10.5px] sm:text-xs text-[var(--text-muted)] truncate leading-tight">
-                {labels.subtitle}
-              </p>
-            </div>
+      {/* FROZEN TOP NAVIGATION SUITE: ।।सत्यनाम।। Bar + App Icon Bar with ☰ and User Settings */}
+      <div className="sticky top-0 z-40 w-full shadow-sm bg-[var(--bg-card)]">
+        {/* 1. TOP-MOST CENTER FREEZE BAR ACROSS THE ENTIRE APP — ONLY ।।सत्यनाम।। */}
+        <div
+          role="banner"
+          className="w-full bg-[#064e3b] border-b border-amber-400/35 shadow-xs pt-[env(safe-area-inset-top)]"
+        >
+          <div className="h-9 sm:h-10 flex items-center justify-center px-4">
+            <span className="font-serif text-base sm:text-lg font-bold tracking-widest text-amber-200 select-none">
+              ।।सत्यनाम।।
+            </span>
           </div>
-
-          {/* Right Group: User Settings Button */}
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-amber-500 transition-colors cursor-pointer shrink-0 flex items-center gap-1.5"
-            aria-label={labels.settingsTitle}
-            title={labels.settingsTitle}
-          >
-            <Settings className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
-            <span className="text-xs font-bold hidden sm:inline">{labels.settings}</span>
-          </button>
         </div>
-      </header>
+
+        {/* 2. FROZEN APP ICON & USER SETTINGS BAR (stays frozen with top banner) */}
+        <header className="w-full border-b border-[var(--border-color)] bg-[var(--bg-card)] transition-colors duration-300">
+          <div className="max-w-4xl mx-auto px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
+            {/* Left Group: 3-Line Side Menu Icon + Golden Lotus App Icon + App Title */}
+            <div className="flex items-center gap-2 min-w-0">
+              {onOpenMenu && (
+                <button
+                  type="button"
+                  onClick={onOpenMenu}
+                  className="w-10 h-10 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-amber-500 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
+                  aria-label={labels.menu}
+                  title={labels.menu}
+                >
+                  <Menu className="w-5 h-5 text-amber-700 dark:text-amber-300" />
+                </button>
+              )}
+
+              <img
+                src="/images/biochemic-lotus-mortar-3d.png"
+                alt={labels.appName}
+                className="w-11 h-11 rounded-full border border-amber-500/45 bg-transparent object-contain shrink-0 drop-shadow-xs"
+              />
+
+              <div className="min-w-0">
+                <h1 className="text-sm sm:text-base font-black font-serif tracking-wide text-[var(--text-main)] truncate leading-tight">
+                  {labels.appName}
+                </h1>
+                <p className="text-[10.5px] sm:text-xs text-[var(--text-muted)] truncate leading-tight">
+                  {labels.subtitle}
+                </p>
+              </div>
+            </div>
+
+            {/* Right Group: User Settings Button */}
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-amber-500 transition-colors cursor-pointer shrink-0 flex items-center gap-1.5"
+              aria-label={labels.settingsTitle}
+              title={labels.settingsTitle}
+            >
+              <Settings className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
+              <span className="text-xs font-bold hidden sm:inline">{labels.settings}</span>
+            </button>
+          </div>
+        </header>
+      </div>
 
       {settingsModal}
     </>

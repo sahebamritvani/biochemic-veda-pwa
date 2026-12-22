@@ -340,9 +340,9 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
           <div>
             <div className="flex items-center gap-2.5">
               <img
-                src="/veda-logo-badge.jpg"
+                src="/images/biochemic-lotus-mortar-3d.png"
                 alt="Biochemic Veda"
-                className="w-10 h-10 rounded-full border-2 border-amber-500/70 bg-white object-contain p-0.5 shadow-xs shrink-0"
+                className="w-12 h-12 rounded-full border border-amber-500/45 bg-transparent object-contain shrink-0 drop-shadow-xs"
               />
               <h2 className="text-base sm:text-lg font-black font-serif text-[var(--text-main)]">
                 {labels.vaultTitle}

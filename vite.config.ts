@@ -14,9 +14,10 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         includeAssets: [
           'manifest.json',
+          'manifest.webmanifest',
           'favicon.ico',
           'apple-touch-icon.png',
-          'veda-logo-badge.jpg',
+          'images/biochemic-lotus-mortar-3d.png',
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
@@ -62,8 +63,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
     ],

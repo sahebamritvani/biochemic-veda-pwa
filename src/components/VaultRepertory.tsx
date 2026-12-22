@@ -233,8 +233,12 @@ export const VaultRepertory: React.FC<VaultRepertoryProps> = ({
       <div className="p-3.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="p-1 rounded-md bg-teal-500/10 text-teal-700 text-sm">🎯</span>
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/images/biochemic-lotus-mortar-3d.png"
+                alt="Biochemic Remedy Finder"
+                className="w-11 h-11 rounded-full border border-amber-500/45 bg-transparent object-contain shrink-0 drop-shadow-xs"
+              />
               <h2 className="text-base sm:text-lg font-black font-serif text-[var(--text-main)]">
                 {labels.title}
               </h2>

@@ -404,16 +404,16 @@ export interface AnalyzedSaltMatch {
 
 export function analyzeCaseIndicators(record: BiochemicCaseRecord): AnalyzedSaltMatch[] {
   const buckets: Array<{ selected: string[]; catalog: CaseIndicatorOption[] }> = [
-    { selected: record.tongueCoating, catalog: TONGUE_COATING_OPTIONS },
-    { selected: record.tongueMoisture, catalog: TONGUE_MOISTURE_OPTIONS },
-    { selected: record.dischargeType, catalog: DISCHARGE_TYPE_OPTIONS },
-    { selected: record.dischargeAppearance, catalog: DISCHARGE_APPEARANCE_OPTIONS },
-    { selected: record.facialComplexion, catalog: FACIAL_COMPLEXION_OPTIONS },
-    { selected: record.skinTexture, catalog: SKIN_TEXTURE_OPTIONS },
-    { selected: record.thermalReaction, catalog: THERMAL_REACTION_OPTIONS },
-    { selected: record.aggravations, catalog: AGGRAVATION_OPTIONS },
-    { selected: record.ameliorations, catalog: AMELIORATION_OPTIONS },
-    { selected: record.temperaments, catalog: TEMPERAMENT_OPTIONS },
+    { selected: Array.isArray(record.tongueCoating) ? record.tongueCoating : [], catalog: TONGUE_COATING_OPTIONS },
+    { selected: Array.isArray(record.tongueMoisture) ? record.tongueMoisture : [], catalog: TONGUE_MOISTURE_OPTIONS },
+    { selected: Array.isArray(record.dischargeType) ? record.dischargeType : [], catalog: DISCHARGE_TYPE_OPTIONS },
+    { selected: Array.isArray(record.dischargeAppearance) ? record.dischargeAppearance : [], catalog: DISCHARGE_APPEARANCE_OPTIONS },
+    { selected: Array.isArray(record.facialComplexion) ? record.facialComplexion : [], catalog: FACIAL_COMPLEXION_OPTIONS },
+    { selected: Array.isArray(record.skinTexture) ? record.skinTexture : [], catalog: SKIN_TEXTURE_OPTIONS },
+    { selected: Array.isArray(record.thermalReaction) ? record.thermalReaction : [], catalog: THERMAL_REACTION_OPTIONS },
+    { selected: Array.isArray(record.aggravations) ? record.aggravations : [], catalog: AGGRAVATION_OPTIONS },
+    { selected: Array.isArray(record.ameliorations) ? record.ameliorations : [], catalog: AMELIORATION_OPTIONS },
+    { selected: Array.isArray(record.temperaments) ? record.temperaments : [], catalog: TEMPERAMENT_OPTIONS },
   ];
 
   const matchMap = new Map<string, CaseIndicatorOption[]>();

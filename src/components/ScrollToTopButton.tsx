@@ -9,7 +9,7 @@ interface ScrollToTopButtonProps {
   lang?: Language;
 }
 
-const DEFAULT_BOTTOM = 24;
+const DEFAULT_BOTTOM = 135;
 const DEFAULT_RIGHT = 12;
 
 export const ScrollToTopButton: React.FC<ScrollToTopButtonProps> = ({

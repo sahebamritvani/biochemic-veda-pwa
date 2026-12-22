@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  ClipboardList,
   ChevronDown,
   ChevronUp,
   ChevronLeft,
@@ -822,10 +821,12 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
       {/* Header & Top Action Bar */}
       <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex items-start gap-2.5">
-            <div className="p-2 rounded-xl bg-teal-800/15 text-teal-800 dark:text-teal-300 shrink-0">
-              <ClipboardList className="w-5 h-5" />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/images/biochemic-lotus-mortar-3d.png"
+              alt="Biochemic Veda"
+              className="w-12 h-12 rounded-full border border-amber-500/45 bg-transparent object-contain shrink-0 drop-shadow-xs"
+            />
             <div>
               <h2 className="text-base sm:text-lg font-black font-serif text-[var(--text-main)]">
                 {t.title}
@@ -952,7 +953,7 @@ export const VaultCaseForm: React.FC<VaultCaseFormProps> = ({
                         </span>
                       </p>
                       <p className="text-[10px] text-[var(--text-muted)]">
-                        {item.date} · {item.complaints[0]?.locationTissue || '—'}
+                        {item.date} · {item.complaints?.[0]?.locationTissue || '—'}
                       </p>
                     </button>
 

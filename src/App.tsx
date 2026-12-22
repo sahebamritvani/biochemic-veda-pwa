@@ -14,7 +14,6 @@ import {
   User,
   Layers,
   Eye,
-  Menu,
   X,
   Sparkles,
   Loader2,
@@ -239,6 +238,9 @@ export default function App() {
   const navigateVault = (tab: VaultTab, saltId?: string) => {
     setActiveTab(tab);
     setDrawerOpen(false);
+    if (tab !== 'caseform') {
+      setSelectedCaseId(null);
+    }
     if (saltId) {
       setPreselectedSaltId(saltId);
     }
@@ -546,101 +548,109 @@ export default function App() {
         <Footer lang={lang} />
       </main>
 
-      {/* Clean Full-Height Side Menu Drawer (Left from Header ☰, Right from bottom-right अन्य) */}
-      {drawerOpen && (
-        <div
-          className={`fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex ${
-            drawerSide === 'left' ? 'justify-start' : 'justify-end'
+      {/* Clean Full-Height Side Menu Drawer with Smooth Slide Motion & Fluid Scrolling */}
+      <div
+        className={`fixed inset-0 z-50 transition-opacity duration-300 ${
+          drawerOpen
+            ? 'opacity-100 pointer-events-auto bg-black/55 backdrop-blur-xs'
+            : 'opacity-0 pointer-events-none bg-black/0'
+        }`}
+        onClick={() => setDrawerOpen(false)}
+        aria-hidden={!drawerOpen}
+      >
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label={tabLabels.moreHeading}
+          onClick={(e) => e.stopPropagation()}
+          className={`fixed top-0 bottom-0 ${
+            drawerSide === 'left' ? 'left-0 border-r' : 'right-0 border-l'
+          } w-72 sm:w-80 max-w-[85vw] h-full bg-[var(--bg-card)] border-[var(--border-color)] shadow-2xl flex flex-col p-4 pb-[max(1rem,env(safe-area-inset-bottom))] transition-transform duration-300 ease-out transform ${
+            drawerOpen
+              ? 'translate-x-0'
+              : drawerSide === 'left'
+              ? '-translate-x-full'
+              : 'translate-x-full'
           }`}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDrawerOpen(false);
-          }}
         >
-          <aside
-            aria-label={tabLabels.moreHeading}
-            className={`h-full w-72 sm:w-80 bg-[var(--bg-card)] ${
-              drawerSide === 'left' ? 'border-r' : 'border-l'
-            } border-[var(--border-color)] shadow-2xl flex flex-col justify-between p-4 pb-[max(1rem,env(safe-area-inset-bottom))]`}
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--border-color)]">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <img
-                    src="/veda-logo-badge.jpg"
-                    alt="Biochemic Veda"
-                    className="w-8 h-8 rounded-full border border-amber-500/60 bg-white object-contain p-0.5 shrink-0"
-                  />
-                  <h3 className="text-sm sm:text-base font-bold font-serif text-[var(--text-main)] truncate">
-                    {tabLabels.moreHeading}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(false)}
-                  className="min-w-[40px] min-h-[40px] rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer shrink-0"
-                  aria-label="Close"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+          {/* Top Header (Pinned, Shrink-0) */}
+          <div className="flex items-center justify-between pb-3 border-b border-[var(--border-color)] shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img
+                src="/images/biochemic-lotus-mortar-3d.png"
+                alt="Biochemic Veda"
+                className="w-9 h-9 rounded-full border border-amber-500/50 bg-transparent object-contain shrink-0"
+              />
+              <h3 className="text-sm sm:text-base font-bold font-serif text-[var(--text-main)] truncate">
+                {tabLabels.moreHeading}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              className="min-w-[40px] min-h-[40px] rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer shrink-0"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
 
-              <div className="flex-1 overflow-y-auto custom-scrollbar space-y-3 pr-0.5">
-                <div className="divide-y divide-[var(--border-color)]">
-                  {primaryDrawerItems.map(({ id, label, Icon }) => {
-                    const isActive = activeTab === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => navigateVault(id)}
-                        className={`w-full min-h-[48px] px-2.5 flex items-center gap-3 text-left text-sm font-medium cursor-pointer transition-colors ${
-                          isActive
-                            ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/10 rounded-xl'
-                            : 'text-[var(--text-main)] hover:bg-[var(--bg-card-sub)]'
-                        }`}
-                      >
-                        <Icon className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
-                        <span>{label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="pt-2 border-t border-[var(--border-color)] divide-y divide-[var(--border-color)]">
-                  {drawerItems.map(({ id, label, Icon }) => {
-                    const isActive = activeTab === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => navigateVault(id)}
-                        className={`w-full min-h-[48px] px-2.5 flex items-center gap-3 text-left text-sm font-medium cursor-pointer transition-colors ${
-                          isActive
-                            ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/10 rounded-xl'
-                            : 'text-[var(--text-main)] hover:bg-[var(--bg-card-sub)]'
-                        }`}
-                      >
-                        <Icon className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
-                        <span>{label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+          {/* Middle Navigation Section (Flex-1, Scrollable, Fluid Movement) */}
+          <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar py-3 space-y-3 pr-1">
+            <div className="divide-y divide-[var(--border-color)]">
+              {primaryDrawerItems.map(({ id, label, Icon }) => {
+                const isActive = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => navigateVault(id)}
+                    className={`w-full min-h-[48px] px-2.5 flex items-center gap-3 text-left text-sm font-medium cursor-pointer transition-colors ${
+                      isActive
+                        ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/10 rounded-xl'
+                        : 'text-[var(--text-main)] hover:bg-[var(--bg-card-sub)]'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Bottom-Left Muted Version Number (Single Concealed Trigger for Admin PIN 7777) */}
-            <div className="pt-3 border-t border-[var(--border-color)] flex items-center justify-start">
-              <span
-                onClick={handleVersionTap}
-                className="text-[11px] font-mono text-[var(--text-muted)]/65 select-none"
-              >
-                {APP_VERSION_LABEL}
-              </span>
+            <div className="pt-2 border-t border-[var(--border-color)] divide-y divide-[var(--border-color)]">
+              {drawerItems.map(({ id, label, Icon }) => {
+                const isActive = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => navigateVault(id)}
+                    className={`w-full min-h-[48px] px-2.5 flex items-center gap-3 text-left text-sm font-medium cursor-pointer transition-colors ${
+                      isActive
+                        ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/10 rounded-xl'
+                        : 'text-[var(--text-main)] hover:bg-[var(--bg-card-sub)]'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
             </div>
-          </aside>
-        </div>
-      )}
+          </div>
+
+          {/* Bottom-Left Muted Version Number (Single Concealed Trigger for Admin PIN 7777) */}
+          <div className="pt-3 border-t border-[var(--border-color)] flex items-center justify-start shrink-0">
+            <span
+              onClick={handleVersionTap}
+              className="text-[11px] font-mono text-[var(--text-muted)]/65 select-none cursor-pointer"
+            >
+              {APP_VERSION_LABEL}
+            </span>
+          </div>
+        </aside>
+      </div>
 
       {/* Lazy-Loaded Concealed Admin Injector */}
       {adminOpen && (

@@ -81,9 +81,9 @@ export const DailyVedicWisdomCard: React.FC<DailyVedicWisdomCardProps> = ({
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2.5">
           <img
-            src="/veda-logo-badge.jpg"
+            src="/images/biochemic-lotus-mortar-3d.png"
             alt="Biochemic Veda"
-            className="w-11 h-11 rounded-full border-2 border-amber-500/80 bg-white object-contain p-0.5 shadow-sm shrink-0"
+            className="w-12 h-12 rounded-full border border-amber-500/50 bg-transparent object-contain shrink-0 drop-shadow-xs"
           />
           <div>
             <div className="flex items-center gap-1.5">

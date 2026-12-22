@@ -257,7 +257,7 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
         modalities: '',
         concomitants: '',
       }))
-    : record.complaints.length > 0
+    : Array.isArray(record.complaints) && record.complaints.length > 0
     ? record.complaints
     : [
         {
@@ -271,6 +271,8 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
       ];
 
   const blankLine = (text?: string) => (isBlank || !text?.trim() ? '\u00A0' : text);
+
+  if (typeof document === 'undefined') return null;
 
   return createPortal(
     <div className="a4-print-portal fixed inset-0 z-[130] bg-black/75 backdrop-blur-xs flex flex-col items-center overflow-y-auto p-3 sm:p-6">
@@ -312,15 +314,22 @@ export const CaseFormA4PrintSheet: React.FC<CaseFormA4PrintSheetProps> = ({
       {/* Printable A4 Sheet */}
       <div className="a4-sheet w-full max-w-[210mm] bg-white text-stone-900 p-5 sm:p-7 rounded-lg shadow-2xl border border-stone-300 space-y-3 text-[11px] leading-snug">
         {/* Sheet Header */}
-        <div className="border-b-2 border-teal-900 pb-2.5 flex items-start justify-between gap-4">
-          <div>
-            <p className="text-[9px] font-bold tracking-wider text-amber-800 uppercase">
-              {labels.sacredLine}
-            </p>
-            <h1 className="text-base sm:text-lg font-serif font-black text-teal-950 tracking-wide">
-              {labels.sheetTitle}
-            </h1>
-            <p className="text-[10px] text-stone-600">{labels.sheetSub}</p>
+        <div className="border-b-2 border-teal-900 pb-2.5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <img
+              src="/images/biochemic-lotus-mortar-3d.png"
+              alt="Biochemic Veda"
+              className="w-14 h-14 object-contain shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="text-[9px] font-bold tracking-wider text-amber-800 uppercase">
+                {labels.sacredLine}
+              </p>
+              <h1 className="text-base sm:text-lg font-serif font-black text-teal-950 tracking-wide">
+                {labels.sheetTitle}
+              </h1>
+              <p className="text-[10px] text-stone-600">{labels.sheetSub}</p>
+            </div>
           </div>
           <div className="text-right text-[10px] font-mono space-y-0.5 shrink-0 min-w-36">
             <div>

@@ -12,6 +12,7 @@ import {
 import { FacialSign, Language, PatientNotebookEntry, VaultTab } from '../types';
 import { FACIAL_SIGNS } from '../data/facialSignsData';
 import { TISSUE_SALTS } from '../data/saltsData';
+import { getMergedFacialSigns } from '../utils/adminOverrides';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
 import {
   formatDosageForLang,
@@ -50,6 +51,7 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [quickAddedSignId, setQuickAddedSignId] = useState<string | null>(null);
   const [showQuickFaceTable, setShowQuickFaceTable] = useState<boolean>(false);
+  const allFacialSigns = getMergedFacialSigns();
 
   const zones = [
     { id: 'all', icon: '👤', label: { en: 'All Zones', hi: 'समस्त मुखमंडल', pa: 'ਸਾਰਾ ਚਿਹਰਾ' } },
@@ -61,7 +63,7 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
     { id: 'complexion_skin', icon: '✨', label: { en: 'Complexion & Skin', hi: 'मुख-कांति व त्वचा', pa: 'ਚਿਹਰੇ ਦਾ ਰੰਗ' } },
   ];
 
-  const filteredSigns = FACIAL_SIGNS.filter((fs) => {
+  const filteredSigns = (allFacialSigns.length ? allFacialSigns : FACIAL_SIGNS).filter((fs) => {
     if (activeZone !== 'all' && fs.zone !== activeZone) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase().trim();

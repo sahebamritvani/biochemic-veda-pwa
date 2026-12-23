@@ -125,7 +125,7 @@ export default function App() {
     timestamp: number;
   } | null>(null);
 
-  // Concealed Admin Injector Modal (only triggered by 7 rapid taps in 3s on drawer v1.0.0)
+  // Concealed Admin Injector Modal (purely client-side: 7 rapid taps in 4s on drawer v1.0.0)
   const [adminOpen, setAdminOpen] = useState(false);
   const [overridesVersion, setOverridesVersion] = useState(0);
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
@@ -281,10 +281,10 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Single strictly-concealed admin trigger: 7 rapid taps within 3s on drawer v1.0.0
+  // Single strictly-concealed admin trigger: 7 rapid taps within 4s on drawer v1.0.0
   const handleVersionTap = () => {
     const now = Date.now();
-    const recent = versionTapTimesRef.current.filter((t) => now - t <= 3000);
+    const recent = versionTapTimesRef.current.filter((t) => now - t <= 4000);
     recent.push(now);
     versionTapTimesRef.current = recent;
     if (recent.length >= 7) {
@@ -667,7 +667,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* Bottom-Left Muted Version Number (Single Concealed Trigger for Admin PIN 7777) */}
+          {/* Bottom-Left Muted Version Number (Single Concealed Trigger: 7 taps within 4s) */}
           <div className="pt-3 border-t border-[var(--border-color)] flex items-center justify-start shrink-0">
             <span
               onClick={handleVersionTap}

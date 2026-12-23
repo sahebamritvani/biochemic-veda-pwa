@@ -1,5 +1,6 @@
 import { Language, LocalizedString, LocalizedStringArray } from '../types';
 import { TONGUE_SIGNS, TongueSignId } from '../data/tongueSignsData';
+import { getMergedTongueSigns } from './adminOverrides';
 
 export interface TongueOpticalMetrics {
   avgLuminance: number;
@@ -137,7 +138,7 @@ export function buildTongueDiagnosisReport(
   confirmedSignIds: TongueSignId[],
   metrics: TongueOpticalMetrics | null
 ): TongueDiagnosisReport {
-  const activeSigns = TONGUE_SIGNS.filter((s) => confirmedSignIds.includes(s.id));
+  const activeSigns = getMergedTongueSigns().filter((s) => confirmedSignIds.includes(s.id));
 
   if (activeSigns.length === 0) {
     return {

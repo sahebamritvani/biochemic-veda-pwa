@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Language, PatientNotebookEntry, VaultTab } from '../types';
 import { TONGUE_SIGNS, TongueSignId } from '../data/tongueSignsData';
+import { getMergedTongueSigns } from '../utils/adminOverrides';
 import {
   TongueOpticalMetrics,
   analyzeTongueImageOffline,
@@ -304,7 +305,7 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
         gender,
         primaryComplaint: buildTongueComplaintText(
           selectedSigns,
-          (id) => TONGUE_SIGNS.find((s) => s.id === id)?.shortLabel[lang] || id,
+          (id) => getMergedTongueSigns().find((s) => s.id === id)?.shortLabel[lang] || id,
           lang
         ),
         saltId: primarySalt.saltId,
@@ -338,7 +339,7 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
   const handleAskAssistant = () => {
     if (!onOpenAssistantWithContext || !report.hasEvidence) return;
     const signText = selectedSigns
-      .map((id) => TONGUE_SIGNS.find((s) => s.id === id)?.shortLabel[lang] || id)
+      .map((id) => getMergedTongueSigns().find((s) => s.id === id)?.shortLabel[lang] || id)
       .join(', ');
     const saltNames = report.topSalts
       .slice(0, 2)
@@ -496,7 +497,7 @@ export const TongueDiagnosisStudio: React.FC<TongueDiagnosisStudioProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-          {TONGUE_SIGNS.map((sign) => {
+          {(getMergedTongueSigns().length ? getMergedTongueSigns() : TONGUE_SIGNS).map((sign) => {
             const active = selectedSigns.includes(sign.id);
             return (
               <button

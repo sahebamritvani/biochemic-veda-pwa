@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   X,
@@ -13,15 +13,43 @@ import {
   Eye,
   EyeOff,
   Loader2,
+  Copy,
+  Check,
+  Download,
+  Upload,
+  Plus,
+  Trash2,
+  Leaf,
+  Layers,
+  ScanFace,
+  Sparkles,
+  FileJson,
+  Pill,
+  MessageSquareHeart,
+  Search,
 } from 'lucide-react';
 import { Language } from '../types';
 import { TISSUE_SALTS } from '../data/saltsData';
+import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
+import { FACIAL_SIGNS } from '../data/facialSignsData';
+import { TONGUE_SIGNS } from '../data/tongueSignsData';
 import {
+  AdminAssistantRule,
+  AdminBioCombinationOverride,
+  AdminDosageGuidelines,
+  AdminFacialSignOverride,
   AdminOverridesPayload,
   AdminSaltOverride,
+  AdminTongueSignOverride,
+  AssistantRuleDomain,
+  DEFAULT_ASSISTANT_RULE_PRESETS,
+  DEFAULT_DOSAGE_GUIDELINES,
+  buildFullPreloadedOverrides,
   clearLocalPreviewOverrides,
+  countOverrideChanges,
   getActiveAdminOverrides,
   saveLocalPreviewOverrides,
+  validateOverridesPayload,
 } from '../utils/adminOverrides';
 
 interface VaultAdminProps {
@@ -31,11 +59,23 @@ interface VaultAdminProps {
   onOverridesUpdated?: () => void;
 }
 
-const ADMIN_PIN = '7777';
+type AdminSectionTab = 'salts' | 'bcs' | 'face' | 'tongue' | 'dosage' | 'rules' | 'json';
+
+const DEFAULT_OWNER_PINS = ['1008', 'saheb'];
+const CUSTOM_PIN_STORAGE_KEY = 'biochem_admin_custom_pin';
 const MAX_FAILED_ATTEMPTS = 3;
 const LOCKOUT_MS = 60_000;
 const LOCKOUT_STORAGE_KEY = 'biochem_admin_lockout_until';
 const GITHUB_TOKEN_STORAGE_KEY = 'biochem_github_pat';
+
+const RULE_DOMAINS: Array<{ id: AssistantRuleDomain; label: string }> = [
+  { id: 'respiratory_fever', label: 'Respiratory & Fever' },
+  { id: 'head_nerves', label: 'Head & Nerves' },
+  { id: 'digestive', label: 'Digestive & Liver' },
+  { id: 'pain_joints', label: 'Pain & Joints' },
+  { id: 'skin_dental', label: 'Skin & Dental' },
+  { id: 'womens_general', label: "Women's & General" },
+];
 
 function encodeUtf8Base64(text: string): string {
   const bytes = new TextEncoder().encode(text);
@@ -46,6 +86,20 @@ function encodeUtf8Base64(text: string): string {
   return btoa(binary);
 }
 
+function splitLines(raw: string): string[] {
+  return raw
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function splitCsv(raw: string): string[] {
+  return raw
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 export const VaultAdmin: React.FC<VaultAdminProps> = ({
   isOpen,
   onClose,
@@ -53,6 +107,17 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
   onOverridesUpdated,
 }) => {
   const [pinInput, setPinInput] = useState('');
+  const [showPinInput, setShowPinInput] = useState(false);
+  const [customPin, setCustomPin] = useState<string>(() => {
+    try {
+      return (localStorage.getItem(CUSTOM_PIN_STORAGE_KEY) || '').trim();
+    } catch {
+      return '';
+    }
+  });
+  const [newPinDraft, setNewPinDraft] = useState('');
+  const [confirmPinDraft, setConfirmPinDraft] = useState('');
+  const [showNewPin, setShowNewPin] = useState(false);
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutUntil, setLockoutUntil] = useState<number>(() => {
@@ -66,12 +131,27 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
   const [nowTs, setNowTs] = useState(() => Date.now());
   const [pinError, setPinError] = useState<string | null>(null);
 
-  // Salt Override Editor State
-  const [selectedSaltId, setSelectedSaltId] = useState<string>(TISSUE_SALTS[0].id);
+  // Navigation & Editor State
+  const [activeTab, setActiveTab] = useState<AdminSectionTab>('salts');
+  const [editLang, setEditLang] = useState<Language>(lang);
   const [draftOverrides, setDraftOverrides] = useState<AdminOverridesPayload>(() =>
     getActiveAdminOverrides()
   );
-  const [editLang, setEditLang] = useState<Language>(lang);
+
+  // Active item selectors
+  const [selectedSaltId, setSelectedSaltId] = useState<string>(TISSUE_SALTS[0].id);
+  const [selectedBcCode, setSelectedBcCode] = useState<string>(BIO_COMBINATIONS[0].code);
+  const [selectedFaceId, setSelectedFaceId] = useState<string>(FACIAL_SIGNS[0].id);
+  const [selectedTongueId, setSelectedTongueId] = useState<string>(TONGUE_SIGNS[0].id);
+  const [selectedRuleIdx, setSelectedRuleIdx] = useState<number>(0);
+  const [filterQuery, setFilterQuery] = useState<string>('');
+
+  // JSON Export / Import State
+  const [exportFullSnapshot, setExportFullSnapshot] = useState<boolean>(false);
+  const [copiedJson, setCopiedJson] = useState<boolean>(false);
+  const [pasteJsonText, setPasteJsonText] = useState<string>('');
+  const fileImportRef = useRef<HTMLInputElement | null>(null);
+
   const [statusNotice, setStatusNotice] = useState<{
     type: 'success' | 'error' | 'info';
     text: string;
@@ -99,6 +179,7 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
     setEditLang(lang);
     setPinError(null);
     setStatusNotice(null);
+    setFilterQuery('');
   }, [isOpen, lang]);
 
   useEffect(() => {
@@ -118,16 +199,55 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
     return () => window.clearInterval(timer);
   }, [lockoutUntil]);
 
+  const changeCounts = useMemo(
+    () => countOverrideChanges(draftOverrides),
+    [draftOverrides]
+  );
+
+  const exportPayload = useMemo(() => {
+    if (exportFullSnapshot) {
+      return buildFullPreloadedOverrides(draftOverrides);
+    }
+    return {
+      ...draftOverrides,
+      version: 2,
+      updatedAt: new Date().toISOString(),
+    };
+  }, [draftOverrides, exportFullSnapshot]);
+
+  const exportJsonString = useMemo(
+    () => JSON.stringify(exportPayload, null, 2) + '\n',
+    [exportPayload]
+  );
+
+  // Ensure rules list is always pre-populated for editing
+  const activeRules: AdminAssistantRule[] = useMemo(
+    () =>
+      draftOverrides.assistantRules && draftOverrides.assistantRules.length > 0
+        ? draftOverrides.assistantRules
+        : DEFAULT_ASSISTANT_RULE_PRESETS,
+    [draftOverrides.assistantRules]
+  );
+
   if (!isOpen || typeof document === 'undefined') return null;
 
   const isLockedOut = lockoutUntil > nowTs;
   const remainingSec = Math.max(0, Math.ceil((lockoutUntil - nowTs) / 1000));
 
+  const verifyOwnerPin = (enteredRaw: string): boolean => {
+    const entered = enteredRaw.trim();
+    if (!entered) return false;
+    if (customPin) {
+      return entered === customPin;
+    }
+    return DEFAULT_OWNER_PINS.includes(entered.toLowerCase());
+  };
+
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isLockedOut) return;
 
-    if (pinInput.trim() === ADMIN_PIN) {
+    if (verifyOwnerPin(pinInput)) {
       setIsUnlocked(true);
       setFailedAttempts(0);
       setPinError(null);
@@ -154,30 +274,59 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
     }
   };
 
+  const handleSaveCustomPin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = newPinDraft.trim();
+    const confirmed = confirmPinDraft.trim();
+    if (cleaned.length < 4) {
+      setStatusNotice({
+        type: 'error',
+        text: 'Custom PIN/passphrase must be at least 4 characters.',
+      });
+      return;
+    }
+    if (cleaned !== confirmed) {
+      setStatusNotice({
+        type: 'error',
+        text: 'New PIN and confirmation do not match.',
+      });
+      return;
+    }
+    try {
+      localStorage.setItem(CUSTOM_PIN_STORAGE_KEY, cleaned);
+    } catch {
+      // ignore
+    }
+    setCustomPin(cleaned);
+    setNewPinDraft('');
+    setConfirmPinDraft('');
+    setStatusNotice({
+      type: 'success',
+      text: 'Custom owner PIN updated locally on this device.',
+    });
+  };
+
+  const handleResetCustomPin = () => {
+    try {
+      localStorage.removeItem(CUSTOM_PIN_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setCustomPin('');
+    setNewPinDraft('');
+    setConfirmPinDraft('');
+    setStatusNotice({
+      type: 'info',
+      text: 'Owner PIN reset to default (1008 / saheb).',
+    });
+  };
+
+  // --- SALT UPDATERS ---
   const baseSalt = TISSUE_SALTS.find((s) => s.id === selectedSaltId) || TISSUE_SALTS[0];
-  const currentPatch: AdminSaltOverride = draftOverrides.salts?.[baseSalt.id] || {};
+  const saltPatch: AdminSaltOverride = draftOverrides.salts?.[baseSalt.id] || {};
 
-  const currentTagline =
-    currentPatch.tagline?.[editLang] ?? baseSalt.tagline[editLang];
-  const currentMind =
-    currentPatch.psychologicalMindProfile?.[editLang] ??
-    baseSalt.psychologicalMindProfile[editLang];
-  const currentPhysio =
-    currentPatch.physiologicalAffinity?.[editLang] ??
-    baseSalt.physiologicalAffinity[editLang];
-  const currentAyur =
-    currentPatch.ayurvedicDoshicAffinity?.[editLang] ??
-    baseSalt.ayurvedicDoshicAffinity[editLang];
-  const currentSymptomsText = (
-    currentPatch.guidingSymptoms?.[editLang] ?? baseSalt.guidingSymptoms[editLang]
-  ).join('\n');
-
-  const updateSaltField = (
-    field:
-      | 'tagline'
-      | 'psychologicalMindProfile'
-      | 'physiologicalAffinity'
-      | 'ayurvedicDoshicAffinity',
+  const updateSaltText = (
+    field: 'tagline' | 'psychologicalMindProfile' | 'physiologicalAffinity' | 'ayurvedicDoshicAffinity' | 'clinicalNotes',
     value: string
   ) => {
     setDraftOverrides((prev) => ({
@@ -195,12 +344,7 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
     }));
   };
 
-  const updateSymptomsText = (rawText: string) => {
-    const lines = rawText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean);
-
+  const updateSaltSymptoms = (rawText: string) => {
     setDraftOverrides((prev) => ({
       ...prev,
       salts: {
@@ -209,20 +353,241 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
           ...(prev.salts?.[baseSalt.id] || {}),
           guidingSymptoms: {
             ...(prev.salts?.[baseSalt.id]?.guidingSymptoms || {}),
-            [editLang]: lines,
+            [editLang]: splitLines(rawText),
           },
         },
       },
     }));
   };
 
+  const updateSaltModality = (kind: 'aggravation' | 'amelioration', rawText: string) => {
+    setDraftOverrides((prev) => ({
+      ...prev,
+      salts: {
+        ...(prev.salts || {}),
+        [baseSalt.id]: {
+          ...(prev.salts?.[baseSalt.id] || {}),
+          modalities: {
+            ...(prev.salts?.[baseSalt.id]?.modalities || {}),
+            [kind]: {
+              ...(prev.salts?.[baseSalt.id]?.modalities?.[kind] || {}),
+              [editLang]: splitLines(rawText),
+            },
+          },
+        },
+      },
+    }));
+  };
+
+  const updateSaltPotency = (
+    pot: 'potency3X' | 'potency6X' | 'potency12X' | 'potency200X',
+    value: string
+  ) => {
+    setDraftOverrides((prev) => ({
+      ...prev,
+      salts: {
+        ...(prev.salts || {}),
+        [baseSalt.id]: {
+          ...(prev.salts?.[baseSalt.id] || {}),
+          constitutionalDosageGuide: {
+            ...(prev.salts?.[baseSalt.id]?.constitutionalDosageGuide || {}),
+            [pot]: {
+              ...(prev.salts?.[baseSalt.id]?.constitutionalDosageGuide?.[pot] || {}),
+              [editLang]: value,
+            },
+          },
+        },
+      },
+    }));
+  };
+
+  // --- BIO-COMBINATION UPDATERS ---
+  const baseBc = BIO_COMBINATIONS.find((b) => b.code === selectedBcCode) || BIO_COMBINATIONS[0];
+  const bcPatch: AdminBioCombinationOverride = draftOverrides.bioCombinations?.[baseBc.code] || {};
+
+  const updateBcText = (field: 'title' | 'dosage' | 'clinicalNote', value: string) => {
+    setDraftOverrides((prev) => ({
+      ...prev,
+      bioCombinations: {
+        ...(prev.bioCombinations || {}),
+        [baseBc.code]: {
+          ...(prev.bioCombinations?.[baseBc.code] || {}),
+          [field]: {
+            ...(prev.bioCombinations?.[baseBc.code]?.[field] || {}),
+            [editLang]: value,
+          },
+        },
+      },
+    }));
+  };
+
+  const updateBcIndications = (rawText: string) => {
+    setDraftOverrides((prev) => ({
+      ...prev,
+      bioCombinations: {
+        ...(prev.bioCombinations || {}),
+        [baseBc.code]: {
+          ...(prev.bioCombinations?.[baseBc.code] || {}),
+          indications: {
+            ...(prev.bioCombinations?.[baseBc.code]?.indications || {}),
+            [editLang]: splitLines(rawText),
+          },
+        },
+      },
+    }));
+  };
+
+  // --- FACIAL SIGN UPDATERS ---
+  const baseFace = FACIAL_SIGNS.find((f) => f.id === selectedFaceId) || FACIAL_SIGNS[0];
+  const facePatch: AdminFacialSignOverride = draftOverrides.facialSigns?.[baseFace.id] || {};
+
+  const updateFaceText = (
+    field: 'zoneLabel' | 'signName' | 'visualDescription' | 'clinicalPathology' | 'restorationTip',
+    value: string
+  ) => {
+    setDraftOverrides((prev) => ({
+      ...prev,
+      facialSigns: {
+        ...(prev.facialSigns || {}),
+        [baseFace.id]: {
+          ...(prev.facialSigns?.[baseFace.id] || {}),
+          [field]: {
+            ...(prev.facialSigns?.[baseFace.id]?.[field] || {}),
+            [editLang]: value,
+          },
+        },
+      },
+    }));
+  };
+
+  const updateFaceSalt = (saltId: string) => {
+    setDraftOverrides((prev) => ({
+      ...prev,
+      facialSigns: {
+        ...(prev.facialSigns || {}),
+        [baseFace.id]: {
+          ...(prev.facialSigns?.[baseFace.id] || {}),
+          saltDeficiencyId: saltId,
+        },
+      },
+    }));
+  };
+
+  // --- TONGUE SIGN UPDATERS ---
+  const baseTongue = TONGUE_SIGNS.find((t) => t.id === selectedTongueId) || TONGUE_SIGNS[0];
+  const tonguePatch: AdminTongueSignOverride = draftOverrides.tongueSigns?.[baseTongue.id] || {};
+
+  const updateTongueText = (
+    field: 'shortLabel' | 'appearance' | 'tasteOrSensation' | 'clinicalBasis' | 'dietGuidance',
+    value: string
+  ) => {
+    setDraftOverrides((prev) => ({
+      ...prev,
+      tongueSigns: {
+        ...(prev.tongueSigns || {}),
+        [baseTongue.id]: {
+          ...(prev.tongueSigns?.[baseTongue.id] || {}),
+          [field]: {
+            ...(prev.tongueSigns?.[baseTongue.id]?.[field] || {}),
+            [editLang]: value,
+          },
+        },
+      },
+    }));
+  };
+
+  const updateTongueMeta = (
+    patch: Partial<Pick<AdminTongueSignOverride, 'primarySaltId' | 'secondarySaltId' | 'bcCodes'>>
+  ) => {
+    setDraftOverrides((prev) => ({
+      ...prev,
+      tongueSigns: {
+        ...(prev.tongueSigns || {}),
+        [baseTongue.id]: {
+          ...(prev.tongueSigns?.[baseTongue.id] || {}),
+          ...patch,
+        },
+      },
+    }));
+  };
+
+  // --- GLOBAL DOSAGE GUIDELINES ---
+  const updateDosageGuideline = (key: keyof AdminDosageGuidelines, value: string) => {
+    setDraftOverrides((prev) => ({
+      ...prev,
+      dosageGuidelines: {
+        ...(prev.dosageGuidelines || {}),
+        [key]: {
+          ...(prev.dosageGuidelines?.[key] || {}),
+          [editLang]: value,
+        },
+      },
+    }));
+  };
+
+  // --- VEDA ASSISTANT RULES ---
+  const safeRuleIdx = Math.min(selectedRuleIdx, Math.max(0, activeRules.length - 1));
+  const currentRule = activeRules[safeRuleIdx];
+
+  const updateRulesList = (updater: (rules: AdminAssistantRule[]) => AdminAssistantRule[]) => {
+    setDraftOverrides((prev) => {
+      const base =
+        prev.assistantRules && prev.assistantRules.length > 0
+          ? prev.assistantRules.map((r) => ({ ...r }))
+          : DEFAULT_ASSISTANT_RULE_PRESETS.map((r) => ({ ...r }));
+      return {
+        ...prev,
+        assistantRules: updater(base),
+      };
+    });
+  };
+
+  const handleAddRule = () => {
+    const newRule: AdminAssistantRule = {
+      id: `custom_${Date.now()}`,
+      label: 'New Custom Rule',
+      domain: 'womens_general',
+      keywords: ['symptom1', 'symptom2'],
+      saltIds: ['ferr-phos'],
+      bcCodes: ['BC-1'],
+      guidance: {
+        en: 'Enter guidance note in English.',
+        hi: 'हिन्दी मार्गदर्शन यहाँ लिखें।',
+        pa: 'ਪੰਜਾਬੀ ਮਾਰਗਦਰਸ਼ਨ ਇੱਥੇ ਲਿਖੋ।',
+      },
+      enabled: true,
+    };
+    updateRulesList((list) => [...list, newRule]);
+    setSelectedRuleIdx(activeRules.length);
+  };
+
+  const handleDeleteRule = (idx: number) => {
+    if (activeRules.length <= 1) return;
+    updateRulesList((list) => list.filter((_, i) => i !== idx));
+    setSelectedRuleIdx(Math.max(0, idx - 1));
+  };
+
+  const toggleRuleSalt = (saltId: string) => {
+    updateRulesList((list) =>
+      list.map((r, i) => {
+        if (i !== safeRuleIdx) return r;
+        const exists = r.saltIds.includes(saltId);
+        return {
+          ...r,
+          saltIds: exists ? r.saltIds.filter((s) => s !== saltId) : [...r.saltIds, saltId],
+        };
+      })
+    );
+  };
+
+  // --- ACTIONS ---
   const handleSaveLocalPreview = () => {
     try {
       saveLocalPreviewOverrides(draftOverrides);
       onOverridesUpdated?.();
       setStatusNotice({
         type: 'success',
-        text: 'Local preview overrides applied cleanly in this browser.',
+        text: 'Live local preview applied! Changes are now visible across Pothi, Bio-Comb, Face, Tongue & Veda Assistant.',
       });
     } catch {
       setStatusNotice({
@@ -238,8 +603,91 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
     onOverridesUpdated?.();
     setStatusNotice({
       type: 'info',
-      text: 'Local preview cleared. Active data now matches bundled defaults.',
+      text: 'Local preview cleared. App restored to bundled src/data/ defaults.',
     });
+  };
+
+  const handleCopyJson = async () => {
+    try {
+      await navigator.clipboard.writeText(exportJsonString);
+      setCopiedJson(true);
+      setStatusNotice({
+        type: 'success',
+        text: exportFullSnapshot
+          ? 'Full pre-loaded snapshot JSON copied to clipboard!'
+          : 'Overrides JSON copied to clipboard! Paste into src/data/admin_overrides.json.',
+      });
+      setTimeout(() => setCopiedJson(false), 2500);
+    } catch {
+      setStatusNotice({
+        type: 'error',
+        text: 'Clipboard access blocked. Please use Download .json instead.',
+      });
+    }
+  };
+
+  const handleDownloadJson = () => {
+    try {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const filename = exportFullSnapshot
+        ? `biochemic-veda-full-data-${dateStr}.json`
+        : `admin_overrides-${dateStr}.json`;
+      const blob = new Blob([exportJsonString], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatusNotice({
+        type: 'success',
+        text: `Downloaded ${filename} cleanly.`,
+      });
+    } catch {
+      setStatusNotice({
+        type: 'error',
+        text: 'Could not trigger JSON download.',
+      });
+    }
+  };
+
+  const handleImportJsonText = (rawText: string, sourceLabel: string) => {
+    try {
+      const parsed = JSON.parse(rawText);
+      const check = validateOverridesPayload(parsed);
+      if (!check.ok || !check.payload) {
+        setStatusNotice({ type: 'error', text: check.error || 'Invalid JSON structure.' });
+        return;
+      }
+      setDraftOverrides(check.payload);
+      saveLocalPreviewOverrides(check.payload);
+      onOverridesUpdated?.();
+      setPasteJsonText('');
+      setStatusNotice({
+        type: 'success',
+        text: `Imported ${sourceLabel} & applied live preview!`,
+      });
+    } catch {
+      setStatusNotice({
+        type: 'error',
+        text: 'Invalid JSON syntax. Please verify the file/text is valid JSON.',
+      });
+    }
+  };
+
+  const handleFileImportChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        handleImportJsonText(reader.result, file.name);
+      }
+    };
+    reader.readAsText(file);
   };
 
   const handleSaveTokenLocal = (tokenVal: string) => {
@@ -274,12 +722,7 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
     setStatusNotice(null);
 
     try {
-      const cleanPayload: AdminOverridesPayload = {
-        ...draftOverrides,
-        version: 1,
-        updatedAt: new Date().toISOString(),
-      };
-      const jsonString = JSON.stringify(cleanPayload, null, 2) + '\n';
+      const jsonString = exportJsonString;
       const contentBase64 = encodeUtf8Base64(jsonString);
       const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cleanOwner)}/${encodeURIComponent(cleanRepo)}/contents/${cleanPath
         .split('/')
@@ -317,7 +760,7 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          message: `chore(admin): sync admin_overrides.json (${new Date().toISOString()})`,
+          message: `chore(admin): sync ${cleanPath} (${new Date().toISOString()})`,
           content: contentBase64,
           branch: cleanBranch,
           ...(currentSha ? { sha: currentSha } : {}),
@@ -333,7 +776,7 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
         );
       }
 
-      saveLocalPreviewOverrides(cleanPayload);
+      saveLocalPreviewOverrides(draftOverrides);
       onOverridesUpdated?.();
       setStatusNotice({
         type: 'success',
@@ -349,56 +792,164 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
     }
   };
 
+  const TABS: Array<{
+    id: AdminSectionTab;
+    label: string;
+    icon: React.FC<{ className?: string }>;
+    badge?: number;
+  }> = [
+    { id: 'salts', label: '12 Salts', icon: Leaf, badge: changeCounts.salts || undefined },
+    { id: 'bcs', label: 'BC 1–28', icon: Layers, badge: changeCounts.bcs || undefined },
+    { id: 'face', label: 'Face Signs', icon: ScanFace, badge: changeCounts.face || undefined },
+    { id: 'tongue', label: 'Tongue Signs', icon: Sparkles, badge: changeCounts.tongue || undefined },
+    { id: 'dosage', label: 'Dosage', icon: Pill, badge: changeCounts.dosage || undefined },
+    { id: 'rules', label: 'Veda Rules', icon: MessageSquareHeart, badge: changeCounts.rules || undefined },
+    { id: 'json', label: 'JSON Sync', icon: FileJson },
+  ];
+
+  const q = filterQuery.trim().toLowerCase();
+  const filteredSalts = q
+    ? TISSUE_SALTS.filter(
+        (s) =>
+          s.latinName.toLowerCase().includes(q) ||
+          s.commonName.hi.toLowerCase().includes(q) ||
+          s.commonName.pa.toLowerCase().includes(q) ||
+          s.id.includes(q)
+      )
+    : TISSUE_SALTS;
+
+  const filteredBcs = q
+    ? BIO_COMBINATIONS.filter(
+        (b) =>
+          b.code.toLowerCase().includes(q) ||
+          b.title.en.toLowerCase().includes(q) ||
+          b.title.hi.toLowerCase().includes(q) ||
+          b.title.pa.toLowerCase().includes(q)
+      )
+    : BIO_COMBINATIONS;
+
+  const filteredFaces = q
+    ? FACIAL_SIGNS.filter(
+        (f) =>
+          f.zone.toLowerCase().includes(q) ||
+          f.signName.en.toLowerCase().includes(q) ||
+          f.signName.hi.toLowerCase().includes(q) ||
+          f.saltDeficiencyId.toLowerCase().includes(q)
+      )
+    : FACIAL_SIGNS;
+
+  const filteredTongues = q
+    ? TONGUE_SIGNS.filter(
+        (t) =>
+          t.shortLabel.en.toLowerCase().includes(q) ||
+          t.shortLabel.hi.toLowerCase().includes(q) ||
+          t.primarySaltId.toLowerCase().includes(q)
+      )
+    : TONGUE_SIGNS;
+
   return createPortal(
     <div
-      className="fixed inset-0 z-[130] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-[130] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl max-h-[92vh] rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl flex flex-col overflow-hidden text-[var(--text-main)]">
-        {/* Header */}
-        <div className="px-4 py-3 border-b border-[var(--border-color)] flex items-center justify-between bg-[var(--bg-card-sub)]">
-          <div className="flex items-center gap-2">
-            <Lock className="w-4 h-4 text-amber-600" />
-            <h2 className="text-sm sm:text-base font-bold font-serif">
-              Clinical Data Manager
-            </h2>
+      <div
+        className={`w-full ${
+          isUnlocked ? 'max-w-4xl max-h-[94vh]' : 'max-w-sm'
+        } rounded-3xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-2xl flex flex-col overflow-hidden text-[var(--text-main)]`}
+      >
+        {/* Top Header */}
+        <div className="px-4 py-3 border-b border-[var(--border-color)] flex items-center justify-between gap-2 bg-[var(--bg-card-sub)] shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center shrink-0">
+              <Lock className="w-4 h-4 text-amber-700 dark:text-amber-300" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold font-serif truncate">
+                {isUnlocked ? 'Biochemic Veda — Clinical Data Editor' : 'Restricted Access'}
+              </h2>
+              {isUnlocked && (
+                <p className="text-[11px] text-[var(--text-muted)] truncate">
+                  Pre-loaded offline workspace · {TISSUE_SALTS.length} Salts · {BIO_COMBINATIONS.length} BCs · {FACIAL_SIGNS.length} Face · {TONGUE_SIGNS.length} Tongue
+                  {changeCounts.total > 0 ? ` · ${changeCounts.total} edited` : ''}
+                </p>
+              )}
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-w-[40px] min-h-[40px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
-            aria-label="Close"
-          >
-            <X className="w-4 h-4" />
-          </button>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {isUnlocked && (
+              <div className="grid grid-cols-3 gap-0.5 p-0.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)]">
+                {(['hi', 'pa', 'en'] as Language[]).map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setEditLang(code)}
+                    className={`min-h-[30px] px-2 rounded-lg text-[11px] font-bold uppercase cursor-pointer transition-colors ${
+                      editLang === code
+                        ? 'bg-amber-600 text-white'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                    }`}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-w-[38px] min-h-[38px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {!isUnlocked ? (
-            <form onSubmit={handlePinSubmit} className="max-w-xs mx-auto py-8 space-y-4 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center mx-auto text-amber-700 dark:text-amber-300">
-                <Lock className="w-6 h-6" />
-              </div>
+        {/* Hidden JSON File Input */}
+        <input
+          ref={fileImportRef}
+          type="file"
+          accept=".json,application/json"
+          onChange={handleFileImportChange}
+          className="hidden"
+        />
+
+        {/* Discreet Locked PIN Screen */}
+        {!isUnlocked ? (
+          <div className="p-6 flex items-center justify-center">
+            <form onSubmit={handlePinSubmit} className="w-full max-w-xs py-2 space-y-4 text-center">
               <div className="space-y-1">
-                <h3 className="text-sm font-bold">Enter Administrator PIN</h3>
+                <h3 className="text-sm font-bold">Enter Owner PIN</h3>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Access is restricted to authorized maintainers.
+                  Client-side access verification.
                 </p>
               </div>
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={8}
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                disabled={isLockedOut}
-                placeholder="••••"
-                autoFocus
-                className="w-full text-center tracking-[0.4em] font-mono text-lg py-2.5 px-4 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] focus:outline-none focus:border-amber-500"
-              />
+              <div className="relative">
+                <input
+                  type={showPinInput ? 'text' : 'password'}
+                  maxLength={32}
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value)}
+                  disabled={isLockedOut}
+                  placeholder="PIN"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  autoFocus
+                  className="w-full text-center tracking-[0.2em] font-mono text-base py-2.5 pl-4 pr-10 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] focus:outline-none focus:border-amber-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPinInput((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
+                  aria-label={showPinInput ? 'Hide PIN' : 'Show PIN'}
+                >
+                  {showPinInput ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
               {isLockedOut && (
                 <div className="text-xs text-rose-700 dark:text-rose-400 font-semibold">
                   Locked out. Retry in {remainingSec}s.
@@ -414,11 +965,49 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                 disabled={isLockedOut || !pinInput.trim()}
                 className="w-full min-h-[44px] rounded-xl bg-[var(--accent-primary)] text-white text-xs font-bold disabled:opacity-45 cursor-pointer"
               >
-                Unlock Editor
+                Unlock
               </button>
             </form>
-          ) : (
-            <>
+          </div>
+        ) : (
+          <>
+            {/* Navigation Tabs */}
+            <div className="px-3 py-2 border-b border-[var(--border-color)] bg-[var(--bg-card)] flex items-center gap-1.5 overflow-x-auto shrink-0">
+              {TABS.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      setFilterQuery('');
+                    }}
+                    className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                      active
+                        ? 'bg-[var(--accent-primary)] text-white border-transparent shadow-xs'
+                        : 'bg-[var(--bg-card-sub)] text-[var(--text-main)] border-[var(--border-color)] hover:border-amber-500/50'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span>{tab.label}</span>
+                    {tab.badge ? (
+                      <span
+                        className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
+                          active ? 'bg-white/25 text-white' : 'bg-amber-500/20 text-amber-800 dark:text-amber-300'
+                        }`}
+                      >
+                        {tab.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Scrollable Editor Body */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {statusNotice && (
                 <div
                   className={`p-3 rounded-xl border text-xs flex items-start gap-2 ${
@@ -438,260 +1027,918 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                 </div>
               )}
 
-              {/* Salt Selector + Language Switch */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-                    Select Tissue Salt
-                  </label>
-                  <select
-                    value={selectedSaltId}
-                    onChange={(e) => setSelectedSaltId(e.target.value)}
-                    className="w-full min-h-[42px] px-3 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs font-semibold"
-                  >
-                    {TISSUE_SALTS.map((salt) => (
-                      <option key={salt.id} value={salt.id}>
-                        #{salt.number} {salt.latinName} ({salt.chemicalFormula})
-                      </option>
-                    ))}
-                  </select>
+              {/* Quick Filter for catalog tabs */}
+              {['salts', 'bcs', 'face', 'tongue'].includes(activeTab) && (
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+                  <input
+                    type="text"
+                    value={filterQuery}
+                    onChange={(e) => setFilterQuery(e.target.value)}
+                    placeholder="Filter list by name, code, salt or Hindi/Punjabi text..."
+                    className="w-full min-h-[38px] pl-9 pr-3 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs focus:outline-none focus:border-amber-500"
+                  />
                 </div>
+              )}
 
-                <div>
-                  <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-                    Language Layer
-                  </label>
-                  <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)]">
-                    {(['hi', 'pa', 'en'] as Language[]).map((code) => (
-                      <button
-                        key={code}
-                        type="button"
-                        onClick={() => setEditLang(code)}
-                        className={`min-h-[32px] rounded-lg text-xs font-bold uppercase cursor-pointer ${
-                          editLang === code
-                            ? 'bg-amber-600 text-white'
-                            : 'text-[var(--text-muted)]'
-                        }`}
-                      >
-                        {code}
-                      </button>
-                    ))}
+              {/* ========== TAB 1: 12 TISSUE SALTS ========== */}
+              {activeTab === 'salts' && (
+                <div className="space-y-3 text-xs">
+                  <div className="flex flex-wrap gap-1.5">
+                    {filteredSalts.map((s) => {
+                      const edited = Boolean(draftOverrides.salts?.[s.id]);
+                      const selected = s.id === baseSalt.id;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => setSelectedSaltId(s.id)}
+                          className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer flex items-center gap-1 ${
+                            selected
+                              ? 'bg-amber-600 text-white border-amber-700'
+                              : edited
+                              ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-800 dark:text-emerald-300'
+                              : 'bg-[var(--bg-card-sub)] border-[var(--border-color)] text-[var(--text-main)]'
+                          }`}
+                        >
+                          <span className="font-mono">#{s.number}</span>
+                          <span>{s.latinName}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3">
+                    <div className="flex items-center justify-between gap-2 border-b border-[var(--border-color)] pb-2">
+                      <div>
+                        <h3 className="text-sm font-bold font-serif">
+                          #{baseSalt.number} {baseSalt.latinName}{' '}
+                          <span className="font-mono text-xs text-[var(--text-muted)]">({baseSalt.chemicalFormula})</span>
+                        </h3>
+                        <p className="text-[11px] text-[var(--text-muted)]">{baseSalt.commonName[editLang]}</p>
+                      </div>
+                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300">
+                        Editing {editLang}
+                      </span>
+                    </div>
+
+                    <FieldInput
+                      label={`Tagline (${editLang.toUpperCase()})`}
+                      value={saltPatch.tagline?.[editLang] ?? baseSalt.tagline[editLang]}
+                      onChange={(v) => updateSaltText('tagline', v)}
+                    />
+                    <FieldArea
+                      label={`Psychological / Mind Profile (${editLang.toUpperCase()})`}
+                      rows={2}
+                      value={saltPatch.psychologicalMindProfile?.[editLang] ?? baseSalt.psychologicalMindProfile[editLang]}
+                      onChange={(v) => updateSaltText('psychologicalMindProfile', v)}
+                    />
+                    <FieldArea
+                      label={`Physiological Affinity (${editLang.toUpperCase()})`}
+                      rows={2}
+                      value={saltPatch.physiologicalAffinity?.[editLang] ?? baseSalt.physiologicalAffinity[editLang]}
+                      onChange={(v) => updateSaltText('physiologicalAffinity', v)}
+                    />
+                    <FieldInput
+                      label={`Ayurvedic Doshic Affinity (${editLang.toUpperCase()})`}
+                      value={saltPatch.ayurvedicDoshicAffinity?.[editLang] ?? baseSalt.ayurvedicDoshicAffinity[editLang]}
+                      onChange={(v) => updateSaltText('ayurvedicDoshicAffinity', v)}
+                    />
+                    <FieldArea
+                      label={`Guiding Symptoms (One per line · ${editLang.toUpperCase()})`}
+                      rows={4}
+                      value={(saltPatch.guidingSymptoms?.[editLang] ?? baseSalt.guidingSymptoms[editLang]).join('\n')}
+                      onChange={updateSaltSymptoms}
+                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <FieldArea
+                        label={`Aggravation / Worse (One per line · ${editLang.toUpperCase()})`}
+                        rows={2}
+                        value={(saltPatch.modalities?.aggravation?.[editLang] ?? baseSalt.modalities.aggravation[editLang]).join('\n')}
+                        onChange={(v) => updateSaltModality('aggravation', v)}
+                      />
+                      <FieldArea
+                        label={`Amelioration / Better (One per line · ${editLang.toUpperCase()})`}
+                        rows={2}
+                        value={(saltPatch.modalities?.amelioration?.[editLang] ?? baseSalt.modalities.amelioration[editLang]).join('\n')}
+                        onChange={(v) => updateSaltModality('amelioration', v)}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <FieldArea
+                        label={`3X Dosage (${editLang.toUpperCase()})`}
+                        rows={2}
+                        value={saltPatch.constitutionalDosageGuide?.potency3X?.[editLang] ?? baseSalt.constitutionalDosageGuide.potency3X[editLang]}
+                        onChange={(v) => updateSaltPotency('potency3X', v)}
+                      />
+                      <FieldArea
+                        label={`6X Dosage (${editLang.toUpperCase()})`}
+                        rows={2}
+                        value={saltPatch.constitutionalDosageGuide?.potency6X?.[editLang] ?? baseSalt.constitutionalDosageGuide.potency6X[editLang]}
+                        onChange={(v) => updateSaltPotency('potency6X', v)}
+                      />
+                      <FieldArea
+                        label={`12X Dosage (${editLang.toUpperCase()})`}
+                        rows={2}
+                        value={saltPatch.constitutionalDosageGuide?.potency12X?.[editLang] ?? baseSalt.constitutionalDosageGuide.potency12X[editLang]}
+                        onChange={(v) => updateSaltPotency('potency12X', v)}
+                      />
+                      <FieldArea
+                        label={`200X Dosage (${editLang.toUpperCase()})`}
+                        rows={2}
+                        value={saltPatch.constitutionalDosageGuide?.potency200X?.[editLang] ?? baseSalt.constitutionalDosageGuide.potency200X[editLang]}
+                        onChange={(v) => updateSaltPotency('potency200X', v)}
+                      />
+                    </div>
+                    <FieldArea
+                      label={`Extra Admin Clinical Note (${editLang.toUpperCase()})`}
+                      rows={2}
+                      value={saltPatch.clinicalNotes?.[editLang] ?? ''}
+                      onChange={(v) => updateSaltText('clinicalNotes', v)}
+                      placeholder="Optional extra clinical reference note..."
+                    />
                   </div>
                 </div>
-              </div>
+              )}
 
-              {/* Editable Fields */}
-              <div className="space-y-3 text-xs">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-                    Tagline ({editLang.toUpperCase()})
-                  </label>
-                  <input
-                    type="text"
-                    value={currentTagline}
-                    onChange={(e) => updateSaltField('tagline', e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)]"
-                  />
-                </div>
+              {/* ========== TAB 2: BIO-COMBINATIONS BC 1–28 ========== */}
+              {activeTab === 'bcs' && (
+                <div className="space-y-3 text-xs">
+                  <div className="max-h-32 overflow-y-auto flex flex-wrap gap-1.5 p-2 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)]">
+                    {filteredBcs.map((bc) => {
+                      const edited = Boolean(draftOverrides.bioCombinations?.[bc.code]);
+                      const selected = bc.code === baseBc.code;
+                      return (
+                        <button
+                          key={bc.code}
+                          type="button"
+                          onClick={() => setSelectedBcCode(bc.code)}
+                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold cursor-pointer ${
+                            selected
+                              ? 'bg-amber-600 text-white border-amber-700'
+                              : edited
+                              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-800 dark:text-emerald-300'
+                              : 'bg-[var(--bg-card)] border-[var(--border-color)] text-[var(--text-main)]'
+                          }`}
+                        >
+                          {bc.code}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                <div>
-                  <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-                    Psychological / Mind Profile ({editLang.toUpperCase()})
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={currentMind}
-                    onChange={(e) =>
-                      updateSaltField('psychologicalMindProfile', e.target.value)
-                    }
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-                    Physiological Affinity ({editLang.toUpperCase()})
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={currentPhysio}
-                    onChange={(e) =>
-                      updateSaltField('physiologicalAffinity', e.target.value)
-                    }
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-                    Ayurvedic Doshic Affinity ({editLang.toUpperCase()})
-                  </label>
-                  <input
-                    type="text"
-                    value={currentAyur}
-                    onChange={(e) =>
-                      updateSaltField('ayurvedicDoshicAffinity', e.target.value)
-                    }
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
-                    Guiding Symptoms (One per line · {editLang.toUpperCase()})
-                  </label>
-                  <textarea
-                    rows={4}
-                    value={currentSymptomsText}
-                    onChange={(e) => updateSymptomsText(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)]"
-                  />
-                </div>
-              </div>
-
-              {/* Local Preview Buttons */}
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleSaveLocalPreview}
-                  className="min-h-[42px] px-4 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Save className="w-3.5 h-3.5" />
-                  <span>Save Local Preview</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetLocalPreview}
-                  className="min-h-[42px] px-4 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset Local Preview</span>
-                </button>
-              </div>
-
-              {/* Collapsible Publish to GitHub (Permanent Sync) */}
-              <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-sub)] overflow-hidden">
-                <button
-                  type="button"
-                  onClick={() => setGithubOpen((v) => !v)}
-                  className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between text-xs font-bold cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <UploadCloud className="w-4 h-4 text-amber-600" />
-                    <span>Publish to GitHub (Permanent Sync)</span>
-                  </span>
-                  {githubOpen ? (
-                    <ChevronUp className="w-4 h-4" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4" />
-                  )}
-                </button>
-
-                {githubOpen && (
-                  <div className="p-3.5 pt-1 border-t border-[var(--border-color)] space-y-3 text-xs">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="block text-[11px] text-[var(--text-muted)] mb-1">
-                          Owner
-                        </label>
-                        <input
-                          type="text"
-                          value={ghOwner}
-                          onChange={(e) => setGhOwner(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] text-[var(--text-muted)] mb-1">
-                          Repository
-                        </label>
-                        <input
-                          type="text"
-                          value={ghRepo}
-                          onChange={(e) => setGhRepo(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] text-[var(--text-muted)] mb-1">
-                          Branch
-                        </label>
-                        <input
-                          type="text"
-                          value={ghBranch}
-                          onChange={(e) => setGhBranch(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] text-[var(--text-muted)] mb-1">
-                          File Path
-                        </label>
-                        <input
-                          type="text"
-                          value={ghPath}
-                          readOnly
-                          onChange={(e) => setGhPath(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono"
-                        />
+                  <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3">
+                    <div className="border-b border-[var(--border-color)] pb-2 space-y-1">
+                      <h3 className="text-sm font-bold font-serif">
+                        {baseBc.code} · {bcPatch.title?.[editLang] ?? baseBc.title[editLang]}
+                      </h3>
+                      <div className="flex flex-wrap gap-1">
+                        {baseBc.composition.map((comp) => (
+                          <span
+                            key={comp.saltId}
+                            className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--bg-card)] border border-[var(--border-color)]"
+                          >
+                            {comp.saltId} {comp.potency}
+                          </span>
+                        ))}
                       </div>
                     </div>
 
+                    <FieldInput
+                      label={`Title (${editLang.toUpperCase()})`}
+                      value={bcPatch.title?.[editLang] ?? baseBc.title[editLang]}
+                      onChange={(v) => updateBcText('title', v)}
+                    />
+                    <FieldArea
+                      label={`Indications (One per line · ${editLang.toUpperCase()})`}
+                      rows={4}
+                      value={(bcPatch.indications?.[editLang] ?? baseBc.indications[editLang]).join('\n')}
+                      onChange={updateBcIndications}
+                    />
+                    <FieldArea
+                      label={`Dosage (${editLang.toUpperCase()})`}
+                      rows={2}
+                      value={bcPatch.dosage?.[editLang] ?? baseBc.dosage[editLang]}
+                      onChange={(v) => updateBcText('dosage', v)}
+                    />
+                    <FieldArea
+                      label={`Clinical Note (${editLang.toUpperCase()})`}
+                      rows={2}
+                      value={bcPatch.clinicalNote?.[editLang] ?? baseBc.clinicalNote[editLang]}
+                      onChange={(v) => updateBcText('clinicalNote', v)}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* ========== TAB 3: FACE DIAGNOSIS SIGNS ========== */}
+              {activeTab === 'face' && (
+                <div className="space-y-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block text-[11px] text-[var(--text-muted)] mb-1">
-                        GitHub Personal Access Token (ghp_...)
+                      <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+                        Select Facial Sign ({filteredFaces.length})
                       </label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type={showToken ? 'text' : 'password'}
-                          value={ghToken}
-                          onChange={(e) => handleSaveTokenLocal(e.target.value)}
-                          placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
-                          className="flex-1 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono"
+                      <select
+                        value={baseFace.id}
+                        onChange={(e) => setSelectedFaceId(e.target.value)}
+                        className="w-full min-h-[40px] px-3 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs font-semibold"
+                      >
+                        {filteredFaces.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            [{f.zone}] {f.signName[editLang].slice(0, 48)}
+                            {draftOverrides.facialSigns?.[f.id] ? ' (Edited)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+                        Mapped Deficiency Salt
+                      </label>
+                      <select
+                        value={facePatch.saltDeficiencyId || baseFace.saltDeficiencyId}
+                        onChange={(e) => updateFaceSalt(e.target.value)}
+                        className="w-full min-h-[40px] px-3 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs font-semibold"
+                      >
+                        {TISSUE_SALTS.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            #{s.number} {s.latinName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3">
+                    <FieldInput
+                      label={`Zone Label (${editLang.toUpperCase()})`}
+                      value={facePatch.zoneLabel?.[editLang] ?? baseFace.zoneLabel[editLang]}
+                      onChange={(v) => updateFaceText('zoneLabel', v)}
+                    />
+                    <FieldInput
+                      label={`Sign Name (${editLang.toUpperCase()})`}
+                      value={facePatch.signName?.[editLang] ?? baseFace.signName[editLang]}
+                      onChange={(v) => updateFaceText('signName', v)}
+                    />
+                    <FieldArea
+                      label={`Visual Description (${editLang.toUpperCase()})`}
+                      rows={3}
+                      value={facePatch.visualDescription?.[editLang] ?? baseFace.visualDescription[editLang]}
+                      onChange={(v) => updateFaceText('visualDescription', v)}
+                    />
+                    <FieldArea
+                      label={`Clinical Pathology (${editLang.toUpperCase()})`}
+                      rows={2}
+                      value={facePatch.clinicalPathology?.[editLang] ?? baseFace.clinicalPathology[editLang]}
+                      onChange={(v) => updateFaceText('clinicalPathology', v)}
+                    />
+                    <FieldArea
+                      label={`Restoration Tip (${editLang.toUpperCase()})`}
+                      rows={2}
+                      value={facePatch.restorationTip?.[editLang] ?? baseFace.restorationTip[editLang]}
+                      onChange={(v) => updateFaceText('restorationTip', v)}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* ========== TAB 4: TONGUE DIAGNOSIS SIGNS ========== */}
+              {activeTab === 'tongue' && (
+                <div className="space-y-3 text-xs">
+                  <div className="flex flex-wrap gap-1.5">
+                    {filteredTongues.map((tSign) => {
+                      const selected = tSign.id === baseTongue.id;
+                      const edited = Boolean(draftOverrides.tongueSigns?.[tSign.id]);
+                      return (
+                        <button
+                          key={tSign.id}
+                          type="button"
+                          onClick={() => setSelectedTongueId(tSign.id)}
+                          className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer ${
+                            selected
+                              ? 'bg-amber-600 text-white border-amber-700'
+                              : edited
+                              ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-800 dark:text-emerald-300'
+                              : 'bg-[var(--bg-card-sub)] border-[var(--border-color)]'
+                          }`}
+                        >
+                          <span
+                            className="w-3 h-3 rounded-full border border-black/25 shrink-0"
+                            style={{ backgroundColor: tSign.swatchHex }}
+                          />
+                          <span>{tSign.shortLabel[editLang].slice(0, 26)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+                          Primary Salt
+                        </label>
+                        <select
+                          value={tonguePatch.primarySaltId || baseTongue.primarySaltId}
+                          onChange={(e) => updateTongueMeta({ primarySaltId: e.target.value })}
+                          className="w-full min-h-[38px] px-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs"
+                        >
+                          {TISSUE_SALTS.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              #{s.number} {s.latinName}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+                          Secondary Salt (Optional)
+                        </label>
+                        <select
+                          value={tonguePatch.secondarySaltId ?? baseTongue.secondarySaltId ?? ''}
+                          onChange={(e) => updateTongueMeta({ secondarySaltId: e.target.value || undefined })}
+                          className="w-full min-h-[38px] px-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs"
+                        >
+                          <option value="">None</option>
+                          {TISSUE_SALTS.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              #{s.number} {s.latinName}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <FieldInput
+                        label="Bio-Comb Codes (comma-separated)"
+                        value={(tonguePatch.bcCodes ?? baseTongue.bcCodes).join(', ')}
+                        onChange={(v) => updateTongueMeta({ bcCodes: splitCsv(v) })}
+                      />
+                    </div>
+
+                    <FieldInput
+                      label={`Short Label (${editLang.toUpperCase()})`}
+                      value={tonguePatch.shortLabel?.[editLang] ?? baseTongue.shortLabel[editLang]}
+                      onChange={(v) => updateTongueText('shortLabel', v)}
+                    />
+                    <FieldArea
+                      label={`Appearance (${editLang.toUpperCase()})`}
+                      rows={2}
+                      value={tonguePatch.appearance?.[editLang] ?? baseTongue.appearance[editLang]}
+                      onChange={(v) => updateTongueText('appearance', v)}
+                    />
+                    <FieldArea
+                      label={`Taste / Sensation (${editLang.toUpperCase()})`}
+                      rows={2}
+                      value={tonguePatch.tasteOrSensation?.[editLang] ?? baseTongue.tasteOrSensation[editLang]}
+                      onChange={(v) => updateTongueText('tasteOrSensation', v)}
+                    />
+                    <FieldArea
+                      label={`Clinical Basis (${editLang.toUpperCase()})`}
+                      rows={2}
+                      value={tonguePatch.clinicalBasis?.[editLang] ?? baseTongue.clinicalBasis[editLang]}
+                      onChange={(v) => updateTongueText('clinicalBasis', v)}
+                    />
+                    <FieldArea
+                      label={`Diet & Hygiene Guidance (${editLang.toUpperCase()})`}
+                      rows={2}
+                      value={tonguePatch.dietGuidance?.[editLang] ?? baseTongue.dietGuidance[editLang]}
+                      onChange={(v) => updateTongueText('dietGuidance', v)}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* ========== TAB 5: GLOBAL DOSAGE GUIDELINES ========== */}
+              {activeTab === 'dosage' && (
+                <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3 text-xs">
+                  <div className="border-b border-[var(--border-color)] pb-2">
+                    <h3 className="text-sm font-bold font-serif">
+                      Global Dosage & Potency Guidelines ({editLang.toUpperCase()})
+                    </h3>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Pre-populated clinical dosing rules across Adults, Children, Infants, and Potencies 3X–200X.
+                    </p>
+                  </div>
+                  {(
+                    [
+                      ['adult', 'Adult Standard Dosage'],
+                      ['child', 'Child Dosage (5–12 yrs)'],
+                      ['infant', 'Infant / Toddler Safety (0–5 yrs)'],
+                      ['generalRule', 'General Administration Rules'],
+                      ['potency3X', 'Potency 3X Guideline'],
+                      ['potency6X', 'Potency 6X Guideline'],
+                      ['potency12X', 'Potency 12X Guideline'],
+                      ['potency200X', 'Potency 200X Guideline'],
+                    ] as Array<[keyof AdminDosageGuidelines, string]>
+                  ).map(([key, label]) => (
+                    <FieldArea
+                      key={key}
+                      label={`${label} (${editLang.toUpperCase()})`}
+                      rows={2}
+                      value={
+                        draftOverrides.dosageGuidelines?.[key]?.[editLang] ??
+                        DEFAULT_DOSAGE_GUIDELINES[key][editLang]
+                      }
+                      onChange={(v) => updateDosageGuideline(key, v)}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* ========== TAB 6: VEDA ASSISTANT KNOWLEDGE RULES ========== */}
+              {activeTab === 'rules' && (
+                <div className="space-y-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeRules.map((rule, idx) => (
+                        <button
+                          key={rule.id}
+                          type="button"
+                          onClick={() => setSelectedRuleIdx(idx)}
+                          className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer flex items-center gap-1.5 ${
+                            idx === safeRuleIdx
+                              ? 'bg-amber-600 text-white border-amber-700'
+                              : rule.enabled
+                              ? 'bg-[var(--bg-card-sub)] border-[var(--border-color)]'
+                              : 'bg-[var(--bg-card-sub)] border-[var(--border-color)] opacity-50 line-through'
+                          }`}
+                        >
+                          <span>{rule.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddRule}
+                      className="min-h-[34px] px-3 rounded-xl bg-teal-800 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Rule</span>
+                    </button>
+                  </div>
+
+                  {currentRule && (
+                    <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] pb-2">
+                        <label className="flex items-center gap-2 font-semibold cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={currentRule.enabled}
+                            onChange={(e) =>
+                              updateRulesList((list) =>
+                                list.map((r, i) => (i === safeRuleIdx ? { ...r, enabled: e.target.checked } : r))
+                              )
+                            }
+                            className="w-4 h-4 accent-teal-800"
+                          />
+                          <span>Rule Enabled in Veda Assistant</span>
+                        </label>
+                        {activeRules.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRule(safeRuleIdx)}
+                            className="min-h-[32px] px-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <FieldInput
+                          label="Rule Label"
+                          value={currentRule.label}
+                          onChange={(v) =>
+                            updateRulesList((list) =>
+                              list.map((r, i) => (i === safeRuleIdx ? { ...r, label: v } : r))
+                            )
+                          }
                         />
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+                            Symptom Domain
+                          </label>
+                          <select
+                            value={currentRule.domain}
+                            onChange={(e) =>
+                              updateRulesList((list) =>
+                                list.map((r, i) =>
+                                  i === safeRuleIdx
+                                    ? { ...r, domain: e.target.value as AssistantRuleDomain }
+                                    : r
+                                )
+                              )
+                            }
+                            className="w-full min-h-[38px] px-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs"
+                          >
+                            {RULE_DOMAINS.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <FieldArea
+                        label="Trigger Keywords (comma-separated, EN / HI / PA)"
+                        rows={2}
+                        value={currentRule.keywords.join(', ')}
+                        onChange={(v) =>
+                          updateRulesList((list) =>
+                            list.map((r, i) =>
+                              i === safeRuleIdx ? { ...r, keywords: splitCsv(v) } : r
+                            )
+                          )
+                        }
+                      />
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1.5">
+                          Linked Tissue Salts (tap to toggle)
+                        </label>
+                        <div className="flex flex-wrap gap-1.5">
+                          {TISSUE_SALTS.map((s) => {
+                            const active = currentRule.saltIds.includes(s.id);
+                            return (
+                              <button
+                                key={s.id}
+                                type="button"
+                                onClick={() => toggleRuleSalt(s.id)}
+                                className={`px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+                                  active
+                                    ? 'bg-teal-800 text-white border-teal-900'
+                                    : 'bg-[var(--bg-card)] border-[var(--border-color)]'
+                                }`}
+                              >
+                                {s.latinName}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <FieldInput
+                        label="Linked Bio-Combinations (comma-separated, e.g., BC-11, BC-6)"
+                        value={currentRule.bcCodes.join(', ')}
+                        onChange={(v) =>
+                          updateRulesList((list) =>
+                            list.map((r, i) =>
+                              i === safeRuleIdx ? { ...r, bcCodes: splitCsv(v) } : r
+                            )
+                          )
+                        }
+                      />
+
+                      <FieldArea
+                        label={`Assistant Guidance Note (${editLang.toUpperCase()})`}
+                        rows={2}
+                        value={currentRule.guidance[editLang] ?? ''}
+                        onChange={(v) =>
+                          updateRulesList((list) =>
+                            list.map((r, i) =>
+                              i === safeRuleIdx
+                                ? { ...r, guidance: { ...r.guidance, [editLang]: v } }
+                                : r
+                            )
+                          )
+                        }
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ========== TAB 7: JSON EXPORT / IMPORT & GITHUB SYNC ========== */}
+              {activeTab === 'json' && (
+                <div className="space-y-4 text-xs">
+                  {/* Export Controls */}
+                  <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold font-serif">1-Click JSON Export</h3>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          Save into <code className="font-mono">src/data/admin_overrides.json</code> or export a full pre-loaded backup.
+                        </p>
+                      </div>
+                      <label className="flex items-center gap-2 text-[11px] font-semibold cursor-pointer shrink-0">
+                        <input
+                          type="checkbox"
+                          checked={exportFullSnapshot}
+                          onChange={(e) => setExportFullSnapshot(e.target.checked)}
+                          className="w-4 h-4 accent-amber-600"
+                        />
+                        <span>Include full pre-loaded snapshot</span>
+                      </label>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={handleCopyJson}
+                        className="min-h-[40px] px-4 rounded-xl bg-teal-800 hover:bg-teal-900 text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        {copiedJson ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                        <span>{copiedJson ? 'Copied JSON!' : 'Copy Updated JSON'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadJson}
+                        className="min-h-[40px] px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Download className="w-4 h-4" />
+                        <span>Download .json</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => fileImportRef.current?.click()}
+                        className="min-h-[40px] px-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-semibold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Upload className="w-4 h-4" />
+                        <span>Import .json File</span>
+                      </button>
+                    </div>
+
+                    <textarea
+                      readOnly
+                      rows={8}
+                      value={exportJsonString}
+                      className="w-full p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono text-[11px] leading-relaxed"
+                    />
+                  </div>
+
+                  {/* Paste JSON Import */}
+                  <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-2">
+                    <h4 className="font-bold text-xs">Paste JSON to Import</h4>
+                    <textarea
+                      rows={3}
+                      value={pasteJsonText}
+                      onChange={(e) => setPasteJsonText(e.target.value)}
+                      placeholder='Paste exported JSON ({ "version": 2, "salts": { ... } }) here...'
+                      className="w-full p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono text-[11px]"
+                    />
+                    <button
+                      type="button"
+                      disabled={!pasteJsonText.trim()}
+                      onClick={() => handleImportJsonText(pasteJsonText, 'pasted JSON')}
+                      className="min-h-[38px] px-4 rounded-xl bg-[var(--accent-primary)] text-white font-bold disabled:opacity-45 cursor-pointer"
+                    >
+                      Validate & Apply Pasted JSON
+                    </button>
+                  </div>
+
+                  {/* Collapsible Publish to GitHub (Permanent Sync) */}
+                  <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-sub)] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setGithubOpen((v) => !v)}
+                      className="w-full min-h-[46px] px-3.5 py-2.5 flex items-center justify-between text-xs font-bold cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <UploadCloud className="w-4 h-4 text-amber-600" />
+                        <span>Direct GitHub Commit (Optional Permanent Sync)</span>
+                      </span>
+                      {githubOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </button>
+
+                    {githubOpen && (
+                      <div className="p-3.5 pt-1 border-t border-[var(--border-color)] space-y-3 text-xs">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <FieldInput label="Owner" value={ghOwner} onChange={setGhOwner} mono />
+                          <FieldInput label="Repository" value={ghRepo} onChange={setGhRepo} mono />
+                          <FieldInput label="Branch" value={ghBranch} onChange={setGhBranch} mono />
+                          <FieldInput label="File Path" value={ghPath} onChange={setGhPath} mono />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] text-[var(--text-muted)] mb-1">
+                            GitHub Personal Access Token (ghp_...)
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type={showToken ? 'text' : 'password'}
+                              value={ghToken}
+                              onChange={(e) => handleSaveTokenLocal(e.target.value)}
+                              placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+                              className="flex-1 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowToken((v) => !v)}
+                              className="min-w-[40px] min-h-[38px] rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] flex items-center justify-center cursor-pointer"
+                              aria-label={showToken ? 'Hide token' : 'Show token'}
+                            >
+                              {showToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
+                        </div>
+
                         <button
                           type="button"
-                          onClick={() => setShowToken((v) => !v)}
-                          className="min-w-[40px] min-h-[38px] rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] flex items-center justify-center cursor-pointer"
-                          aria-label={showToken ? 'Hide token' : 'Show token'}
+                          disabled={isPublishing}
+                          onClick={handlePublishToGitHub}
+                          className="w-full min-h-[42px] px-4 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55"
                         >
-                          {showToken ? (
-                            <EyeOff className="w-4 h-4" />
+                          {isPublishing ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              <span>Committing to GitHub...</span>
+                            </>
                           ) : (
-                            <Eye className="w-4 h-4" />
+                            <>
+                              <UploadCloud className="w-4 h-4" />
+                              <span>Commit & Sync to GitHub</span>
+                            </>
                           )}
                         </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Owner PIN Customization (Client-Side Only) */}
+                  <form
+                    onSubmit={handleSaveCustomPin}
+                    className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <h4 className="text-xs font-bold flex items-center gap-1.5">
+                          <Lock className="w-3.5 h-3.5 text-amber-600" />
+                          <span>Owner Access PIN</span>
+                        </h4>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {customPin
+                            ? 'Custom PIN is active on this device.'
+                            : 'Using default owner PIN (1008 or saheb).'}
+                        </p>
+                      </div>
+                      {customPin && (
+                        <button
+                          type="button"
+                          onClick={handleResetCustomPin}
+                          className="min-h-[32px] px-3 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[11px] font-semibold cursor-pointer self-start sm:self-auto"
+                        >
+                          Reset to Default
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] text-[var(--text-muted)] mb-1">
+                          New PIN / Passphrase
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type={showNewPin ? 'text' : 'password'}
+                            value={newPinDraft}
+                            onChange={(e) => setNewPinDraft(e.target.value)}
+                            maxLength={32}
+                            autoComplete="new-password"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            placeholder="Min 4 characters"
+                            className="flex-1 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowNewPin((v) => !v)}
+                            className="min-w-[38px] min-h-[36px] rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] flex items-center justify-center cursor-pointer"
+                            aria-label={showNewPin ? 'Hide new PIN' : 'Show new PIN'}
+                          >
+                            {showNewPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-[var(--text-muted)] mb-1">
+                          Confirm New PIN
+                        </label>
+                        <input
+                          type={showNewPin ? 'text' : 'password'}
+                          value={confirmPinDraft}
+                          onChange={(e) => setConfirmPinDraft(e.target.value)}
+                          maxLength={32}
+                          autoComplete="new-password"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          placeholder="Repeat new PIN"
+                          className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono"
+                        />
                       </div>
                     </div>
 
                     <button
-                      type="button"
-                      disabled={isPublishing}
-                      onClick={handlePublishToGitHub}
-                      className="w-full min-h-[44px] px-4 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55"
+                      type="submit"
+                      disabled={!newPinDraft.trim() || !confirmPinDraft.trim()}
+                      className="min-h-[38px] px-4 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold disabled:opacity-45 cursor-pointer"
                     >
-                      {isPublishing ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          <span>Committing to GitHub...</span>
-                        </>
-                      ) : (
-                        <>
-                          <UploadCloud className="w-4 h-4" />
-                          <span>Commit & Sync to GitHub</span>
-                        </>
-                      )}
+                      Save Custom PIN
                     </button>
-                  </div>
-                )}
+                  </form>
+                </div>
+              )}
+            </div>
+
+            {/* Persistent Bottom Action Bar */}
+            <div className="px-4 py-2.5 border-t border-[var(--border-color)] bg-[var(--bg-card-sub)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSaveLocalPreview}
+                  className="min-h-[38px] px-3.5 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Preview Live</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetLocalPreview}
+                  className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset</span>
+                </button>
               </div>
-            </>
-          )}
-        </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyJson}
+                  className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  {copiedJson ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedJson ? 'Copied' : 'Copy JSON'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadJson}
+                  className="min-h-[38px] px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export .json</span>
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>,
     document.body
   );
 };
+
+interface FieldInputProps {
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+  mono?: boolean;
+}
+
+const FieldInput: React.FC<FieldInputProps> = ({ label, value, onChange, mono }) => (
+  <div>
+    <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+      {label}
+    </label>
+    <input
+      type="text"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={`w-full px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] focus:outline-none focus:border-amber-500 ${
+        mono ? 'font-mono' : ''
+      }`}
+    />
+  </div>
+);
+
+interface FieldAreaProps {
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+  rows?: number;
+  placeholder?: string;
+}
+
+const FieldArea: React.FC<FieldAreaProps> = ({
+  label,
+  value,
+  onChange,
+  rows = 2,
+  placeholder,
+}) => (
+  <div>
+    <label className="block text-[11px] font-semibold text-[var(--text-muted)] mb-1">
+      {label}
+    </label>
+    <textarea
+      rows={rows}
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] focus:outline-none focus:border-amber-500 leading-relaxed"
+    />
+  </div>
+);
 
 export default VaultAdmin;

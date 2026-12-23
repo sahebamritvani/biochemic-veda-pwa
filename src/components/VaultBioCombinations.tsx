@@ -12,6 +12,7 @@ import {
 import { BioCombination, Language, PatientNotebookEntry, VaultTab } from '../types';
 import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
 import { TISSUE_SALTS } from '../data/saltsData';
+import { getMergedBioCombinations } from '../utils/adminOverrides';
 import { loadSecureNotebook, saveSecureNotebook } from '../utils/crypto';
 import {
   formatFrequencyForLang,
@@ -33,6 +34,7 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [quickAddedCode, setQuickAddedCode] = useState<string | null>(null);
+  const allCombinations = getMergedBioCombinations();
 
   const categories = [
     { id: 'all', label: { en: 'All 28 Formulations', hi: 'सभी २८ योग', pa: 'ਸਾਰੇ ੨੮ ਫਾਰਮੂਲੇ' } },
@@ -45,7 +47,7 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
     { id: 'general', label: { en: 'Vitality & Tonics', hi: 'ओज, धातु व टॉनिक', pa: 'ਤਾਕਤ ਤੇ ਟਾਨਿਕ' } },
   ];
 
-  const filteredCombinations = BIO_COMBINATIONS.filter((bc) => {
+  const filteredCombinations = (allCombinations.length ? allCombinations : BIO_COMBINATIONS).filter((bc) => {
     if (selectedCategory !== 'all' && bc.category !== selectedCategory) {
       return false;
     }

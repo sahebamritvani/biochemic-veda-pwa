@@ -10,6 +10,11 @@ import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
 import { REPERTORY_CATEGORIES } from '../data/repertoryData';
 import { FACIAL_SIGNS } from '../data/facialSignsData';
 import { TONGUE_SIGNS } from '../data/tongueSignsData';
+import {
+  getActiveAssistantRules,
+  getMergedFacialSigns,
+  getMergedTongueSigns,
+} from './adminOverrides';
 import { HOLISTIC_SALTS_DATA } from '../data/holisticSaltsData';
 import {
   FIVE_ELEMENTS_HERBS_DATA,
@@ -753,7 +758,7 @@ export function runOfflineBiochemicEngine(params: {
     saltReasons[s.id] = new Set();
   });
 
-  // 1. Keyword rule matching
+  // 1. Keyword rule matching (built-in + enabled Admin Assistant rules)
   for (const rule of KEYWORD_RULES) {
     const hits = rule.keywords.filter((kw) => combinedText.includes(kw));
     if (hits.length > 0) {
@@ -763,6 +768,26 @@ export function runOfflineBiochemicEngine(params: {
       });
       Object.entries(rule.bcs).forEach(([code, score]) => {
         bcScores[code] = (bcScores[code] || 0) + score * weight;
+      });
+    }
+  }
+
+  // 1b. Admin-editable Assistant Knowledge Rules (applied when customized/enabled)
+  const adminRules = getActiveAssistantRules();
+  for (const rule of adminRules) {
+    if (!rule.enabled || !rule.keywords?.length) continue;
+    const hits = rule.keywords.filter((kw) => kw && combinedText.includes(kw.toLowerCase()));
+    if (hits.length > 0) {
+      const weight = Math.min(2, hits.length);
+      rule.saltIds.forEach((id, idx) => {
+        saltScores[id] = (saltScores[id] || 0) + (idx === 0 ? 5 : 3) * weight;
+        if (rule.guidance[lang]) {
+          if (!saltReasons[id]) saltReasons[id] = new Set();
+          saltReasons[id].add(rule.guidance[lang]!);
+        }
+      });
+      rule.bcCodes.forEach((code) => {
+        bcScores[code] = (bcScores[code] || 0) + 4 * weight;
       });
     }
   }
@@ -797,7 +822,7 @@ export function runOfflineBiochemicEngine(params: {
     }
   }
 
-  for (const sign of FACIAL_SIGNS) {
+  for (const sign of getMergedFacialSigns()) {
     const hay = `${sign.signName.en} ${sign.signName.hi} ${sign.visualDescription.en} ${sign.visualDescription.hi}`.toLowerCase();
     let overlap = 0;
     for (const tok of tokens) {
@@ -809,7 +834,7 @@ export function runOfflineBiochemicEngine(params: {
   }
 
   // 3b. Verified Tongue Diagnosis indicator matching
-  for (const ts of TONGUE_SIGNS) {
+  for (const ts of getMergedTongueSigns()) {
     const hay = `${ts.shortLabel.en} ${ts.shortLabel.hi} ${ts.shortLabel.pa} ${ts.appearance.en} ${ts.tasteOrSensation.en}`.toLowerCase();
     let overlap = 0;
     for (const tok of tokens) {

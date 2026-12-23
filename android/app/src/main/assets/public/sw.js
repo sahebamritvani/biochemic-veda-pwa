@@ -87,7 +87,7 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "revision": "3026956ed7c9047df6c4c659744007dd"
   }, {
     "url": "index.html",
-    "revision": "b6c1071217a14b80cd9d76200b02d78d"
+    "revision": "c72121b0bc57c973019debb9cff75509"
   }, {
     "url": "favicon.ico",
     "revision": "6c4ff644f62a1bcc76603f4a32886ad4"
@@ -110,97 +110,100 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "icons/icon-192.png",
     "revision": "3026956ed7c9047df6c4c659744007dd"
   }, {
-    "url": "assets/zap-BONy_jTV.js",
+    "url": "assets/zap-CDqWbnTy.js",
     "revision": null
   }, {
-    "url": "assets/wind-DTfDSoCe.js",
+    "url": "assets/wind-C84vWp8-.js",
     "revision": null
   }, {
-    "url": "assets/utensils-DinUzxiM.js",
+    "url": "assets/utensils-CddQNKNQ.js",
     "revision": null
   }, {
-    "url": "assets/users-Hw3slLo3.js",
+    "url": "assets/users-D7vBK8lW.js",
     "revision": null
   }, {
-    "url": "assets/user-check-B8QRdzWf.js",
+    "url": "assets/user-check-p6-fMx3C.js",
     "revision": null
   }, {
-    "url": "assets/upload-CabqkzCO.js",
+    "url": "assets/upload-CZxkvtNw.js",
     "revision": null
   }, {
-    "url": "assets/triangle-alert-RpwDNFqR.js",
+    "url": "assets/triangle-alert-Eu7OdDYC.js",
     "revision": null
   }, {
-    "url": "assets/trash-2-B3JMcrIF.js",
+    "url": "assets/trash-2-2CI5Csvu.js",
     "revision": null
   }, {
     "url": "assets/tenOriginAndChartsData-6UGoCCnN.js",
     "revision": null
   }, {
-    "url": "assets/stethoscope-CLUOBZhZ.js",
+    "url": "assets/stethoscope-C8W_DcWP.js",
     "revision": null
   }, {
     "url": "assets/speechTts-JDKDO7nv.js",
     "revision": null
   }, {
-    "url": "assets/search-1f_hsdpf.js",
+    "url": "assets/search-CJTa0M7L.js",
     "revision": null
   }, {
-    "url": "assets/scale-DL0JFXeO.js",
+    "url": "assets/scan-face-moOQ1ilY.js",
     "revision": null
   }, {
-    "url": "assets/save-CJgNgA_h.js",
+    "url": "assets/scale-B70ZcnL1.js",
+    "revision": null
+  }, {
+    "url": "assets/save-DioUdheq.js",
     "revision": null
   }, {
     "url": "assets/saltsData-DPHw0Lgw.js",
     "revision": null
   }, {
-    "url": "assets/rotate-ccw-Bsn8ECJF.js",
+    "url": "assets/rotate-ccw-CYtxDrEk.js",
     "revision": null
   }, {
     "url": "assets/repertoryData-D4c3ua43.js",
     "revision": null
   }, {
-    "url": "assets/refresh-cw-CNOyjATn.js",
+    "url": "assets/refresh-cw-baLs59Da.js",
     "revision": null
   }, {
     "url": "assets/purify.es-BaMlDKdU.js",
     "revision": null
   }, {
-    "url": "assets/printer-B-PuEFXI.js",
+    "url": "assets/printer-BGxgM5Xn.js",
     "revision": null
   }, {
-    "url": "assets/plus-BvF7Ox6e.js",
+    "url": "assets/plus-D5RliyZE.js",
     "revision": null
   }, {
-    "url": "assets/play-yYzjDEh0.js",
+    "url": "assets/play-DqOjAtXr.js",
     "revision": null
   }, {
-    "url": "assets/mic-c1MVd7Tz.js",
+    "url": "assets/mic-BjLXWhOI.js",
     "revision": null
   }, {
-    "url": "assets/message-square-heart-Cz-L0291.js",
+    "url": "assets/message-square-heart-CN_VseFP.js",
     "revision": null
   }, {
-    "url": "assets/lock-DFKhuyRc.js",
+    "url": "assets/lock-D7GfVYUe.js",
     "revision": null
   }, {
-    "url": "assets/leaf-Boz6AE9o.js",
+    "url": "assets/leaf-NAXues_T.js",
     "revision": null
   }, {
-    "url": "assets/info-D4mHW6Oi.js",
+    "url": "assets/info-BD1tI2MW.js",
     "revision": null
   }, {
-    "url": "assets/index.es-BBc4ztos.js",
+    "url": "assets/index.es-CTuHz_wm.js",
     "revision": null
   }, {
-    "url": "assets/index-CuR8mwep.css",
+    "url": "assets/index-QFfFuzro.js",
     "revision": null
   }, {
-    "url": "assets/index-Cm8ACAeJ.js",
+    "url": "assets/index-CKR9otbE.css",
     "revision": null
   }, {
-    "url": "assets/html2canvas-KiqeaoZm.js",
+    "url": "assets/html2canvas-ByRMKi0m.js",
     "revision": null
   }, {
     "url": "assets/holisticSaltsData-CILrvCAx.js",
@@ -209,121 +212,121 @@ define(['./workbox-43e44e5a'], (function (workbox) { 'use strict';
     "url": "assets/holisticAtlasBatch3Data-BZptUIck.js",
     "revision": null
   }, {
-    "url": "assets/heart-handshake-DQMh7MPP.js",
+    "url": "assets/heart-handshake-BezxzADa.js",
     "revision": null
   }, {
-    "url": "assets/hand-BJhIRlSz.js",
+    "url": "assets/hand-DtPmTxT1.js",
     "revision": null
   }, {
-    "url": "assets/funnel-BnSlxzDI.js",
+    "url": "assets/funnel-92LsqAlc.js",
     "revision": null
   }, {
-    "url": "assets/flame-uyDIyG06.js",
+    "url": "assets/file-text-DkFONGuA.js",
     "revision": null
   }, {
-    "url": "assets/file-text-CSLCrVJj.js",
+    "url": "assets/file-plus-2-CZkh5PPS.js",
     "revision": null
   }, {
-    "url": "assets/file-plus-2-Cof5kB6B.js",
-    "revision": null
-  }, {
-    "url": "assets/droplets-B4sNtj67.js",
+    "url": "assets/droplets-DmSdFe56.js",
     "revision": null
   }, {
     "url": "assets/crypto-B2Yq7Mfg.js",
     "revision": null
   }, {
-    "url": "assets/clock-BTj1wCHd.js",
+    "url": "assets/clock-CChxsh_E.js",
     "revision": null
   }, {
-    "url": "assets/circle-x-DhZlqrn2.js",
+    "url": "assets/circle-x-DcAMIAri.js",
     "revision": null
   }, {
-    "url": "assets/circle-check-BLZE7LO8.js",
+    "url": "assets/circle-check-CfjRMXnC.js",
     "revision": null
   }, {
-    "url": "assets/chevron-up-Dt0EhEiJ.js",
+    "url": "assets/chevron-up-CF15qXOp.js",
     "revision": null
   }, {
-    "url": "assets/chevron-right-Cl-OU6Rx.js",
+    "url": "assets/chevron-right-CMO6Ja42.js",
     "revision": null
   }, {
-    "url": "assets/chevron-left-B6UUxA_K.js",
+    "url": "assets/chevron-left-DnE4toIQ.js",
     "revision": null
   }, {
     "url": "assets/caseRecordFormatting-CajiHscn.js",
     "revision": null
   }, {
-    "url": "assets/calendar-BnWf8saY.js",
+    "url": "assets/camera-DacVREEG.js",
     "revision": null
   }, {
-    "url": "assets/bookmark-plus-CoN2tSXn.js",
+    "url": "assets/calendar-Bh9Yt_PS.js",
     "revision": null
   }, {
-    "url": "assets/bell-DXu8LIA8.js",
+    "url": "assets/bookmark-plus-DafPOBiL.js",
     "revision": null
   }, {
-    "url": "assets/award-DaUi-DqX.js",
+    "url": "assets/bell-Ch01vBw1.js",
     "revision": null
   }, {
-    "url": "assets/arrow-right-W8IxQFPE.js",
+    "url": "assets/award-BRnZO_Nv.js",
+    "revision": null
+  }, {
+    "url": "assets/arrow-right-BTsPFEEM.js",
     "revision": null
   }, {
     "url": "assets/adminOverrides-CD-92T4P.js",
     "revision": null
   }, {
-    "url": "assets/VaultStudyHub-BS3vuKGR.js",
+    "url": "assets/VaultStudyHub-s6R-qcs2.js",
     "revision": null
   }, {
-    "url": "assets/VaultRepertory-CMrhkzHp.js",
+    "url": "assets/VaultRepertory-Cz32ZYno.js",
     "revision": null
   }, {
-    "url": "assets/VaultQuiz-wEgJTytb.js",
+    "url": "assets/VaultQuiz-CmLUyC5O.js",
     "revision": null
   }, {
-    "url": "assets/VaultProfile-CeWi90nq.js",
+    "url": "assets/VaultProfile-CEdsX17S.js",
     "revision": null
   }, {
-    "url": "assets/VaultPothi-DfOgN4kp.js",
+    "url": "assets/VaultPothi-BYgzfWKu.js",
     "revision": null
   }, {
-    "url": "assets/VaultNotebook-Bkr7CznP.js",
+    "url": "assets/VaultNotebook-1RkqwiKM.js",
     "revision": null
   }, {
-    "url": "assets/VaultGlossary-D8lRRzft.js",
+    "url": "assets/VaultGlossary-BUeTMz2y.js",
     "revision": null
   }, {
-    "url": "assets/VaultFacialDiagnosis-DaJK5pzq.js",
+    "url": "assets/VaultFacialDiagnosis-dn5HZ3ZE.js",
     "revision": null
   }, {
-    "url": "assets/VaultFAQ-BlK4M9Ey.js",
+    "url": "assets/VaultFAQ-BqxTK8Da.js",
     "revision": null
   }, {
-    "url": "assets/VaultCaseForm-Ds3t3GC1.js",
+    "url": "assets/VaultCaseForm-CCF4-GGF.js",
     "revision": null
   }, {
-    "url": "assets/VaultBioCombinations-B681ptcu.js",
+    "url": "assets/VaultBioCombinations-COr_tx3G.js",
     "revision": null
   }, {
-    "url": "assets/VaultAmritvani-Cwiom2z8.js",
+    "url": "assets/VaultAmritvani-DIODevn9.js",
     "revision": null
   }, {
-    "url": "assets/VaultAdmin-twLYXqW6.js",
+    "url": "assets/VaultAdmin-Co_ng5b1.js",
     "revision": null
   }, {
-    "url": "assets/SmartDosageTimer-8_YVKOP4.js",
+    "url": "assets/SmartDosageTimer-Bl1tsz4U.js",
     "revision": null
   }, {
-    "url": "assets/SaltImage-D2jyftmn.js",
+    "url": "assets/SaltImage-0r8SdSCc.js",
     "revision": null
   }, {
-    "url": "assets/FamilyProfileManager-JzqHrsm8.js",
+    "url": "assets/FamilyProfileManager-GxcjkxSu.js",
     "revision": null
   }, {
-    "url": "assets/EmergencySafetyBanner-LOgBa4Gw.js",
+    "url": "assets/EmergencySafetyBanner-CKnKTEje.js",
     "revision": null
   }, {
-    "url": "assets/BiochemicAssistant-CBS3KTtQ.js",
+    "url": "assets/BiochemicAssistant-BTXZhZBz.js",
     "revision": null
   }, {
     "url": "assets/images/silicea.svg",

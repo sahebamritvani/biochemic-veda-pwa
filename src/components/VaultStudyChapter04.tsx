@@ -16,7 +16,7 @@ import { isTtsSupported, speakText, stopTts } from '../utils/speechTts';
 
 interface VaultStudyChapter04Props {
   lang: Language;
-  onSelectChapter: (chapter: 1 | 2 | 3 | 4) => void;
+  onSelectChapter: (chapter: 'index' | 1 | 2 | 3 | 4 | 5 | 6) => void;
   onNavigateVault: (tab: VaultTab, saltId?: string) => void;
   onFillCaseForm?: (prefill: AssistantCaseFormPrefill) => void;
   playChime?: () => void;
@@ -1521,7 +1521,7 @@ export const VaultStudyChapter04: React.FC<VaultStudyChapter04Props> = ({
       cautionBody:
         'Bio-Combinations gently nourish cellular balance, yet chronic, acute emergency, or sensitive conditions—especially BC 7 (Diabetes support) and BC 26 (Pregnancy / Parturition)—must always be evaluated and supervised by a qualified healthcare practitioner alongside routine medical care.',
       prevBtn: 'Previous: Chapter 03',
-      nextBtn: 'Next: Chapter 05 (Coming Soon)',
+      nextBtn: 'Next: Chapter 05 — Face & Tongue Diagnosis',
     },
     hi: {
       eyebrow: 'जैव-चिकित्सा वेद अध्ययन पाठ्यक्रम · संपूर्ण पाठ ०४ (BC 1–28)',
@@ -1551,7 +1551,7 @@ export const VaultStudyChapter04: React.FC<VaultStudyChapter04Props> = ({
       cautionBody:
         'बायो-कॉम्बिनेशन कोशिकीय पोषण को संतुलित करते हैं, किंतु पुराने, गंभीर या संवेदनशील रोगों—विशेषकर BC 7 (मधुमेह सहायक) तथा BC 26 (गर्भावस्था एवं प्रसव)—का उपयोग सदैव किसी योग्य चिकित्सक की देखरेख व नियमित उपचार के साथ ही करें।',
       prevBtn: 'पिछला: अध्याय 03',
-      nextBtn: 'अगला: अध्याय 05 (शीघ्र उपलब्ध होगा)',
+      nextBtn: 'अगला: अध्याय 05 — चेहरा व जीभ निदान',
     },
     pa: {
       eyebrow: 'ਬਾਇਓਕੈਮਿਕ ਵੇਦ ਅਧਿਐਨ ਪਾਠਕ੍ਰਮ · ਸੰਪੂਰਨ ਪਾਠ ੦੪ (BC 1–28)',
@@ -1581,7 +1581,7 @@ export const VaultStudyChapter04: React.FC<VaultStudyChapter04Props> = ({
       cautionBody:
         'ਬਾਇਓ-ਕੰਬੀਨੇਸ਼ਨ ਸੈੱਲਾਂ ਦੇ ਸੰਤੁਲਨ ਵਿੱਚ ਸਹਾਇਕ ਹਨ, ਪਰ ਪੁਰਾਣੇ, ਗੰਭੀਰ ਜਾਂ ਸੰਵੇਦਨਸ਼ੀਲ ਮਾਮਲਿਆਂ—ਖ਼ਾਸ ਕਰਕੇ BC 7 (ਸ਼ੂਗਰ ਸਹਾਇਕ) ਅਤੇ BC 26 (ਗਰਭ ਅਵਸਥਾ ਤੇ ਜਣੇਪੇ)—ਵਿੱਚ ਹਮੇਸ਼ਾ ਕਿਸੇ ਯੋਗ ਡਾਕਟਰ ਦੀ ਸਲਾਹ ਅਤੇ ਨਿਯਮਿਤ ਜਾਂਚ ਅਧੀਨ ਹੀ ਵਰਤੋਂ ਕਰੋ।',
       prevBtn: 'ਪਿਛਲਾ: ਅਧਿਆਇ 03',
-      nextBtn: 'ਅਗਲਾ: ਅਧਿਆਇ 05 (ਜਲਦੀ ਆ ਰਿਹਾ ਹੈ)',
+      nextBtn: 'ਅਗਲਾ: ਅਧਿਆਇ 05 — ਚਿਹਰਾ ਤੇ ਜੀਭ ਨਿਦਾਨ',
     },
   }[lang];
 
@@ -1888,10 +1888,17 @@ export const VaultStudyChapter04: React.FC<VaultStudyChapter04Props> = ({
           <span>{copy.prevBtn}</span>
         </button>
 
-        <div className="flex-1 min-h-[48px] px-4 py-3 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs sm:text-sm font-bold text-[var(--text-muted)] flex items-center justify-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            onSelectChapter(5);
+            playChime?.();
+          }}
+          className="flex-1 min-h-[48px] px-4 py-3 rounded-2xl bg-[var(--accent-primary)] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
+        >
           <span>{copy.nextBtn}</span>
           <ArrowRight className="w-4 h-4 shrink-0" />
-        </div>
+        </button>
       </footer>
     </div>
   );

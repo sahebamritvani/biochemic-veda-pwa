@@ -21,7 +21,7 @@ import { isTtsSupported, speakText, stopTts } from '../utils/speechTts';
 
 interface VaultStudyChapter02Props {
   lang: Language;
-  onSelectChapter: (chapter: 1 | 2 | 3 | 4) => void;
+  onSelectChapter: (chapter: 'index' | 1 | 2 | 3 | 4 | 5 | 6) => void;
   onNavigateVault: (tab: VaultTab, saltId?: string) => void;
   playChime?: () => void;
 }

@@ -21,15 +21,16 @@ import {
 } from '../utils/caseRecordFormatting';
 import { FacePhotoAnalyzer } from './FacePhotoAnalyzer';
 import { TongueDiagnosisStudio } from './TongueDiagnosisStudio';
+import { SkinDiagnosisStudio } from './SkinDiagnosisStudio';
 import { LabReportAnalyzer } from './LabReportAnalyzer';
-import { FileText, ScanFace, ChevronDown, ChevronUp } from 'lucide-react';
+import { FileText, ScanFace, ChevronDown, ChevronUp, Hand } from 'lucide-react';
 import { FACE_DIAGNOSIS_DAILY_ZONES, CLINICAL_SUMMARY_12 } from '../data/tenOriginAndChartsData';
 
 interface VaultFacialDiagnosisProps {
   lang: Language;
   onNavigateVault: (tab: VaultTab, preselectedSaltId?: string) => void;
   onOpenAssistantWithContext?: (promptText: string) => void;
-  initialStudio?: 'face' | 'tongue' | 'lab';
+  initialStudio?: 'face' | 'tongue' | 'skin' | 'lab';
   playChime?: () => void;
 }
 
@@ -40,7 +41,7 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
   initialStudio,
   playChime,
 }) => {
-  const [activeStudio, setActiveStudio] = useState<'face' | 'tongue' | 'lab'>(initialStudio || 'face');
+  const [activeStudio, setActiveStudio] = useState<'face' | 'tongue' | 'skin' | 'lab'>(initialStudio || 'face');
 
   React.useEffect(() => {
     if (initialStudio) {
@@ -180,8 +181,8 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
 
   return (
     <div className="w-full pb-16 space-y-4">
-      {/* Studio Switcher: Face | Tongue | Lab Report */}
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]">
+      {/* Studio Switcher: Face | Tongue | Skin & Body Part | Lab Report */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]">
         <button
           type="button"
           onClick={() => {
@@ -219,6 +220,23 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
         <button
           type="button"
           onClick={() => {
+            setActiveStudio('skin');
+            playChime?.();
+          }}
+          className={`min-h-[44px] px-2 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+            activeStudio === 'skin'
+              ? 'bg-[var(--accent-primary)] text-white'
+              : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+          }`}
+        >
+          <Hand className="w-4 h-4 shrink-0" />
+          <span className="truncate">
+            {lang === 'hi' ? 'त्वचा एवं अंग परीक्षण' : lang === 'pa' ? 'ਚਮੜੀ ਅਤੇ ਅੰਗ ਜਾਂਚ' : 'Skin & Body Part'}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
             setActiveStudio('lab');
             playChime?.();
           }}
@@ -237,6 +255,15 @@ export const VaultFacialDiagnosis: React.FC<VaultFacialDiagnosisProps> = ({
 
       {activeStudio === 'tongue' && (
         <TongueDiagnosisStudio
+          lang={lang}
+          onNavigateVault={onNavigateVault}
+          onOpenAssistantWithContext={onOpenAssistantWithContext}
+          playChime={playChime}
+        />
+      )}
+
+      {activeStudio === 'skin' && (
+        <SkinDiagnosisStudio
           lang={lang}
           onNavigateVault={onNavigateVault}
           onOpenAssistantWithContext={onOpenAssistantWithContext}

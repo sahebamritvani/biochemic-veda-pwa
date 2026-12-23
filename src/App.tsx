@@ -18,6 +18,7 @@ import {
   Sparkles,
   Loader2,
   ClipboardList,
+  GraduationCap,
 } from 'lucide-react';
 import {
   AssistantCaseFormPrefill,
@@ -85,6 +86,11 @@ const VaultAmritvani = React.lazy(() =>
 const VaultCaseForm = React.lazy(() =>
   import('./components/VaultCaseForm').then((m) => ({ default: m.VaultCaseForm }))
 );
+const VaultStudyHub = React.lazy(() =>
+  import('./components/VaultStudyHub').then((m) => ({
+    default: m.VaultStudyHub,
+  }))
+);
 const VaultAdmin = React.lazy(() => import('./components/VaultAdmin'));
 
 const APP_VERSION_LABEL = 'v1.0.0';
@@ -117,7 +123,7 @@ export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerSide, setDrawerSide] = useState<'left' | 'right'>('left');
   const [preselectedSaltId, setPreselectedSaltId] = useState<string | undefined>();
-  const [facialInitialStudio, setFacialInitialStudio] = useState<'face' | 'tongue' | 'lab'>('face');
+  const [facialInitialStudio, setFacialInitialStudio] = useState<'face' | 'tongue' | 'skin' | 'lab'>('face');
   const [assistantPrefill, setAssistantPrefill] = useState<AssistantNotebookPrefill | null>(null);
   const [assistantCasePrefill, setAssistantCasePrefill] = useState<AssistantCaseFormPrefill | null>(null);
   const [assistantExternalPrompt, setAssistantExternalPrompt] = useState<{
@@ -264,7 +270,7 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenFacialStudio = (studio: 'face' | 'tongue' | 'lab') => {
+  const handleOpenFacialStudio = (studio: 'face' | 'tongue' | 'skin' | 'lab') => {
     setFacialInitialStudio(studio);
     setActiveTab('facial');
     setDrawerOpen(false);
@@ -309,6 +315,7 @@ export default function App() {
       quiz: 'Clinical Quiz',
       glossary: 'Glossary',
       faq: 'FAQ',
+      study: 'Study Chapters',
       caseform: 'Case Record Form',
       moreHeading: 'Biochemic Veda Menu',
     },
@@ -326,6 +333,7 @@ export default function App() {
       quiz: 'क्लिनिकल क्विज़',
       glossary: 'शब्दावली',
       faq: 'सामान्य प्रश्न',
+      study: 'अध्ययन पाठ',
       caseform: 'रोगी केस प्रपत्र',
       moreHeading: 'अन्य स्वास्थ्य अनुभाग',
     },
@@ -343,12 +351,14 @@ export default function App() {
       quiz: 'ਕਵਿਜ਼',
       glossary: 'ਸ਼ਬਦਾਵਲੀ',
       faq: 'ਸਵਾਲ-ਜਵਾਬ',
+      study: 'ਅਧਿਐਨ ਪਾਠ',
       caseform: 'ਕੇਸ ਰਿਕਾਰਡ ਫਾਰਮ',
       moreHeading: 'ਹੋਰ ਸਿਹਤ ਭਾਗ',
     },
   }[lang];
 
-  const isPothiGroup = activeTab === 'pothi' || activeTab === 'biocombinations';
+  const isPothiGroup =
+    activeTab === 'pothi' || activeTab === 'biocombinations' || activeTab === 'study';
   const isFinderGroup = activeTab === 'repertory' || activeTab === 'facial';
 
   const primaryDrawerItems: Array<{
@@ -369,6 +379,7 @@ export default function App() {
     label: string;
     Icon: React.ComponentType<{ className?: string }>;
   }> = [
+    { id: 'study', label: tabLabels.study, Icon: GraduationCap },
     { id: 'caseform', label: tabLabels.caseform, Icon: ClipboardList },
     { id: 'profile', label: tabLabels.profile, Icon: User },
     { id: 'quiz', label: tabLabels.quiz, Icon: Trophy },
@@ -413,30 +424,42 @@ export default function App() {
       <main className="flex-1 max-w-4xl w-full mx-auto px-2.5 sm:px-4 pt-3 pb-14 sm:pb-12">
         {/* Clean Contextual Sub-Bar for Grouped Tabs */}
         {isPothiGroup && (
-          <div className="mb-3 grid grid-cols-2 gap-1 p-1 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]">
+          <div className="mb-3 grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]">
             <button
               type="button"
               onClick={() => navigateVault('pothi')}
-              className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+              className={`min-h-[42px] px-2 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                 activeTab === 'pothi'
                   ? 'bg-[var(--accent-primary)] text-white'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
               <BookOpen className="w-4 h-4 shrink-0" />
-              <span className="whitespace-nowrap">{tabLabels.pothi}</span>
+              <span className="truncate">{tabLabels.pothi}</span>
             </button>
             <button
               type="button"
               onClick={() => navigateVault('biocombinations')}
-              className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+              className={`min-h-[42px] px-2 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                 activeTab === 'biocombinations'
                   ? 'bg-[var(--accent-primary)] text-white'
                   : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
               <Layers className="w-4 h-4 shrink-0" />
-              <span className="whitespace-nowrap">{tabLabels.biocombinations}</span>
+              <span className="truncate">{tabLabels.biocombinations}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateVault('study')}
+              className={`min-h-[42px] px-2 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                activeTab === 'study'
+                  ? 'bg-[var(--accent-primary)] text-white'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+            >
+              <GraduationCap className="w-4 h-4 shrink-0" />
+              <span className="truncate">{tabLabels.study}</span>
             </button>
           </div>
         )}
@@ -569,6 +592,15 @@ export default function App() {
           )}
 
           {activeTab === 'faq' && <VaultFAQ lang={lang} playChime={playChime} />}
+
+          {activeTab === 'study' && (
+            <VaultStudyHub
+              lang={lang}
+              onNavigateVault={navigateVault}
+              onFillCaseForm={handleFillCaseFormFromAssistant}
+              playChime={playChime}
+            />
+          )}
         </Suspense>
 
         {/* Sacred Anchor Footer inside document flow */}
@@ -706,6 +738,7 @@ export default function App() {
           'quiz',
           'notebook',
           'caseform',
+          'study',
         ]}
         activeTab={activeTab}
       />

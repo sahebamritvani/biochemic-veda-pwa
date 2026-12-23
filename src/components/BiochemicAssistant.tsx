@@ -21,6 +21,7 @@ import {
   ScanEye,
   ClipboardList,
   GripHorizontal,
+  Hand,
 } from 'lucide-react';
 import {
   AssistantCaseFormPrefill,
@@ -43,7 +44,7 @@ interface BiochemicAssistantProps {
   lang: Language;
   theme: ThemeMode;
   onNavigateVault: (tab: VaultTab, saltId?: string) => void;
-  onOpenFacialStudio?: (studio: 'face' | 'tongue' | 'lab') => void;
+  onOpenFacialStudio?: (studio: 'face' | 'tongue' | 'skin' | 'lab') => void;
   onSaveToRxBook: (prefill: AssistantNotebookPrefill) => void;
   onFillCaseForm?: (prefill: AssistantCaseFormPrefill) => void;
   externalPrompt?: { text: string; timestamp: number } | null;
@@ -451,6 +452,7 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
         '३-चरणीय स्मार्ट जांच द्वारा सहायक स्राव के रंग, राहत के कारण, जीभ की परत व आयु वर्ग के आधार पर सटीक शुस्लर लवण सुझाएगा।',
       faceCheckBtn: 'फेस फोटो से ऑफ़लाइन जांच करें',
       tongueCheckBtn: 'जिह्वा (जीभ) जांच जोड़ें',
+      skinCheckBtn: 'त्वचा एवं अंग परीक्षण',
       quickPrompts: [
         'सिर दर्द और थकावट है',
         'बुखार और गले में खराश है',
@@ -506,6 +508,7 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
         '3-ਪੜਾਵੀ ਸਮਾਰਟ ਜਾਂਚ ਰਾਹੀਂ ਰਸਾਅ ਦਾ ਰੰਗ, ਰਾਹਤ ਦਾ ਤਰੀਕਾ, ਜੀਭ ਦੀ ਤਹਿ ਅਤੇ ਉਮਰ ਵਰਗ ਅਨੁਸਾਰ ਸਹੀ ਸ਼ੂਸਲਰ ਲੂਣ ਜਾਣੋ।',
       faceCheckBtn: 'ਫੇਸ ਫੋਟੋ ਨਾਲ ਆਫ਼ਲਾਈਨ ਜਾਂਚ ਕਰੋ',
       tongueCheckBtn: 'ਜੀਭ (ਜ਼ੁਬਾਨ) ਜਾਂਚ ਜੋੜੋ',
+      skinCheckBtn: 'ਚਮੜੀ ਅਤੇ ਅੰਗ ਜਾਂਚ',
       quickPrompts: [
         'ਸਿਰ ਦਰਦ ਅਤੇ ਥਕਾਵਟ ਹੈ',
         'ਬੁਖਾਰ ਅਤੇ ਗਲੇ ਵਿੱਚ ਦਰਦ',
@@ -561,6 +564,7 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
         'Guided 3-step triage narrows discharge color, ameliorations, tongue coating, and age group before showing your remedy card.',
       faceCheckBtn: 'Analyze Face Photo (Offline)',
       tongueCheckBtn: 'Add Tongue Diagnosis Check',
+      skinCheckBtn: 'Skin & Body Part Diagnosis',
       quickPrompts: [
         'Headache and mental fatigue',
         'Fever with sore throat',
@@ -1154,8 +1158,8 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
                       </p>
                     </div>
 
-                    {/* Quick Face & Tongue Studio Checks */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {/* Quick Face, Tongue & Skin Studio Checks */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <button
                         type="button"
                         onClick={() => {
@@ -1190,6 +1194,25 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
                         <span className="flex items-center gap-2 text-left">
                           <ScanEye className="w-4 h-4 shrink-0 text-teal-700 dark:text-teal-400" />
                           <span className="leading-tight">{t.tongueCheckBtn}</span>
+                        </span>
+                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsOpen(false);
+                          if (onOpenFacialStudio) {
+                            onOpenFacialStudio('skin');
+                          } else {
+                            onNavigateVault('facial');
+                          }
+                        }}
+                        className="w-full min-h-[46px] px-3 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/35 text-xs font-bold text-rose-900 dark:text-rose-200 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2 text-left">
+                          <Hand className="w-4 h-4 shrink-0 text-rose-700 dark:text-rose-400" />
+                          <span className="leading-tight">{t.skinCheckBtn}</span>
                         </span>
                         <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                       </button>

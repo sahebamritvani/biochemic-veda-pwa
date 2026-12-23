@@ -669,6 +669,27 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
         const data = await response.json();
 
         if (!response.ok) {
+          if (status === 429 || data?.error === 'QUOTA_EXCEEDED') {
+            // Automatically fall back to 100% offline Veda Engine without showing error banner
+            const payload = runOfflineBiochemicEngine({
+              messages: simplifiedHistory,
+              lang,
+              prakriti,
+              forceRecommend: options?.forceRecommend,
+            });
+            const replyMsg: AssistantMessage = {
+              id: `ast_${Date.now()}`,
+              sender: 'assistant',
+              text: payload.reply,
+              timestamp: new Date().toISOString(),
+              engine: 'offline',
+              payload,
+            };
+            setMessages([...nextHistory, replyMsg]);
+            setIsLoading(false);
+            playChime?.();
+            return;
+          }
           const msg =
             typeof data?.message === 'string' && data.message.trim()
               ? data.message

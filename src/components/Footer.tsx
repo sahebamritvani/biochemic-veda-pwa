@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ShieldAlert, X } from 'lucide-react';
 import { Language } from '../types';
+import type { AppInfoSection } from './VaultAppInfo';
 
 interface FooterProps {
   lang: Language;
+  onOpenInfo?: (section: AppInfoSection) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ lang }) => {
+export const Footer: React.FC<FooterProps> = ({ lang, onOpenInfo }) => {
   const [showDisclaimer, setShowDisclaimer] = useState(false);
 
   const subtitle = {
@@ -16,11 +18,28 @@ export const Footer: React.FC<FooterProps> = ({ lang }) => {
     pa: 'ਅਰੋਗਤਾ ਹੀ ਪਰਮ ਸੁੱਖ ਹੈ ✦ ਸਰੀਰਕ ਸੈੱਲਾਂ ਦੀ ਕੁਦਰਤੀ ਸਮਰੂਪਤਾ',
   }[lang];
 
-  const disclaimerLabel = {
-    en: 'Medical Disclaimer',
-    hi: 'चिकित्सीय अस्वीकरण (Disclaimer)',
-    pa: 'ਡਾਕਟਰੀ ਬੇਦਾਅਵਾ (Disclaimer)',
-  }[lang];
+  const infoLinks: Array<{ id: AppInfoSection; label: string }> = (
+    {
+      en: [
+        { id: 'guide', label: 'User Guide' },
+        { id: 'about', label: 'About Us' },
+        { id: 'disclaimer', label: 'Disclaimer' },
+        { id: 'privacy', label: 'Privacy Policy' },
+      ],
+      hi: [
+        { id: 'guide', label: 'उपयोगकर्ता मार्गदर्शिका' },
+        { id: 'about', label: 'हमारे बारे में' },
+        { id: 'disclaimer', label: 'अस्वीकरण' },
+        { id: 'privacy', label: 'गोपनीयता नीति' },
+      ],
+      pa: [
+        { id: 'guide', label: 'ਵਰਤੋਂਕਾਰ ਮਾਰਗਦਰਸ਼ਿਕਾ' },
+        { id: 'about', label: 'ਸਾਡੇ ਬਾਰੇ' },
+        { id: 'disclaimer', label: 'ਬੇਦਾਅਵਾ' },
+        { id: 'privacy', label: 'ਗੁਪਤਤਾ ਨੀਤੀ' },
+      ],
+    } as Record<Language, Array<{ id: AppInfoSection; label: string }>>
+  )[lang];
 
   const disclaimerText = {
     en: "For educational and complementary wellness reference only. Not intended to diagnose, treat, cure, or replace professional medical advice. Always consult a qualified medical practitioner or homeopath.",
@@ -63,7 +82,7 @@ export const Footer: React.FC<FooterProps> = ({ lang }) => {
                   onClick={() => setShowDisclaimer(false)}
                   className="px-4 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 text-white cursor-pointer shadow-xs"
                 >
-                  {lang === 'hi' ? 'स्वीकार है (Acknowledge)' : lang === 'pa' ? 'ਸਵੀਕਾਰ ਹੈ' : 'Acknowledge & Close'}
+                  {lang === 'hi' ? 'स्वीकार है' : lang === 'pa' ? 'ਸਵੀਕਾਰ ਹੈ' : 'Acknowledge & Close'}
                 </button>
               </div>
             </div>
@@ -72,10 +91,18 @@ export const Footer: React.FC<FooterProps> = ({ lang }) => {
         )
       : null;
 
+  const handleLinkClick = (section: AppInfoSection) => {
+    if (onOpenInfo) {
+      onOpenInfo(section);
+    } else if (section === 'disclaimer') {
+      setShowDisclaimer(true);
+    }
+  };
+
   return (
     <>
-      <footer className="mt-6 py-3 px-3 rounded-2xl bg-[var(--bg-card)]/80 border border-[var(--border-color)]/70 text-center">
-        <div className="max-w-md mx-auto flex flex-col items-center justify-center gap-1">
+      <footer className="mt-6 py-3.5 px-3 rounded-2xl bg-[var(--bg-card)]/80 border border-[var(--border-color)]/70 text-center">
+        <div className="max-w-xl mx-auto flex flex-col items-center justify-center gap-1.5">
           {/* Permanent Sacred Metallic Gold Anchor */}
           <div className="flex items-center justify-center gap-2">
             <span className="text-[#D4AF37] text-xs font-serif opacity-80">✦</span>
@@ -91,14 +118,27 @@ export const Footer: React.FC<FooterProps> = ({ lang }) => {
           <p className="text-[10px] text-[var(--text-muted)] leading-snug">
             {subtitle}
           </p>
-          <button
-            type="button"
-            onClick={() => setShowDisclaimer(true)}
-            className="mt-0.5 text-[10px] text-amber-700 dark:text-amber-400 font-bold hover:underline cursor-pointer inline-flex items-center gap-1"
+          <nav
+            aria-label="App Information"
+            className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px]"
           >
-            <ShieldAlert className="w-3 h-3 inline" />
-            <span>{disclaimerLabel}</span>
-          </button>
+            {infoLinks.map((item, idx) => (
+              <React.Fragment key={item.id}>
+                {idx > 0 && (
+                  <span className="text-[var(--text-muted)]/50 select-none" aria-hidden="true">
+                    ·
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleLinkClick(item.id)}
+                  className="text-amber-800 dark:text-amber-300 font-semibold hover:underline cursor-pointer py-0.5 px-1"
+                >
+                  {item.label}
+                </button>
+              </React.Fragment>
+            ))}
+          </nav>
         </div>
       </footer>
 

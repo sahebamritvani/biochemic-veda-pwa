@@ -19,6 +19,10 @@ import {
   Loader2,
   ClipboardList,
   GraduationCap,
+  BookOpenCheck,
+  Info,
+  ShieldAlert,
+  Lock,
 } from 'lucide-react';
 import {
   AssistantCaseFormPrefill,
@@ -32,6 +36,7 @@ import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { FirstLaunchDisclaimer } from './components/FirstLaunchDisclaimer';
 import { ScrollToTopButton } from './components/ScrollToTopButton';
+import type { AppInfoSection } from './components/VaultAppInfo';
 
 const BiochemicAssistant = React.lazy(() =>
   import('./components/BiochemicAssistant').then((m) => ({
@@ -91,6 +96,11 @@ const VaultStudyHub = React.lazy(() =>
     default: m.VaultStudyHub,
   }))
 );
+const VaultAppInfo = React.lazy(() =>
+  import('./components/VaultAppInfo').then((m) => ({
+    default: m.VaultAppInfo,
+  }))
+);
 const VaultAdmin = React.lazy(() => import('./components/VaultAdmin'));
 
 const APP_VERSION_LABEL = 'v1.0.0';
@@ -120,6 +130,7 @@ export default function App() {
 
   // Active Vault Chamber Tab & Side Menu Drawer
   const [activeTab, setActiveTab] = useState<VaultTab>('pothi');
+  const [infoSection, setInfoSection] = useState<AppInfoSection>('guide');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerSide, setDrawerSide] = useState<'left' | 'right'>('left');
   const [preselectedSaltId, setPreselectedSaltId] = useState<string | undefined>();
@@ -262,6 +273,11 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const openInfoSection = (section: AppInfoSection) => {
+    setInfoSection(section);
+    navigateVault('info');
+  };
+
   const handleSaveFromAssistant = (prefill: AssistantNotebookPrefill) => {
     setAssistantPrefill(prefill);
     setPreselectedSaltId(prefill.saltId);
@@ -318,6 +334,11 @@ export default function App() {
       study: 'Study Chapters',
       caseform: 'Case Record Form',
       moreHeading: 'Biochemic Veda Menu',
+      infoHeading: 'Guide & Policies',
+      infoGuide: 'User Guide',
+      infoAbout: 'About Us',
+      infoDisclaimer: 'Disclaimer',
+      infoPrivacy: 'Privacy Policy',
     },
     hi: {
       pothiGroup: 'पोथी व BC',
@@ -336,6 +357,11 @@ export default function App() {
       study: 'अध्ययन पाठ',
       caseform: 'रोगी केस प्रपत्र',
       moreHeading: 'अन्य स्वास्थ्य अनुभाग',
+      infoHeading: 'मार्गदर्शिका व नीतियाँ',
+      infoGuide: 'उपयोगकर्ता मार्गदर्शिका',
+      infoAbout: 'हमारे बारे में',
+      infoDisclaimer: 'अस्वीकरण',
+      infoPrivacy: 'गोपनीयता नीति',
     },
     pa: {
       pothiGroup: 'ਪੋਥੀ ਤੇ BC',
@@ -354,6 +380,11 @@ export default function App() {
       study: 'ਅਧਿਐਨ ਪਾਠ',
       caseform: 'ਕੇਸ ਰਿਕਾਰਡ ਫਾਰਮ',
       moreHeading: 'ਹੋਰ ਸਿਹਤ ਭਾਗ',
+      infoHeading: 'ਮਾਰਗਦਰਸ਼ਿਕਾ ਤੇ ਨੀਤੀਆਂ',
+      infoGuide: 'ਵਰਤੋਂਕਾਰ ਮਾਰਗਦਰਸ਼ਿਕਾ',
+      infoAbout: 'ਸਾਡੇ ਬਾਰੇ',
+      infoDisclaimer: 'ਬੇਦਾਅਵਾ',
+      infoPrivacy: 'ਗੁਪਤਤਾ ਨੀਤੀ',
     },
   }[lang];
 
@@ -385,6 +416,17 @@ export default function App() {
     { id: 'quiz', label: tabLabels.quiz, Icon: Trophy },
     { id: 'glossary', label: tabLabels.glossary, Icon: BookA },
     { id: 'faq', label: tabLabels.faq, Icon: HelpCircle },
+  ];
+
+  const infoDrawerItems: Array<{
+    section: AppInfoSection;
+    label: string;
+    Icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { section: 'guide', label: tabLabels.infoGuide, Icon: BookOpenCheck },
+    { section: 'about', label: tabLabels.infoAbout, Icon: Info },
+    { section: 'disclaimer', label: tabLabels.infoDisclaimer, Icon: ShieldAlert },
+    { section: 'privacy', label: tabLabels.infoPrivacy, Icon: Lock },
   ];
 
   const sectionLoader = (
@@ -601,10 +643,22 @@ export default function App() {
               playChime={playChime}
             />
           )}
+
+          {activeTab === 'info' && (
+            <VaultAppInfo
+              lang={lang}
+              activeSection={infoSection}
+              onSelectSection={(section) => {
+                setInfoSection(section);
+                playChime();
+              }}
+              playChime={playChime}
+            />
+          )}
         </Suspense>
 
         {/* Sacred Anchor Footer inside document flow */}
-        <Footer lang={lang} />
+        <Footer lang={lang} onOpenInfo={openInfoSection} />
       </main>
 
       {/* Clean Full-Height Side Menu Drawer with Smooth Slide Motion & Fluid Scrolling */}
@@ -697,6 +751,32 @@ export default function App() {
                 );
               })}
             </div>
+
+            <div className="pt-2 border-t border-[var(--border-color)]">
+              <p className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                {tabLabels.infoHeading}
+              </p>
+              <div className="divide-y divide-[var(--border-color)]">
+                {infoDrawerItems.map(({ section, label, Icon }) => {
+                  const isActive = activeTab === 'info' && infoSection === section;
+                  return (
+                    <button
+                      key={section}
+                      type="button"
+                      onClick={() => openInfoSection(section)}
+                      className={`w-full min-h-[46px] px-2.5 flex items-center gap-3 text-left text-sm font-medium cursor-pointer transition-colors ${
+                        isActive
+                          ? 'text-amber-800 dark:text-amber-300 font-bold bg-amber-500/10 rounded-xl'
+                          : 'text-[var(--text-main)] hover:bg-[var(--bg-card-sub)]'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
           {/* Bottom-Left Muted Version Number (Single Concealed Trigger: 7 taps within 4s) */}
@@ -739,6 +819,7 @@ export default function App() {
           'notebook',
           'caseform',
           'study',
+          'info',
         ]}
         activeTab={activeTab}
       />

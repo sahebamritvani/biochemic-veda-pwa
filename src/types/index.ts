@@ -15,6 +15,7 @@ export type VaultTab =
   | 'glossary'
   | 'faq'
   | 'study'
+  | 'info'
   | 'admin';
 
 export type PrakritiType = 'Vata' | 'Pitta' | 'Kapha' | 'Vata-Pitta' | 'Pitta-Kapha' | 'Vata-Kapha' | 'Tridoshic (Sama)';

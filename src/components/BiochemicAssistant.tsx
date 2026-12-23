@@ -212,8 +212,8 @@ const AGE_GROUP_CHIPS: Array<{
 function getClampedPos(x: number, y: number, w = 64, h = 68) {
   if (typeof window === 'undefined') return { x, y };
   return {
-    x: Math.max(8, Math.min(window.innerWidth - w - 8, x)),
-    y: Math.max(64, Math.min(window.innerHeight - h - 76, y)),
+    x: Math.max(6, Math.min(window.innerWidth - w - 6, x)),
+    y: Math.max(52, Math.min(window.innerHeight - h - 8, y)),
   };
 }
 
@@ -1753,7 +1753,7 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
 
   const launcherStyle: React.CSSProperties = launcherPos
     ? { left: `${launcherPos.x}px`, top: `${launcherPos.y}px`, touchAction: 'none' }
-    : { right: '14px', bottom: '68px', touchAction: 'none' };
+    : { left: '14px', bottom: '16px', touchAction: 'none' };
 
   return (
     <>

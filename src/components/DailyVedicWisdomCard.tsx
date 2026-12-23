@@ -1,8 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { RefreshCw, BookOpen, Quote, ChevronRight, Lightbulb, Compass } from 'lucide-react';
-import { Language, VedicWisdom } from '../types';
+import {
+  BookOpen,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Lightbulb,
+  Quote,
+} from 'lucide-react';
+import { Language } from '../types';
 import { getDailyWisdom, VEDIC_WISDOM_LIST } from '../data/wisdomData';
 import { TISSUE_SALTS } from '../data/saltsData';
+import {
+  formatLocalDateLabel,
+  getLocalDateKey,
+  getMsUntilNextLocalMidnight,
+} from '../utils/dailyRotation';
 
 interface DailyVedicWisdomCardProps {
   lang: Language;
@@ -15,30 +28,47 @@ export const DailyVedicWisdomCard: React.FC<DailyVedicWisdomCardProps> = ({
   onNavigateSalt,
   playChime,
 }) => {
-  const [currentWisdom, setCurrentWisdom] = useState<VedicWisdom>(VEDIC_WISDOM_LIST[0]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isRotating, setIsRotating] = useState(false);
+  const [dayOffset, setDayOffset] = useState(0);
+  const [todayKey, setTodayKey] = useState(() => getLocalDateKey(0));
 
   useEffect(() => {
-    const { wisdom, index } = getDailyWisdom();
-    setCurrentWisdom(wisdom);
-    setCurrentIndex(index);
+    let timeoutId: ReturnType<typeof setTimeout>;
+    const scheduleMidnight = () => {
+      timeoutId = setTimeout(() => {
+        setTodayKey(getLocalDateKey(0));
+        scheduleMidnight();
+      }, getMsUntilNextLocalMidnight());
+    };
+    scheduleMidnight();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        const current = getLocalDateKey(0);
+        setTodayKey((prev) => (prev !== current ? current : prev));
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      clearTimeout(timeoutId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
 
-  const handleNextWisdom = () => {
-    setIsRotating(true);
+  // todayKey dependency ensures automatic re-computation at 12:00 AM local midnight
+  const { wisdom: currentWisdom, index: currentIndex } = React.useMemo(
+    () => getDailyWisdom(undefined, dayOffset),
+    [dayOffset, todayKey]
+  );
+
+  const dateLabel = React.useMemo(
+    () => formatLocalDateLabel(dayOffset, lang),
+    [dayOffset, lang, todayKey]
+  );
+
+  const handleShiftDay = (delta: number) => {
+    setDayOffset((prev) => prev + delta);
     playChime?.();
-    const nextIdx = (currentIndex + 1) % VEDIC_WISDOM_LIST.length;
-    setTimeout(() => {
-      setCurrentIndex(nextIdx);
-      setCurrentWisdom(VEDIC_WISDOM_LIST[nextIdx]);
-      try {
-        localStorage.setItem('biochem_wisdom_index', String(nextIdx));
-      } catch {
-        // ignore
-      }
-      setIsRotating(false);
-    }, 200);
   };
 
   const relatedSalt = currentWisdom.relatedSaltId
@@ -47,30 +77,48 @@ export const DailyVedicWisdomCard: React.FC<DailyVedicWisdomCardProps> = ({
 
   const labels = {
     en: {
-      badge: 'Daily Vedic Wisdom',
-      sub: 'Cellular Philosophy & Living Heritage',
-      authorPrefix: 'Source:',
+      badge: 'Daily Vedic Amrit Vichar',
+      sub: 'Cellular Philosophy & Living Heritage · 12:00 AM Daily',
       tipHeader: 'Daily Practical Guideline:',
       viewSalt: 'Explore Related Salt',
-      rotateBtn: 'Next Pearl',
+      prevDay: 'Previous Day',
+      nextDay: 'Next Day',
+      todayBtn: 'Today',
+      yesterdayTag: 'Yesterday',
+      tomorrowTag: 'Tomorrow',
     },
     hi: {
       badge: 'दैनिक वैदिक अमृत विचार',
-      sub: 'कोशिकीय दर्शन एवं आरोग्य सूक्ति',
-      authorPrefix: 'स्रोत:',
+      sub: 'कोशिकीय दर्शन एवं आरोग्य सूक्ति · प्रतिदिन रात्रि १२:०० बजे नवपरिवर्तन',
       tipHeader: 'आज का व्यावहारिक सूत्र:',
       viewSalt: 'संबद्ध लवण देखें',
-      rotateBtn: 'अगला विचार',
+      prevDay: 'पिछला दिन',
+      nextDay: 'अगला दिन',
+      todayBtn: 'आज',
+      yesterdayTag: 'बीता कल',
+      tomorrowTag: 'आने वाला कल',
     },
     pa: {
-      badge: 'ਰੋਜ਼ਾਨਾ ਵੈਦਿਕ ਵਿਚਾਰ',
-      sub: 'ਕੋਸ਼ਿਕਾ ਦਰਸ਼ਨ ਅਤੇ ਅਰੋਗਤਾ ਸੂਤਰ',
-      authorPrefix: 'ਸਰੋਤ:',
+      badge: 'ਰੋਜ਼ਾਨਾ ਵੈਦਿਕ ਅੰਮ੍ਰਿਤ ਵਿਚਾਰ',
+      sub: 'ਕੋਸ਼ਿਕਾ ਦਰਸ਼ਨ ਅਤੇ ਅਰੋਗਤਾ ਸੂਤਰ · ਰੋਜ਼ ਰਾਤ ੧੨:੦੦ ਵਜੇ ਨਵਾਂ ਵਿਚਾਰ',
       tipHeader: 'ਅੱਜ ਦਾ ਅਮਲੀ ਸੂਤਰ:',
       viewSalt: 'ਸੰਬੰਧਿਤ ਲੂਣ ਵੇਖੋ',
-      rotateBtn: 'ਅਗਲਾ ਵਿਚਾਰ',
+      prevDay: 'ਪਿਛਲਾ ਦਿਨ',
+      nextDay: 'ਅਗਲਾ ਦਿਨ',
+      todayBtn: 'ਅੱਜ',
+      yesterdayTag: 'ਬੀਤਿਆ ਕੱਲ੍ਹ',
+      tomorrowTag: 'ਆਉਣ ਵਾਲਾ ਕੱਲ੍ਹ',
     },
   }[lang];
+
+  const relativeTag =
+    dayOffset === 0
+      ? labels.todayBtn
+      : dayOffset === -1
+      ? labels.yesterdayTag
+      : dayOffset === 1
+      ? labels.tomorrowTag
+      : '';
 
   return (
     <div className="w-full relative rounded-2xl sm:rounded-3xl p-4 sm:p-5 overflow-hidden transition-all duration-300 bg-gradient-to-br from-amber-500/10 via-[var(--bg-card)] to-amber-700/10 border-2 border-amber-500/30 shadow-md">
@@ -78,7 +126,7 @@ export const DailyVedicWisdomCard: React.FC<DailyVedicWisdomCardProps> = ({
       <div className="absolute top-0 right-0 -mr-8 -mt-8 w-28 h-28 bg-amber-400/15 rounded-full blur-2xl pointer-events-none" />
 
       {/* Top Header Row */}
-      <div className="flex items-center justify-between gap-2 mb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
         <div className="flex items-center gap-2.5">
           <img
             src="/images/biochemic-lotus-mortar-3d.png"
@@ -86,29 +134,56 @@ export const DailyVedicWisdomCard: React.FC<DailyVedicWisdomCardProps> = ({
             className="w-12 h-12 rounded-full border border-amber-500/50 bg-transparent object-contain shrink-0 drop-shadow-xs"
           />
           <div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs sm:text-sm font-black font-serif tracking-wide text-amber-900 dark:text-amber-200">
                 {labels.badge}
               </span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-800 dark:text-amber-300 font-mono font-bold">
-                #{currentIndex + 1}/{VEDIC_WISDOM_LIST.length}
+              <span className="text-[11px] text-[var(--text-muted)] font-mono font-bold tabular-nums">
+                · {currentIndex + 1}/{VEDIC_WISDOM_LIST.length}
               </span>
             </div>
-            <p className="text-[10px] text-[var(--text-muted)] tracking-wider">
+            <p className="text-[10px] text-[var(--text-muted)]">
               {labels.sub}
             </p>
           </div>
         </div>
 
-        {/* Rotate / Next Quote Button */}
-        <button
-          onClick={handleNextWisdom}
-          className="p-1.5 sm:px-2.5 sm:py-1 rounded-xl bg-[var(--bg-card-sub)] border border-amber-500/30 text-[var(--text-main)] hover:border-amber-500 text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 shadow-xs"
-          title={labels.rotateBtn}
-        >
-          <RefreshCw className={`w-3 h-3 text-amber-600 ${isRotating ? 'animate-spin' : ''}`} />
-          <span className="hidden sm:inline text-xs">{labels.rotateBtn}</span>
-        </button>
+        {/* Datewise Navigation Controls (< Today >) */}
+        <div className="flex items-center gap-1.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => handleShiftDay(-1)}
+            aria-label={labels.prevDay}
+            title={labels.prevDay}
+            className="min-w-[36px] min-h-[36px] px-2 rounded-xl bg-[var(--bg-card-sub)] border border-amber-500/30 text-[var(--text-main)] hover:border-amber-500 flex items-center justify-center cursor-pointer active:scale-95"
+          >
+            <ChevronLeft className="w-4 h-4 text-amber-700 dark:text-amber-300" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (dayOffset !== 0) {
+                setDayOffset(0);
+                playChime?.();
+              }
+            }}
+            className="min-h-[36px] px-2.5 py-1 rounded-xl bg-[var(--bg-card-sub)] border border-amber-500/30 text-[11px] font-bold text-[var(--text-main)] hover:border-amber-500 flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+          >
+            <Calendar className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span>{relativeTag ? `${relativeTag} · ${dateLabel}` : dateLabel}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleShiftDay(1)}
+            aria-label={labels.nextDay}
+            title={labels.nextDay}
+            className="min-w-[36px] min-h-[36px] px-2 rounded-xl bg-[var(--bg-card-sub)] border border-amber-500/30 text-[var(--text-main)] hover:border-amber-500 flex items-center justify-center cursor-pointer active:scale-95"
+          >
+            <ChevronRight className="w-4 h-4 text-amber-700 dark:text-amber-300" />
+          </button>
+        </div>
       </div>
 
       {/* Sanskrit Mantra / Sacred Heading */}
@@ -119,9 +194,9 @@ export const DailyVedicWisdomCard: React.FC<DailyVedicWisdomCardProps> = ({
       </div>
 
       {/* Main Principle Quote */}
-      <div className="relative pl-3.5 border-l-2 border-amber-600 my-3">
-        <Quote className="w-4 h-4 text-amber-600/40 absolute -left-2 -top-2 bg-[var(--bg-card)]" />
-        <blockquote className="text-xs sm:text-sm font-medium text-[var(--text-main)] italic leading-relaxed">
+      <div className="relative pl-3.5 my-3">
+        <Quote className="w-4 h-4 text-amber-600/45 inline-block mr-1.5 align-text-top" />
+        <blockquote className="inline text-xs sm:text-sm font-medium text-[var(--text-main)] italic leading-relaxed">
           "{currentWisdom.principle[lang]}"
         </blockquote>
         <p className="text-[11px] text-amber-800 dark:text-amber-300 font-semibold mt-1">
@@ -159,6 +234,7 @@ export const DailyVedicWisdomCard: React.FC<DailyVedicWisdomCardProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={() => {
               playChime?.();
               onNavigateSalt(relatedSalt.id);

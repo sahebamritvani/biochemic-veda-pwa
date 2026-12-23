@@ -30,6 +30,7 @@ import {
 } from '../utils/caseRecordFormatting';
 import { DosageBarChart } from './DosageBarChart';
 import { DailyVedicWisdomCard } from './DailyVedicWisdomCard';
+import { DailyAmritvaniHomeCard } from './DailyAmritvaniHomeCard';
 import { SaltImage } from './SaltImage';
 import { HolisticSaltSections } from './HolisticSaltSections';
 import { EmergencySafetyBanner } from './EmergencySafetyBanner';
@@ -346,12 +347,19 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
 
   return (
     <div className="w-full pb-16 space-y-4">
-      {/* Chamber Top: Daily Vedic Wisdom Card (Updating Once per Day) */}
-      <DailyVedicWisdomCard
-        lang={lang}
-        onNavigateSalt={jumpToSaltById}
-        playChime={playChime}
-      />
+      {/* Chamber Top: Both Daily Vedic Amrit Vichar & Daily Amritvani Cards (12:00 AM Datewise Rotation) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+        <DailyVedicWisdomCard
+          lang={lang}
+          onNavigateSalt={jumpToSaltById}
+          playChime={playChime}
+        />
+        <DailyAmritvaniHomeCard
+          lang={lang}
+          onOpenFullAmritvani={() => onNavigateVault('amritvani')}
+          playChime={playChime}
+        />
+      </div>
 
       {/* Top Banner and Vault Headline */}
       <div className="p-3.5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-xs relative overflow-hidden">

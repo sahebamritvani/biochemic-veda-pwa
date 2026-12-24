@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ShieldAlert, X } from 'lucide-react';
 import { Language } from '../types';
@@ -7,10 +7,27 @@ import type { AppInfoSection } from './VaultAppInfo';
 interface FooterProps {
   lang: Language;
   onOpenInfo?: (section: AppInfoSection) => void;
+  onVersionTap?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ lang, onOpenInfo }) => {
+export const Footer: React.FC<FooterProps> = ({ lang, onOpenInfo, onVersionTap }) => {
   const [showDisclaimer, setShowDisclaimer] = useState(false);
+  const versionTapTimesRef = useRef<number[]>([]);
+
+  const handleVersionClick = () => {
+    if (onVersionTap) {
+      onVersionTap();
+      return;
+    }
+    const now = Date.now();
+    const recent = versionTapTimesRef.current.filter((t) => now - t <= 4000);
+    recent.push(now);
+    versionTapTimesRef.current = recent;
+    if (recent.length >= 7) {
+      versionTapTimesRef.current = [];
+      window.dispatchEvent(new CustomEvent('biochem_open_admin'));
+    }
+  };
 
   const subtitle = {
     en: 'Health is Supreme Bliss ✦ Cellular Harmony by Natural Law',
@@ -42,7 +59,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenInfo }) => {
   )[lang];
 
   const disclaimerText = {
-    en: "For educational and complementary wellness reference only. Not intended to diagnose, treat, cure, or replace professional medical advice. Always consult a qualified medical practitioner or homeopath.",
+    en: 'For educational and complementary wellness reference only. Not intended to diagnose, treat, cure, or replace professional medical advice. Always consult a qualified medical practitioner or homeopath.',
     hi: 'यह ऐप केवल शैक्षणिक और पूरक स्वास्थ्य संदर्भ के लिए है। इसका उद्देश्य किसी रोग का निदान, उपचार या चिकित्सा सलाह का स्थान लेना नहीं है। कृपया सदैव योग्य चिकित्सक या होम्योपैथ से परामर्श लें।',
     pa: 'ਇਹ ਐਪ ਸਿਰਫ਼ ਵਿਦਿਅਕ ਅਤੇ ਪੂਰਕ ਸਿਹਤ ਜਾਣਕਾਰੀ ਲਈ ਹੈ। ਇਹ ਕਿਸੇ ਬਿਮਾਰੀ ਦੇ ਇਲਾਜ ਜਾਂ ਡਾਕਟਰੀ ਸਲਾਹ ਦਾ ਬਦਲ ਨਹੀਂ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਹਮੇਸ਼ਾ ਯੋਗ ਡਾਕਟਰ ਜਾਂ ਹੋਮਿਓਪੈਥ ਦੀ ਸਲਾਹ ਲਓ।',
   }[lang];
@@ -74,9 +91,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenInfo }) => {
                     : 'Statutory Health & Educational Disclaimer'}
                 </h3>
               </div>
-              <p className="text-xs text-[var(--text-main)] leading-relaxed">
-                {disclaimerText}
-              </p>
+              <p className="text-xs text-[var(--text-main)] leading-relaxed">{disclaimerText}</p>
               <div className="pt-2 flex justify-end">
                 <button
                   onClick={() => setShowDisclaimer(false)}
@@ -101,26 +116,22 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenInfo }) => {
 
   return (
     <>
-      <footer className="mt-6 py-3.5 px-3 rounded-2xl bg-[var(--bg-card)]/80 border border-[var(--border-color)]/70 text-center">
-        <div className="max-w-xl mx-auto flex flex-col items-center justify-center gap-1.5">
-          {/* Permanent Sacred Metallic Gold Anchor */}
-          <div className="flex items-center justify-center gap-2">
-            <span className="text-[#D4AF37] text-xs font-serif opacity-80">✦</span>
-            <span className="text-xs sm:text-sm font-black font-serif tracking-widest text-[#D4AF37] drop-shadow-[0_1px_3px_rgba(212,175,55,0.35)]">
-              {lang === 'hi'
-                ? '।।आरोग्यं परमं सुखम्।।'
-                : lang === 'pa'
-                ? '।।ਅਰੋਗਤਾ ਹੀ ਪਰਮ ਸੁੱਖ ਹੈ।।'
-                : 'Health is Supreme Bliss'}
-            </span>
-            <span className="text-[#D4AF37] text-xs font-serif opacity-80">✦</span>
+      <footer className="mt-8 py-4 px-3 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] text-center space-y-3 shadow-sm">
+        <div className="max-w-xl mx-auto flex flex-col items-center justify-center gap-2">
+          {/* 3x Saheb Bandagi Saheb */}
+          <div className="flex items-center justify-center gap-3 text-amber-700 dark:text-amber-400 font-serif text-xs sm:text-sm font-black tracking-widest">
+            <span>॥ साहेब बंदगी साहेब ॥</span>
+            <span className="opacity-50">✦</span>
+            <span>॥ साहेब बंदगी साहेब ॥</span>
+            <span className="opacity-50">✦</span>
+            <span>॥ साहेब बंदगी साहेब ॥</span>
           </div>
-          <p className="text-[10px] text-[var(--text-muted)] leading-snug">
-            {subtitle}
-          </p>
+
+          <p className="text-[10px] text-[var(--text-muted)] leading-snug">{subtitle}</p>
+
           <nav
             aria-label="App Information"
-            className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px]"
+            className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px]"
           >
             {infoLinks.map((item, idx) => (
               <React.Fragment key={item.id}>
@@ -139,6 +150,18 @@ export const Footer: React.FC<FooterProps> = ({ lang, onOpenInfo }) => {
               </React.Fragment>
             ))}
           </nav>
+
+          {/* Version v1.0.0 with 7-tap secret trigger */}
+          <div className="pt-2 border-t border-[var(--border-color)] w-full flex items-center justify-between text-[11px] text-[var(--text-muted)] px-2">
+            <span>{subtitle.split('✦')[0]}</span>
+            <span
+              onClick={handleVersionClick}
+              className="font-mono font-bold text-amber-700 dark:text-amber-400 cursor-pointer select-none hover:underline"
+              title="Version v1.0.0 (7 taps for Admin PIN 7777)"
+            >
+              v1.0.0
+            </span>
+          </div>
         </div>
       </footer>
 

@@ -43,7 +43,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const labels = {
     hi: {
-      appName: 'जैव-चिकित्सा वेद',
+      appName: 'जैव-चिकित्सा वेद • संदर्भ चार्ट पुस्तकालय',
       subtitle: 'द्वादश ऊतक लवण ग्रन्थालय',
       menu: 'मेनू खोलें',
       settings: 'सेटिंग्स',
@@ -63,7 +63,7 @@ export const Header: React.FC<HeaderProps> = ({
       clinic: 'रात्री क्लीनिक',
     },
     pa: {
-      appName: 'ਜੈਵਿਕ ਚਿਕਿਤਸਾ ਵੇਦ',
+      appName: 'ਜੈਵਿਕ ਚਿਕਿਤਸਾ ਵੇਦ • ਸੰਦਰਭ ਚਾਰਟ ਲਾਇਬ੍ਰੇਰੀ',
       subtitle: 'ਬਾਰਾਂ ਜੈਵਿਕ ਲੂਣ ਗ੍ਰੰਥਾਲਿਆ',
       menu: 'ਮੇਨੂ ਖੋਲ੍ਹੋ',
       settings: 'ਸੈਟਿੰਗਾਂ',
@@ -83,7 +83,7 @@ export const Header: React.FC<HeaderProps> = ({
       clinic: 'ਰਾਤਰੀ ਕਲੀਨਿਕ',
     },
     en: {
-      appName: 'Biochemic Veda',
+      appName: 'Biochemic Veda • Reference Chart Library',
       subtitle: '12 Tissue Salts Reading Pothi',
       menu: 'Open Menu',
       settings: 'Settings',
@@ -281,64 +281,89 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      {/* FROZEN TOP NAVIGATION SUITE: ।।सत्यनाम।। Bar + App Icon Bar with ☰ and User Settings */}
-      <div className="sticky top-0 z-40 w-full shadow-sm bg-[var(--bg-card)]">
-        {/* 1. TOP-MOST CENTER FREEZE BAR ACROSS THE ENTIRE APP — ONLY ।।सत्यनाम।। */}
+      {/* FROZEN TOP NAVIGATION SUITE: Deep Forest Green Header with ONE centered golden "॥ सत्यनाम ॥" */}
+      <div className="sticky top-0 z-40 w-full shadow-sm bg-[#064e3b]">
+        {/* 1. TOP-MOST CENTER FREEZE BAR ACROSS THE ENTIRE APP — ONE CENTERED GOLDEN "॥ सत्यनाम ॥" */}
         <div
           role="banner"
           className="w-full bg-[#064e3b] border-b border-amber-400/35 shadow-xs pt-[env(safe-area-inset-top)]"
         >
           <div className="h-9 sm:h-10 flex items-center justify-center px-4">
-            <span className="font-serif text-base sm:text-lg font-bold tracking-widest text-amber-200 select-none">
-              ।।सत्यनाम।।
+            <span className="font-serif text-base sm:text-lg font-bold tracking-widest text-amber-300 select-none">
+              ॥ सत्यनाम ॥
             </span>
           </div>
         </div>
 
-        {/* 2. FROZEN APP ICON & USER SETTINGS BAR (stays frozen with top banner) */}
-        <header className="w-full border-b border-[var(--border-color)] bg-[var(--bg-card)] transition-colors duration-300">
-          <div className="max-w-4xl mx-auto px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
-            {/* Left Group: 3-Line Side Menu Icon + Golden Lotus App Icon + App Title */}
-            <div className="flex items-center gap-2 min-w-0">
+        {/* 2. FROZEN APP EMBLEM, TITLE & LANGUAGE PILLS BAR */}
+        <header className="w-full border-b border-amber-500/30 bg-[#064e3b] text-white transition-colors duration-300">
+          <div className="max-w-4xl mx-auto px-2.5 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+            {/* Left Group: Menu + Emblem + Title */}
+            <div className="flex items-center gap-2.5 min-w-0">
               {onOpenMenu && (
                 <button
                   type="button"
                   onClick={onOpenMenu}
-                  className="w-10 h-10 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-amber-500 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
+                  className="w-10 h-10 rounded-xl bg-emerald-900 border border-amber-400/40 text-amber-200 hover:border-amber-400 transition-colors cursor-pointer shrink-0 flex items-center justify-center"
                   aria-label={labels.menu}
                   title={labels.menu}
                 >
-                  <Menu className="w-5 h-5 text-amber-700 dark:text-amber-300" />
+                  <Menu className="w-5 h-5" />
                 </button>
               )}
 
               <img
                 src="/images/biochemic-lotus-mortar-3d.png"
                 alt={labels.appName}
-                className="w-11 h-11 rounded-full border border-amber-500/45 bg-transparent object-contain shrink-0 drop-shadow-xs"
+                className="w-11 h-11 rounded-full border border-amber-400/50 bg-emerald-900 object-contain shrink-0 shadow-xs"
               />
 
               <div className="min-w-0">
-                <h1 className="text-sm sm:text-base font-black font-serif tracking-wide text-[var(--text-main)] truncate leading-tight">
+                <h1 className="text-sm sm:text-base font-black font-serif tracking-wide text-amber-100 truncate leading-tight">
                   {labels.appName}
                 </h1>
-                <p className="text-[10.5px] sm:text-xs text-[var(--text-muted)] truncate leading-tight">
+                <p className="text-[10.5px] sm:text-xs text-amber-200/85 truncate leading-tight">
                   {labels.subtitle}
                 </p>
               </div>
             </div>
 
-            {/* Right Group: User Settings Button */}
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              className="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] hover:border-amber-500 transition-colors cursor-pointer shrink-0 flex items-center gap-1.5"
-              aria-label={labels.settingsTitle}
-              title={labels.settingsTitle}
-            >
-              <Settings className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
-              <span className="text-xs font-bold hidden sm:inline">{labels.settings}</span>
-            </button>
+            {/* Right Group: Language Pills (हिन्दी | ਪੰਜਾਬੀ | EN) + Settings */}
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="hidden sm:flex items-center gap-1 bg-emerald-900/90 border border-amber-400/35 p-1 rounded-xl">
+                {(
+                  [
+                    { code: 'hi', label: 'हिन्दी' },
+                    { code: 'pa', label: 'ਪੰਜਾਬੀ' },
+                    { code: 'en', label: 'EN' },
+                  ] as Array<{ code: Language; label: string }>
+                ).map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    onClick={() => onLanguageChange(item.code)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      lang === item.code
+                        ? 'bg-amber-500 text-emerald-950 shadow-xs'
+                        : 'text-amber-200/80 hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                className="min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-emerald-900 border border-amber-400/40 text-amber-200 hover:border-amber-400 transition-colors cursor-pointer flex items-center gap-1.5"
+                aria-label={labels.settingsTitle}
+                title={labels.settingsTitle}
+              >
+                <Settings className="w-4 h-4 text-amber-300 shrink-0" />
+                <span className="text-xs font-bold hidden sm:inline">{labels.settings}</span>
+              </button>
+            </div>
           </div>
         </header>
       </div>

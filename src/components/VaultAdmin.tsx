@@ -61,7 +61,7 @@ interface VaultAdminProps {
 
 type AdminSectionTab = 'salts' | 'bcs' | 'face' | 'tongue' | 'dosage' | 'rules' | 'json';
 
-const DEFAULT_OWNER_PINS = ['1008', 'saheb'];
+const DEFAULT_OWNER_PINS = ['7777'];
 const CUSTOM_PIN_STORAGE_KEY = 'biochem_admin_custom_pin';
 const MAX_FAILED_ATTEMPTS = 3;
 const LOCKOUT_MS = 60_000;
@@ -234,13 +234,58 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
   const isLockedOut = lockoutUntil > nowTs;
   const remainingSec = Math.max(0, Math.ceil((lockoutUntil - nowTs) / 1000));
 
+  const pinModalText = {
+    en: {
+      restrictedTitle: 'Restricted Access',
+      enterPinHeading: 'Enter Owner PIN',
+      enterPinSub: 'Authorized owner verification on this device.',
+      pinPlaceholder: 'Enter PIN',
+      showPin: 'Show PIN',
+      hidePin: 'Hide PIN',
+      unlockBtn: 'Unlock',
+      closeLabel: 'Close',
+      tooManyAttempts: 'Too many incorrect attempts. Locked for 60 seconds.',
+      wrongPin: (count: number, max: number) => `Incorrect PIN (${count}/${max}).`,
+      lockoutWait: (sec: number) => `Locked. Please try again in ${sec} seconds.`,
+      resetDone: 'Owner PIN reset to default (7777).',
+    },
+    hi: {
+      restrictedTitle: 'सीमित प्रवेश',
+      enterPinHeading: 'स्वामी सुरक्षा कूट दर्ज करें',
+      enterPinSub: 'इस उपकरण पर अधिकृत स्वामी सत्यापन।',
+      pinPlaceholder: 'सुरक्षा कूट',
+      showPin: 'कूट दिखाएं',
+      hidePin: 'कूट छिपाएं',
+      unlockBtn: 'खोलें',
+      closeLabel: 'बंद करें',
+      tooManyAttempts: 'अधिक गलत प्रयास। ६० सेकंड के लिए बंद किया गया।',
+      wrongPin: (count: number, max: number) => `गलत सुरक्षा कूट (${count}/${max})।`,
+      lockoutWait: (sec: number) => `सुरक्षा रोक जारी। कृपया ${sec} सेकंड बाद पुनः प्रयास करें।`,
+      resetDone: 'स्वामी सुरक्षा कूट मूल मान (7777) पर पुनर्स्थापित किया गया।',
+    },
+    pa: {
+      restrictedTitle: 'ਸੀਮਿਤ ਦਾਖ਼ਲਾ',
+      enterPinHeading: 'ਮਾਲਕ ਸੁਰੱਖਿਆ ਕੋਡ ਦਰਜ ਕਰੋ',
+      enterPinSub: 'ਇਸ ਡਿਵਾਈਸ ਉੱਤੇ ਅਧਿਕਾਰਤ ਮਾਲਕ ਜਾਂਚ।',
+      pinPlaceholder: 'ਸੁਰੱਖਿਆ ਕੋਡ',
+      showPin: 'ਕੋਡ ਦਿਖਾਓ',
+      hidePin: 'ਕੋਡ ਲੁਕਾਓ',
+      unlockBtn: 'ਖੋਲ੍ਹੋ',
+      closeLabel: 'ਬੰਦ ਕਰੋ',
+      tooManyAttempts: 'ਬਹੁਤ ਗ਼ਲਤ ਕੋਸ਼ਿਸ਼ਾਂ। ੬੦ ਸਕਿੰਟਾਂ ਲਈ ਬੰਦ ਕੀਤਾ ਗਿਆ।',
+      wrongPin: (count: number, max: number) => `ਗ਼ਲਤ ਸੁਰੱਖਿਆ ਕੋਡ (${count}/${max})।`,
+      lockoutWait: (sec: number) => `ਸੁਰੱਖਿਆ ਰੋਕ ਜਾਰੀ। ਕਿਰਪਾ ਕਰਕੇ ${sec} ਸਕਿੰਟ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।`,
+      resetDone: 'ਮਾਲਕ ਸੁਰੱਖਿਆ ਕੋਡ ਮੂਲ ਮੁੱਲ (7777) ਤੇ ਵਾਪਸ ਕਰ ਦਿੱਤਾ ਗਿਆ।',
+    },
+  }[lang];
+
   const verifyOwnerPin = (enteredRaw: string): boolean => {
     const entered = enteredRaw.trim();
     if (!entered) return false;
     if (customPin) {
       return entered === customPin;
     }
-    return DEFAULT_OWNER_PINS.includes(entered.toLowerCase());
+    return DEFAULT_OWNER_PINS.includes(entered);
   };
 
   const handlePinSubmit = (e: React.FormEvent) => {
@@ -268,9 +313,9 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
       } catch {
         // ignore
       }
-      setPinError('Too many wrong attempts. Locked for 60 seconds.');
+      setPinError(pinModalText.tooManyAttempts);
     } else {
-      setPinError(`Incorrect PIN (${nextFailures}/${MAX_FAILED_ATTEMPTS}).`);
+      setPinError(pinModalText.wrongPin(nextFailures, MAX_FAILED_ATTEMPTS));
     }
   };
 
@@ -317,7 +362,7 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
     setConfirmPinDraft('');
     setStatusNotice({
       type: 'info',
-      text: 'Owner PIN reset to default (1008 / saheb).',
+      text: pinModalText.resetDone,
     });
   };
 
@@ -783,9 +828,28 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
         text: `Committed to ${cleanOwner}/${cleanRepo} (${cleanBranch}:${cleanPath}).`,
       });
     } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      const isCorsOrNetwork =
+        errorMsg.includes('Failed to fetch') ||
+        errorMsg.includes('NetworkError') ||
+        errorMsg.includes('CORS') ||
+        errorMsg.includes('Network request failed');
+      const fallbackText =
+        editLang === 'hi'
+          ? isCorsOrNetwork
+            ? 'ब्रोसर सुरक्षा नीति (CORS) के कारण सीधे गिटहब एपीआई कॉल अवरुद्ध है। कृपया ऊपर दिए गए "Download .json" या "Copy JSON" विकल्प का उपयोग करें (आपके स्थानीय बदलाव "Preview Live" द्वारा पहले ही सक्रिय हैं)।'
+            : `गिटहब सिंक विफल: ${errorMsg}`
+          : editLang === 'pa'
+          ? isCorsOrNetwork
+            ? 'ਬ੍ਰਾਊਜ਼ਰ ਸੁਰੱਖਿਆ ਨੀਤੀ (CORS) ਕਾਰਨ ਸਿੱਧੀ ਗਿੱਟਹਬ ਕਾਲ ਬਲੌਕ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਉੱਪਰ ਦਿੱਤੇ "Download .json" ਜਾਂ "Copy JSON" ਵਿਕਲਪ ਦੀ ਵਰਤੋਂ ਕਰੋ।'
+            : `ਗਿੱਟਹਬ ਸਿੰਕ ਅਸਫ਼ਲ: ${errorMsg}`
+          : isCorsOrNetwork
+          ? 'Browser direct GitHub API call blocked by CORS policy. Please use "Download .json" or "Copy JSON" above instead (your local edits are already active via Preview Live!).'
+          : `GitHub sync failed: ${errorMsg}`;
+
       setStatusNotice({
         type: 'error',
-        text: err instanceof Error ? err.message : 'GitHub sync failed.',
+        text: fallbackText,
       });
     } finally {
       setIsPublishing(false);
@@ -867,7 +931,7 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold font-serif truncate">
-                {isUnlocked ? 'Biochemic Veda — Clinical Data Editor' : 'Restricted Access'}
+                {isUnlocked ? 'Biochemic Veda — Clinical Data Editor' : pinModalText.restrictedTitle}
               </h2>
               {isUnlocked && (
                 <p className="text-[11px] text-[var(--text-muted)] truncate">
@@ -901,7 +965,7 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
               type="button"
               onClick={onClose}
               className="min-w-[38px] min-h-[38px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
-              aria-label="Close"
+              aria-label={pinModalText.closeLabel}
             >
               <X className="w-4 h-4" />
             </button>
@@ -922,19 +986,20 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
           <div className="p-6 flex items-center justify-center">
             <form onSubmit={handlePinSubmit} className="w-full max-w-xs py-2 space-y-4 text-center">
               <div className="space-y-1">
-                <h3 className="text-sm font-bold">Enter Owner PIN</h3>
+                <h3 className="text-sm font-bold">{pinModalText.enterPinHeading}</h3>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Client-side access verification.
+                  {pinModalText.enterPinSub}
                 </p>
               </div>
               <div className="relative">
                 <input
                   type={showPinInput ? 'text' : 'password'}
+                  inputMode="numeric"
                   maxLength={32}
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
                   disabled={isLockedOut}
-                  placeholder="PIN"
+                  placeholder={pinModalText.pinPlaceholder}
                   autoComplete="off"
                   autoCapitalize="none"
                   spellCheck={false}
@@ -945,14 +1010,14 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                   type="button"
                   onClick={() => setShowPinInput((v) => !v)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
-                  aria-label={showPinInput ? 'Hide PIN' : 'Show PIN'}
+                  aria-label={showPinInput ? pinModalText.hidePin : pinModalText.showPin}
                 >
                   {showPinInput ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               {isLockedOut && (
                 <div className="text-xs text-rose-700 dark:text-rose-400 font-semibold">
-                  Locked out. Retry in {remainingSec}s.
+                  {pinModalText.lockoutWait(remainingSec)}
                 </div>
               )}
               {pinError && !isLockedOut && (
@@ -965,7 +1030,7 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                 disabled={isLockedOut || !pinInput.trim()}
                 className="w-full min-h-[44px] rounded-xl bg-[var(--accent-primary)] text-white text-xs font-bold disabled:opacity-45 cursor-pointer"
               >
-                Unlock
+                {pinModalText.unlockBtn}
               </button>
             </form>
           </div>
@@ -1770,7 +1835,7 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                         <p className="text-[11px] text-[var(--text-muted)]">
                           {customPin
                             ? 'Custom PIN is active on this device.'
-                            : 'Using default owner PIN (1008 or saheb).'}
+                            : 'Using default owner PIN (7777).'}
                         </p>
                       </div>
                       {customPin && (

@@ -123,18 +123,18 @@ export const FOUR_STAGE_SYSTEM: FourStageGroup[] = [
 ];
 
 export const MIND_MAP_MNEMONICS: SaltMnemonicItem[] = [
-  { saltId: 'calc-fluor', colorKey: '#B45309', hook: { en: 'Calc Fluor = Flexible (Elasticity & Veins)', hi: 'कैल्क फ्लोर = लचीलापन व नसें (Flexible)', pa: 'ਕੈਲਕ ਫ਼ਲੋਰ = ਲਚਕ ਤੇ ਨਾੜਾਂ (Flexible)' } },
-  { saltId: 'calc-phos', colorKey: '#0F766E', hook: { en: 'Calc Phos = Power (Bones & Recovery)', hi: 'कैल्क फॉस = पोषण व अस्थि शक्ति (Power)', pa: 'ਕੈਲਕ ਫ਼ਾਸ = ਹੱਡੀਆਂ ਤੇ ਤਾਕਤ (Power)' } },
-  { saltId: 'calc-sulph', colorKey: '#A16207', hook: { en: 'Calc Sulph = Cleaning (Skin & Blood)', hi: 'कैल्क सल्फ = शुद्धि व त्वचा (Cleaning)', pa: 'ਕੈਲਕ ਸਲਫ਼ = ਸਫਾਈ ਤੇ ਚਮੜੀ (Cleaning)' } },
-  { saltId: 'ferr-phos', colorKey: '#DC2626', hook: { en: 'Ferr Phos = First (Stage 1 Heat & Oxygen)', hi: 'फेरम फॉस = प्रथम चरण (ऑक्सीजन/First Aid)', pa: 'ਫੇਰਮ ਫ਼ਾਸ = ਪਹਿਲਾ ਪੜਾਅ (First Aid)' } },
-  { saltId: 'kali-mur', colorKey: '#475569', hook: { en: 'Kali Mur = Milk White (Thick White Mucus)', hi: 'काली म्यूर = दूधिया सफेद (कफ व टांसिल)', pa: 'ਕਾਲੀ ਮਿਊਰ = ਦੁੱਧ ਵਰਗਾ ਚਿੱਟਾ (Milk White)' } },
-  { saltId: 'kali-phos', colorKey: '#7C3AED', hook: { en: 'Kali Phos = Keep Calm (Nerves & Sleep)', hi: 'काली फॉस = शांत मन व स्नायु (Keep Calm)', pa: 'ਕਾਲੀ ਫ਼ਾਸ = ਸ਼ਾਂਤ ਮਨ ਤੇ ਨੀਂਦ (Keep Calm)' } },
-  { saltId: 'kali-sulph', colorKey: '#D97706', hook: { en: 'Kali Sulph = Yellow (Scaling & Open Air)', hi: 'काली सल्फ = पीला स्राव व त्वचा श्वसन (Yellow)', pa: 'ਕਾਲੀ ਸਲਫ਼ = ਪੀਲਾ ਤੇ ਖੁੱਲ੍ਹੀ ਹਵਾ (Yellow)' } },
-  { saltId: 'mag-phos', colorKey: '#2563EB', hook: { en: 'Mag Phos = Magic Pain Relief (Spasms & Warmth)', hi: 'मैग फॉस = ऐंठन-मरोड़ मुक्ति (Magic Relaxant)', pa: 'ਮੈਗ ਫ਼ਾਸ = ਕੜਵੱਲ ਮੁਕਤੀ (Magic Relaxant)' } },
-  { saltId: 'nat-mur', colorKey: '#0284C7', hook: { en: 'Nat Mur = More/Less Water (Fluid Balance)', hi: 'नैट म्यूर = जल संतुलन (Water Regulator)', pa: 'ਨੈਟ ਮਿਊਰ = ਪਾਣੀ ਦਾ ਸੰਤੁਲਨ (Water Balance)' } },
-  { saltId: 'nat-phos', colorKey: '#CA8A04', hook: { en: 'Nat Phos = Neutralizer (Acid-Alkaline)', hi: 'नैट फॉस = अम्ल-नाशक (Acid Neutralizer)', pa: 'ਨੈਟ ਫ਼ਾਸ = ਤੇਜ਼ਾਬ ਸ਼ਾਂਤ (Acid Neutralizer)' } },
-  { saltId: 'nat-sulph', colorKey: '#15803D', hook: { en: "Nat Sulph = Nature's Detox (Liver & Damp)", hi: 'नैट सल्फ = लिवर व जल निकास (Liver Detox)', pa: 'ਨੈਟ ਸਲਫ਼ = ਜਿਗਰ ਤੇ ਨਮੀ (Liver Detox)' } },
-  { saltId: 'silicea', colorKey: '#57534E', hook: { en: 'Silicea = Strength From Inside (Hair & Nails)', hi: 'सिलीशिया = आंतरिक सुदृढ़ता (Strength Inside)', pa: 'ਸਿਲੀਸ਼ੀਆ = ਅੰਦਰੂਨੀ ਮਜ਼ਬੂਤੀ (Strength Inside)' } },
+  { saltId: 'calc-fluor', colorKey: '#B45309', hook: { en: 'Calc Fluor = Flexible (Elasticity & Veins)', hi: 'कैल्क फ्लोर = लचीलापन व नसें', pa: 'ਕੈਲਕ ਫ਼ਲੋਰ = ਲਚਕ ਤੇ ਨਾੜਾਂ' } },
+  { saltId: 'calc-phos', colorKey: '#0F766E', hook: { en: 'Calc Phos = Power (Bones & Recovery)', hi: 'कैल्क फॉस = पोषण व अस्थि शक्ति', pa: 'ਕੈਲਕ ਫ਼ਾਸ = ਹੱਡੀਆਂ ਤੇ ਤਾਕਤ' } },
+  { saltId: 'calc-sulph', colorKey: '#A16207', hook: { en: 'Calc Sulph = Cleaning (Skin & Blood)', hi: 'कैल्क सल्फ = शुद्धि व त्वचा', pa: 'ਕੈਲਕ ਸਲਫ਼ = ਸਫ਼ਾਈ ਤੇ ਚਮੜੀ' } },
+  { saltId: 'ferr-phos', colorKey: '#DC2626', hook: { en: 'Ferr Phos = First (Stage 1 Heat & Oxygen)', hi: 'फेरम फॉस = प्रथम चरण (प्राणवायु व प्राथमिक सहायता)', pa: 'ਫੇਰਮ ਫ਼ਾਸ = ਪਹਿਲਾ ਪੜਾਅ (ਮੁੱਢਲੀ ਸਹਾਇਤਾ)' } },
+  { saltId: 'kali-mur', colorKey: '#475569', hook: { en: 'Kali Mur = Milk White (Thick White Mucus)', hi: 'काली म्यूर = दूधिया सफेद (कफ व गला)', pa: 'ਕਾਲੀ ਮਿਊਰ = ਦੁੱਧ ਵਰਗਾ ਚਿੱਟਾ' } },
+  { saltId: 'kali-phos', colorKey: '#7C3AED', hook: { en: 'Kali Phos = Keep Calm (Nerves & Sleep)', hi: 'काली फॉस = शांत मन व स्नायु', pa: 'ਕਾਲੀ ਫ਼ਾਸ = ਸ਼ਾਂਤ ਮਨ ਤੇ ਨੀਂਦ' } },
+  { saltId: 'kali-sulph', colorKey: '#D97706', hook: { en: 'Kali Sulph = Yellow (Scaling & Open Air)', hi: 'काली सल्फ = पीला स्राव व त्वचा श्वसन', pa: 'ਕਾਲੀ ਸਲਫ਼ = ਪੀਲਾ ਤੇ ਖੁੱਲ੍ਹੀ ਹਵਾ' } },
+  { saltId: 'mag-phos', colorKey: '#2563EB', hook: { en: 'Mag Phos = Magic Pain Relief (Spasms & Warmth)', hi: 'मैग फॉस = ऐंठन-मरोड़ मुक्ति', pa: 'ਮੈਗ ਫ਼ਾਸ = ਕੜਵੱਲ ਮੁਕਤੀ' } },
+  { saltId: 'nat-mur', colorKey: '#0284C7', hook: { en: 'Nat Mur = More/Less Water (Fluid Balance)', hi: 'नैट म्यूर = जल संतुलन', pa: 'ਨੈਟ ਮਿਊਰ = ਪਾਣੀ ਦਾ ਸੰਤੁਲਨ' } },
+  { saltId: 'nat-phos', colorKey: '#CA8A04', hook: { en: 'Nat Phos = Neutralizer (Acid-Alkaline)', hi: 'नैट फॉस = अम्ल-नाशक', pa: 'ਨੈਟ ਫ਼ਾਸ = ਤੇਜ਼ਾਬ ਸ਼ਾਂਤ' } },
+  { saltId: 'nat-sulph', colorKey: '#15803D', hook: { en: "Nat Sulph = Nature's Detox (Liver & Damp)", hi: 'नैट सल्फ = यकृत व जल निकास', pa: 'ਨੈਟ ਸਲਫ਼ = ਜਿਗਰ ਤੇ ਨਮੀ ਸੰਤੁਲਨ' } },
+  { saltId: 'silicea', colorKey: '#57534E', hook: { en: 'Silicea = Strength From Inside (Hair & Nails)', hi: 'सिलीशिया = आंतरिक सुदृढ़ता', pa: 'ਸਿਲੀਸ਼ੀਆ = ਅੰਦਰੂਨੀ ਮਜ਼ਬੂਤੀ' } },
 ];
 
 export const QUICK_PAIR_COMBINATIONS: QuickPairCombo[] = [
@@ -534,8 +534,8 @@ export const PRIVATE_CHART_KNOWLEDGE_SLOTS: PrivateChartKnowledgeRecord[] = [
     chartId: 'batch2_tam_ten_origin_and_cravings',
     topic: {
       en: 'Ten Origin Theory (TAM), Cravings Clinical Guide & Panch Mahabhuta',
-      hi: 'दस मूल सिद्धांत (TAM), भोजन इच्छा (Cravings) व पंचमहाभूत संहिता',
-      pa: 'ਦਸ ਮੂਲ ਸਿਧਾਂਤ (TAM), ਭੋਜਨ ਇੱਛਾਵਾਂ ਤੇ ਪੰਜ-ਮਹਾਭੂਤ ਸੰਹਿਤਾ',
+      hi: 'दस मूल सिद्धांत, भोजन इच्छा व पंचमहाभूत संहिता',
+      pa: 'ਦਸ ਮੂਲ ਸਿਧਾਂਤ, ਭੋਜਨ ਇੱਛਾਵਾਂ ਤੇ ਪੰਜ-ਮਹਾਭੂਤ ਸੰਹਿਤਾ',
     },
     sourceLabel: 'Ten Origin Theory (TAM) & Biochemic Cravings Master Guide (Audited)',
     verifiedFacts: [

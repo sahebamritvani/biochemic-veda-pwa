@@ -6,7 +6,7 @@ export const BIO_COMBINATIONS: BioCombination[] = [
     code: 'BC-1',
     title: {
       en: 'Anemia & Hemoglobin Deficiency',
-      hi: 'रक्ताल्पता व हीमोग्लोबिन वर्धक (Anemia)',
+      hi: 'रक्ताल्पता व हीमोग्लोबिन वर्धक',
       pa: 'ਖੂਨ ਦੀ ਕਮੀ ਅਤੇ ਹੀਮੋਗਲੋਬਿਨ ਘਾਟ',
     },
     category: 'general',
@@ -351,7 +351,7 @@ export const BIO_COMBINATIONS: BioCombination[] = [
     code: 'BC-9',
     title: {
       en: 'Dysentery, Mucus & Tenesmus',
-      hi: 'पेचिश, आंवयुक्त दस्त व मरोड़ (Dysentery)',
+      hi: 'पेचिश, आंवयुक्त दस्त व मरोड़',
       pa: 'ਮਰੋੜ ਵਾਲੇ ਦਸਤ ਅਤੇ ਆਂਵ (ਪੇਚਿਸ਼)',
     },
     category: 'digestive',
@@ -435,7 +435,7 @@ export const BIO_COMBINATIONS: BioCombination[] = [
     code: 'BC-11',
     title: {
       en: 'Fever & Febrile Inflammatory States',
-      hi: 'ज्वर, बुखार, देह-ताप व शोथ (Fever)',
+      hi: 'ज्वर, बुखार, देह-ताप व शोथ',
       pa: 'ਬੁਖਾਰ, ਸਰੀਰ ਦਾ ਤਪਣਾ ਅਤੇ ਸੋਜ',
     },
     category: 'fevers',
@@ -479,7 +479,7 @@ export const BIO_COMBINATIONS: BioCombination[] = [
     code: 'BC-12',
     title: {
       en: 'Headache & Neuralgic Aches',
-      hi: 'सिरदर्द, आधासीसी (Migraine) व स्नायुशूल',
+      hi: 'सिरदर्द, आधासीसी व स्नायुशूल',
       pa: 'ਸਿਰਦਰਦ, ਅੱਧਾ-ਸੀਸੀ ਤੇ ਨਸਾਂ ਦਾ ਦਰਦ',
     },
     category: 'nervous',
@@ -522,7 +522,7 @@ export const BIO_COMBINATIONS: BioCombination[] = [
     code: 'BC-13',
     title: {
       en: 'Leucorrhea & Pelvic Debility',
-      hi: 'श्वेत प्रदर (Leucorrhea), कमर दर्द व दुर्बलता',
+      hi: 'श्वेत प्रदर, कमर दर्द व दुर्बलता',
       pa: 'ਲਕੋਰੀਆ, ਕਮਰ ਦਰਦ ਅਤੇ ਕਮਜ਼ੋਰੀ',
     },
     category: 'skin_musculoskeletal',
@@ -696,7 +696,7 @@ export const BIO_COMBINATIONS: BioCombination[] = [
     code: 'BC-17',
     title: {
       en: 'Piles, Hemorrhoids & Fissures',
-      hi: 'बवासीर (Piles), मस्से, रक्तस्राव व गुदा शूल',
+      hi: 'बवासीर, मस्से, रक्तस्राव व गुदा शूल',
       pa: 'ਬਵਾਸੀਰ, ਮੱਸੇ ਅਤੇ ਗੁਦਾ ਚ ਦਰਦ',
     },
     category: 'digestive',
@@ -781,7 +781,7 @@ export const BIO_COMBINATIONS: BioCombination[] = [
     code: 'BC-19',
     title: {
       en: 'Rheumatism, Arthritis & Joint Pains',
-      hi: 'गठिया, जोड़ों का दर्द व अकड़न (Arthritis)',
+      hi: 'गठिया, जोड़ों का दर्द व अकड़न',
       pa: 'ਗਠੀਆ, ਜੋੜਾਂ ਦਾ ਦਰਦ ਅਤੇ ਅਕੜਾਅ',
     },
     category: 'skin_musculoskeletal',
@@ -909,7 +909,7 @@ export const BIO_COMBINATIONS: BioCombination[] = [
     code: 'BC-22',
     title: {
       en: 'Scrofula, Glandular Swellings & Adenoids',
-      hi: 'गंडमाला, ग्रंथियों की सूजन (Glands) व एडेनोइड्स',
+      hi: 'गंडमाला, ग्रंथियों की सूजन व एडेनोइड्स',
       pa: 'ਗਿਲਟੀਆਂ ਦੀ ਸੋਜ ਅਤੇ ਗੰਢਾਂ',
     },
     category: 'skin_musculoskeletal',
@@ -1038,8 +1038,8 @@ export const BIO_COMBINATIONS: BioCombination[] = [
     code: 'BC-25',
     title: {
       en: 'Gastric Acidity, Flatulence & Dyspepsia',
-      hi: 'अम्लपित्त (Acidity), खट्टी डकारें, जलन व अफरा',
-      pa: 'ਤੇਜ਼ਾਬ (Acidity), ਛਾਤੀ ਦੀ ਜਲਣ ਤੇ ਅਫਾਰਾ',
+      hi: 'अम्लपित्त, खट्टी डकारें, जलन व अफरा',
+      pa: 'ਤੇਜ਼ਾਬੀਪਣ, ਛਾਤੀ ਦੀ ਜਲਣ ਤੇ ਅਫਾਰਾ',
     },
     category: 'digestive',
     composition: [
@@ -1056,7 +1056,7 @@ export const BIO_COMBINATIONS: BioCombination[] = [
       hi: [
         'पेट में जलन, सीने में जलन, खट्टी डकारें व मुंह में खट्टा पानी आना।',
         'भोजन के बाद पेट में भारीपन, गैस व जीभ की जड़ पर पीलापन।',
-        'अधिक तेल-मसाले से उपजा अम्लपित्त (Acidity)।',
+        'अधिक तेल-मसाले से उपजा अम्लपित्त।',
       ],
       pa: [
         'ਛਾਤੀ ਚ ਜਲਣ, ਤੇਜ਼ਾਬ, ਖੱਟੇ ਡਕਾਰ ਤੇ ਮੂੰਹ ਚ ਖੱਟਾ ਪਾਣੀ।',
@@ -1208,7 +1208,7 @@ export const BIO_COMBINATIONS: BioCombination[] = [
     },
     clinicalNote: {
       en: 'Replenishes mineral deficits across all 12 cellular tissues, elevating vital immunity.',
-      hi: 'शरीर के समस्त ऊतकों में खनिजों की पूर्ति कर प्राकृतिक रोग-प्रतिरोधक क्षमता (Immunity) को जागृत करता है।',
+      hi: 'शरीर के समस्त ऊतकों में खनिजों की पूर्ति कर प्राकृतिक रोग-प्रतिरोधक क्षमता को जागृत करता है।',
       pa: 'ਸਰੀਰ ਦੇ ਸਾਰੇ ਟਿਸ਼ੂਆਂ ਚ ਖਣਿਜ ਪੂਰੇ ਕਰਕੇ ਇਮਿਊਨਿਟੀ ਵਧਾਉਂਦਾ ਹੈ।',
     },
   },

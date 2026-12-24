@@ -157,19 +157,19 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
       mental: 'मानसिक एवं भावनात्मक क्षेत्र',
       education: 'शिक्षा, स्मृति एवं अध्ययन सहायता',
       relationships: 'रिश्ते एवं सामाजिक सामंजस्य',
-      cravings: 'भोजन इच्छा एवं अरुचि (Cravings)',
-      synergy: 'लवण परस्पर संबंध व सिनर्जी मैट्रिक्स',
+      cravings: 'भोजन इच्छा एवं अरुचि',
+      synergy: 'लवण परस्पर संबंध व सहयोग तालिका',
       timeAges: 'समय, मास, ऋतु एवं आयु वर्ग',
       ayurveda: 'आयुर्वेद, पंचमहाभूत एवं चक्र',
       astrology: 'ज्योतिष एवं जन्म लवण संबंध',
-      labs: 'मेडिकल लैब रिपोर्ट व जांच सहसंबंध',
+      labs: 'प्रयोगशाला परीक्षण व जांच सहसंबंध',
       synergyLabel: 'सहायक जोड़ीदार लवण:',
-      followUpLabel: 'अनुगामी (Follow-Up) लवण:',
-      potencyLabel: '6X बनाम 12X तुलना:',
+      followUpLabel: 'अनुगामी लवण:',
+      potencyLabel: '६एक्स बनाम १२एक्स तुलना:',
       cautionLabel: 'सावधानी व सुरक्षा:',
-      dobHeading: 'जन्मतिथि (DOB) से जन्म लवण कैलकुलेटर',
-      dobLabel: 'अपनी जन्मतिथि चुनकर अपना पारंपरिक जन्म टिश्यू सॉल्ट जानें:',
-      firstAidBtn: '१२ दैनिक प्राथमिक सहायता कार्ड (First-Aid)',
+      dobHeading: 'जन्मतिथि से जन्म लवण गणक',
+      dobLabel: 'अपनी जन्मतिथि चुनकर अपना पारंपरिक जन्म ऊतक लवण जानें:',
+      firstAidBtn: '१२ दैनिक प्राथमिक सहायता कार्ड',
       viewSalt: 'पोथी खोलें',
       listen: 'सुनें',
       stop: 'रोकें',
@@ -219,9 +219,9 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
       labs: 'ਲੈਬ ਰਿਪੋਰਟ ਤੇ ਜਾਂਚ ਸਬੰਧ',
       synergyLabel: 'ਸਹਾਇਕ ਜੋੜੀਦਾਰ ਲੂਣ:',
       followUpLabel: 'ਅਗਲੇ ਲੂਣ:',
-      potencyLabel: '6X ਬਨਾਮ 12X:',
+      potencyLabel: '੬ਐਕਸ ਬਨਾਮ ੧੨ਐਕਸ:',
       cautionLabel: 'ਸਾਵਧਾਨੀ:',
-      dobHeading: 'ਜਨਮ ਤਾਰੀਖ (DOB) ਤੋਂ ਜਨਮ ਲੂਣ ਕੈਲਕੁਲੇਟਰ',
+      dobHeading: 'ਜਨਮ ਤਾਰੀਖ ਤੋਂ ਜਨਮ ਲੂਣ ਗਣਕ',
       dobLabel: 'ਆਪਣੀ ਜਨਮ ਤਾਰੀਖ ਚੁਣ ਕੇ ਆਪਣਾ ਜਨਮ ਲੂਣ ਜਾਣੋ:',
       firstAidBtn: '12 ਰੋਜ਼ਾਨਾ ਮੁੱਢਲੀ ਸਹਾਇਤਾ ਕਾਰਡ',
       viewSalt: 'ਪੋਥੀ ਖੋਲ੍ਹੋ',
@@ -980,7 +980,7 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
             </div>
             <div className="p-2 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-0.5">
               <div className="text-[10px] font-bold text-[var(--text-muted)]">
-                {lang === 'hi' ? 'घटन-वर्धन (Modalities)' : lang === 'pa' ? 'ਵਾਧਾ / ਘਾਟਾ' : 'Modalities (Worse / Better)'}
+                {lang === 'hi' ? 'घटन-वर्धन' : lang === 'pa' ? 'ਵਾਧਾ / ਘਾਟਾ' : 'Modalities (Worse / Better)'}
               </div>
               <div className="text-rose-800 dark:text-rose-300">
                 <strong>{lang === 'hi' ? 'बढ़े:' : lang === 'pa' ? 'ਵਧੇ:' : 'Worse:'}</strong> {clinicalExt.worseBy[lang]}

@@ -552,12 +552,24 @@ export const VaultRepertory: React.FC<VaultRepertoryProps> = ({
                     {quickAddedSaltId === topSaltResult.salt.id ? (
                       <>
                         <Check className="w-3.5 h-3.5 text-white" />
-                        <span>{lang === 'hi' ? '✓ पर्चे में दर्ज हुआ!' : '✓ Added to Rx Book!'}</span>
+                        <span>
+                          {lang === 'hi'
+                            ? '✓ पर्चे में दर्ज हुआ!'
+                            : lang === 'pa'
+                            ? '✓ ਪਰਚੇ ਵਿੱਚ ਦਰਜ ਹੋਇਆ!'
+                            : '✓ Added to Rx Book!'}
+                        </span>
                       </>
                     ) : (
                       <>
                         <Zap className="w-3.5 h-3.5 text-amber-200" />
-                        <span>{lang === 'hi' ? '⚡ सीधे पर्चे में जोड़ें' : '⚡ Quick Add to Rx Book'}</span>
+                        <span>
+                          {lang === 'hi'
+                            ? '⚡ सीधे पर्चे में जोड़ें'
+                            : lang === 'pa'
+                            ? '⚡ ਸਿੱਧੇ ਪਰਚੇ ਵਿੱਚ ਜੋੜੋ'
+                            : '⚡ Quick Add to Rx Book'}
+                        </span>
                       </>
                     )}
                   </button>

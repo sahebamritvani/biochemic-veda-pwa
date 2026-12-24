@@ -57,6 +57,72 @@ const SALT_TAGS: Record<string, string[]> = {
   'silicea': ['Abscess', 'Splinters', 'Brittle Nails', 'Foot Sweat', 'Boils'],
 };
 
+const TAG_LABELS: Record<string, { hi: string; pa: string }> = {
+  'Varicose Veins': { hi: 'उभरी हुई नसें', pa: 'ਫੁੱਲੀਆਂ ਨਾੜਾਂ' },
+  'Bone Spurs': { hi: 'हड्डी बढ़ना', pa: 'ਹੱਡੀ ਦਾ ਵਾਧਾ' },
+  Elasticity: { hi: 'लचीलापन', pa: 'ਲਚਕ' },
+  Fissures: { hi: 'दरारें व कटाव', pa: 'ਤਰੇੜਾਂ' },
+  Teeth: { hi: 'दाँत सुरक्षा', pa: 'ਦੰਦਾਂ ਦੀ ਸੰਭਾਲ' },
+  Teething: { hi: 'दाँत निकलना', pa: 'ਦੰਦ ਨਿਕਲਣੇ' },
+  'Bone Growth': { hi: 'अस्थि विकास', pa: 'ਹੱਡੀਆਂ ਦਾ ਵਿਕਾਸ' },
+  Anemia: { hi: 'रक्त की कमी', pa: 'ਖ਼ੂਨ ਦੀ ਕਮੀ' },
+  'Growing Pains': { hi: 'बढ़ती उम्र के दर्द', pa: 'ਵਧਦੀ ਉਮਰ ਦੇ ਦਰਦ' },
+  Debility: { hi: 'शारीरिक दुर्बलता', pa: 'ਕਮਜ਼ੋਰੀ' },
+  Suppuration: { hi: 'पीब व मवाद', pa: 'ਪੀਕ ਬਣਨਾ' },
+  Boils: { hi: 'फोड़े-फुंसी', pa: 'ਫੋੜੇ-ਫਿਨਸੀਆਂ' },
+  Acne: { hi: 'मुँहासे', pa: 'ਮੁਹਾਸੇ' },
+  'Skin Eruptions': { hi: 'त्वचा के दाने', pa: 'ਚਮੜੀ ਦੇ ਦਾਣੇ' },
+  Coughs: { hi: 'खांसी', pa: 'ਖੰਘ' },
+  Fever: { hi: 'बुखार', pa: 'ਬੁਖਾਰ' },
+  Inflammation: { hi: 'सूजन व लालिमा', pa: 'ਸੋਜ ਤੇ ਲਾਲੀ' },
+  Headache: { hi: 'सिरदर्द', pa: 'ਸਿਰਦਰਦ' },
+  Congestion: { hi: 'रक्त संकुलन', pa: 'ਭਾਰੀਪਣ ਤੇ ਜਕੜਨ' },
+  'White Coating': { hi: 'सफेद परत', pa: 'ਚਿੱਟੀ ਪਰਤ' },
+  Tonsillitis: { hi: 'गले के टॉन्सिल', pa: 'ਗਲੇ ਦੀ ਸੋਜ' },
+  Catarrh: { hi: 'गाढ़ा कफ', pa: 'ਗਾੜ੍ਹਾ ਰੇਸ਼ਾ' },
+  Fibrin: { hi: 'तंतु संचय', pa: 'ਰੇਸ਼ੇ ਦਾ ਜੰਮਣਾ' },
+  Earache: { hi: 'कान दर्द', pa: 'ਕੰਨ ਦਰਦ' },
+  Anxiety: { hi: 'चिंता व बेचैनी', pa: 'ਚਿੰਤਾ ਤੇ ਬੇਚੈਨੀ' },
+  Insomnia: { hi: 'अनिद्रा', pa: 'ਨੀਂਦ ਨਾ ਆਉਣਾ' },
+  'Nerve Tonic': { hi: 'स्नायु शक्ति', pa: 'ਨਸਾਂ ਦੀ ਤਾਕਤ' },
+  Burnout: { hi: 'मानसिक थकान', pa: 'ਮਾਨਸਿਕ ਥਕਾਵਟ' },
+  Depression: { hi: 'उदासीनता', pa: 'ਉਦਾਸੀ' },
+  Dandruff: { hi: 'रूसी', pa: 'ਸਿਕਰੀ' },
+  Psoriasis: { hi: 'सूखी त्वचा छिलना', pa: 'ਚੰਬਲ ਤੇ ਸੁੱਕੀ ਚਮੜੀ' },
+  'Skin Peeling': { hi: 'त्वचा की पपड़ी', pa: 'ਚਮੜੀ ਛਿੱਲਣੀ' },
+  'Wandering Pains': { hi: 'घूमने वाला दर्द', pa: 'ਬਦਲਦਾ ਦਰਦ' },
+  Cramps: { hi: 'ऐंठन', pa: 'ਕੜਵੱਲ' },
+  Neuralgia: { hi: 'नसों का दर्द', pa: 'ਨਸਾਂ ਦਾ ਦਰਦ' },
+  Colic: { hi: 'पेट मरोड़', pa: 'ਪੇਟ ਮਰੋੜ' },
+  Dysmenorrhea: { hi: 'मासिक धर्म दर्द', pa: 'ਮਾਹਵਾਰੀ ਦਾ ਦਰਦ' },
+  Spasms: { hi: 'मांसपेशी खिंचाव', pa: 'ਮਾਸਪੇਸ਼ੀ ਖਿੱਚ' },
+  'Fluid Balance': { hi: 'जल संतुलन', pa: 'ਪਾਣੀ ਦਾ ਸੰਤੁਲਨ' },
+  Grief: { hi: 'शोक व दु:ख', pa: 'ਦੁੱਖ ਤੇ ਸੋਗ' },
+  Dehydration: { hi: 'जल की कमी', pa: 'ਪਾਣੀ ਦੀ ਕਮੀ' },
+  Thirst: { hi: 'अधिक प्यास', pa: 'ਵੱਧ ਪਿਆਸ' },
+  Acidity: { hi: 'अम्लता', pa: 'ਤੇਜ਼ਾਬੀਪਣ' },
+  Heartburn: { hi: 'सीने में जलन', pa: 'ਛਾਤੀ ਵਿੱਚ ਜਲਣ' },
+  'Uric Acid': { hi: 'अम्लीय कण', pa: 'ਯੂਰਿਕ ਅਮਲ' },
+  Indigestion: { hi: 'अपच', pa: 'ਬਦਹਜ਼ਮੀ' },
+  Gout: { hi: 'जोड़ों की सूजन', pa: 'ਜੋੜਾਂ ਦਾ ਦਰਦ' },
+  'Liver Stasis': { hi: 'यकृत सुस्ती', pa: 'ਜਿਗਰ ਦੀ ਸੁਸਤੀ' },
+  Asthma: { hi: 'श्वास कष्ट', pa: 'ਸਾਹ ਦੀ ਤਕਲੀਫ਼' },
+  'Damp Weather': { hi: 'नमी वाला मौसम', pa: 'ਸਿੱਲ੍ਹਾ ਮੌਸਮ' },
+  'Head Injury': { hi: 'सिर की पुरानी चोट', pa: 'ਸਿਰ ਦੀ ਪੁਰਾਣੀ ਸੱਟ' },
+  Jaundice: { hi: 'पीलिया', pa: 'ਪੀਲੀਆ' },
+  Abscess: { hi: 'फोड़ा', pa: 'ਫੋੜਾ' },
+  Splinters: { hi: 'काँटा या बाहरी कण', pa: 'ਕੰਡਾ ਜਾਂ ਕਣ' },
+  'Brittle Nails': { hi: 'भंगुर नाखून', pa: 'ਕਮਜ਼ੋਰ ਨਹੁੰ' },
+  'Foot Sweat': { hi: 'पैरों का पसीना', pa: 'ਪੈਰਾਂ ਦਾ ਪਸੀਨਾ' },
+  'Tissue Salt': { hi: 'ऊतक लवण', pa: 'ਟਿਸ਼ੂ ਲੂਣ' },
+  'Mineral Remedy': { hi: 'खनिज औषधि', pa: 'ਖਣਿਜ ਉਪਾਅ' },
+};
+
+function getLocalizedTag(tag: string, lang: Language): string {
+  if (lang === 'en') return tag;
+  return TAG_LABELS[tag]?.[lang] || tag;
+}
+
 export const VaultPothi: React.FC<VaultPothiProps> = ({
   lang,
   onNavigateVault,
@@ -114,7 +180,12 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
       s.tagline[lang].toLowerCase().includes(q) ||
       s.physiologicalAffinity[lang].toLowerCase().includes(q) ||
       s.ayurvedicDoshicAffinity[lang].toLowerCase().includes(q) ||
-      tags.some((t) => t.toLowerCase().includes(q)) ||
+      tags.some(
+        (t) =>
+          t.toLowerCase().includes(q) ||
+          getLocalizedTag(t, 'hi').toLowerCase().includes(q) ||
+          getLocalizedTag(t, 'pa').toLowerCase().includes(q)
+      ) ||
       s.guidingSymptoms[lang].some((sym) => sym.toLowerCase().includes(q))
     );
   });
@@ -253,7 +324,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
     en: {
       vaultTitle: 'The 12 Tissue Remedies Digital Pothi',
       vaultSub: '12 Tissue Salts Library ✦ Pure Mineral Matrix Architecture',
-      searchPlaceholder: 'Search salt by name, formula, symptom, or tag (e.g. Headache)...',
+      searchPlaceholder: 'Search salt, formula, symptom, or tag...',
       bookMode: '3D Pothi Folio',
       catalogMode: 'Complete List',
       saltFolio: 'Folio Leaf',
@@ -284,8 +355,8 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
     hi: {
       vaultTitle: 'द्वादश लवण ग्रन्थालय',
       vaultSub: 'प्राचीन पोथी ✦ शुद्ध जैविक खनिज संहिता',
-      searchPlaceholder: 'लवण का नाम, सूत्र, लक्षण या टैग (जैसे Headache) खोजें...',
-      bookMode: '3D पोथी पन्ना',
+      searchPlaceholder: 'नाम, सूत्र, लक्षण या टैग खोजें...',
+      bookMode: '३डी पोथी पन्ना',
       catalogMode: 'सम्पूर्ण सूची',
       saltFolio: 'पोथी पत्र',
       psychMind: 'मानसिक व मनोवैज्ञानिक लक्षण',
@@ -300,23 +371,23 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
       bookmarked: 'चिन्हित',
       prescribeInNotes: 'दैनिकी में पर्चा दर्ज करें',
       repertorizeSalt: 'लक्षण संकेतक में देखें',
-      shareRemedy: 'साझा करें (Share)',
-      shared: 'शेयर हो गया!',
+      shareRemedy: 'साझा करें',
+      shared: 'साझा हो गया!',
       activeTagFilter: 'टैग फ़िल्टर:',
       clearFilter: 'फ़िल्टर हटाएं',
-      quickAdd: '⚡ त्वरित पर्चे में जोड़ें (Quick Add)',
+      quickAdd: '⚡ त्वरित पर्चे में जोड़ें',
       quickAdded: '✓ पर्चे में दर्ज हुआ!',
       viewInNotebook: 'दैनिकी में देखें',
-      compareMode: 'लवण तुलना (Compare)',
-      compareTitle: 'द्वादश लवण तुलनात्मक तालिका (Side-by-Side)',
+      compareMode: 'लवण तुलना',
+      compareTitle: 'द्वादश लवण तुलनात्मक तालिका',
       selectPrompt: 'प्रमुख लक्षणों, घटन-वर्धन व दोषों की तुलना हेतु २ या अधिक लवण चुनें:',
       quickPairs: 'त्वरित तुलना युग्म:',
     },
     pa: {
       vaultTitle: 'ਬਾਰਾਂ ਲੂਣ ਗ੍ਰੰਥਾਲਿਆ',
       vaultSub: 'ਪੁਰਾਤਨ ਪੋਥੀ ✦ ਸ਼ੁੱਧ ਜੈਵਿਕ ਖਣਿਜ ਸੰਹਿਤਾ',
-      searchPlaceholder: 'ਲੂਣ ਦਾ ਨਾਮ, ਫਾਰਮੂਲਾ, ਲੱਛਣ ਜਾਂ ਟੈਗ ਖੋਜੋ...',
-      bookMode: '3D ਪੋਥੀ ਪੰਨਾ',
+      searchPlaceholder: 'ਨਾਮ, ਸੂਤਰ, ਲੱਛਣ ਜਾਂ ਟੈਗ ਖੋਜੋ...',
+      bookMode: '੩ਡੀ ਪੋਥੀ ਪੰਨਾ',
       catalogMode: 'ਸੂਚੀ ਦ੍ਰਿਸ਼',
       saltFolio: 'ਪੋਥੀ ਪੱਤਰਾ',
       psychMind: 'ਮਾਨਸਿਕ ਤੇ ਸੁਭਾਵਿਕ ਲੱਛਣ',
@@ -325,20 +396,20 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
       modalities: 'ਰੋਗ ਵਧਣ-ਘਟਣ ਦੇ ਨਿਯਮ',
       aggravation: 'ਰੋਗ ਚ ਵਾਧਾ (<)',
       amelioration: 'ਰੋਗ ਚ ਰਾਹਤ (>)',
-      dosages: 'ਖੁਰਾਕ ਤੇ ਪੋਟੈਂਸੀ ਨਿਰਧਾਰਨ',
+      dosages: 'ਖੁਰਾਕ ਤੇ ਸ਼ਕਤੀ ਨਿਰਧਾਰਨ',
       ayurAffinity: 'ਆਯੁਰਵੈਦਿਕ ਦੋਸ਼ ਸੰਤੁਲਨ',
-      bookmarkSalt: 'ਬੁੱਕਮਾਰਕ ਕਰੋ',
-      bookmarked: 'ਬੁੱਕਮਾਰਕ ਹੈ',
+      bookmarkSalt: 'ਚਿੰਨ੍ਹ ਲਗਾਓ',
+      bookmarked: 'ਚਿੰਨ੍ਹਤ ਹੈ',
       prescribeInNotes: 'ਡਾਇਰੀ ਚ ਦਰਜ ਕਰੋ',
       repertorizeSalt: 'ਸੰਕੇਤਕ ਚ ਦੇਖੋ',
-      shareRemedy: 'ਸ਼ੇਅਰ ਕਰੋ',
-      shared: 'ਕਾਪੀ ਹੋ ਗਿਆ!',
+      shareRemedy: 'ਸਾਂਝਾ ਕਰੋ',
+      shared: 'ਸਾਂਝਾ ਹੋ ਗਿਆ!',
       activeTagFilter: 'ਟੈਗ ਫਿਲਟਰ:',
       clearFilter: 'ਹਟਾਓ',
       quickAdd: '⚡ ਤੁਰੰਤ ਪਰਚੇ ਚ ਸ਼ਾਮਲ ਕਰੋ',
       quickAdded: '✓ ਪਰਚੇ ਚ ਦਰਜ ਹੋ ਗਿਆ!',
       viewInNotebook: 'ਡਾਇਰੀ ਚ ਦੇਖੋ',
-      compareMode: 'ਲੂਣ ਤੁਲਨਾ (Compare)',
+      compareMode: 'ਲੂਣ ਤੁਲਨਾ',
       compareTitle: 'ਲੂਣਾਂ ਦੀ ਤੁਲਨਾਤਮਕ ਸਾਰਣੀ',
       selectPrompt: 'ਲੱਛਣਾਂ ਦੀ ਤੁਲਨਾ ਲਈ ੨ ਜਾਂ ਵੱਧ ਲੂਣ ਚੁਣੋ:',
       quickPairs: 'ਤੁਰੰਤ ਤੁਲਨਾ ਜੋੜੇ:',
@@ -346,7 +417,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
   }[lang];
 
   return (
-    <div className="w-full pb-16 space-y-4">
+    <div className="w-full pb-20 space-y-4">
       {/* Chamber Top: Both Daily Vedic Amrit Vichar & Daily Amritvani Cards (12:00 AM Datewise Rotation) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
         <DailyVedicWisdomCard
@@ -440,7 +511,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
               }
             }}
             placeholder={labels.searchPlaceholder}
-            className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] placeholder-[var(--text-muted)]/70 focus:outline-hidden focus:ring-1 focus:ring-amber-500"
+            className="w-full min-h-[40px] pl-9 pr-9 py-2 text-xs sm:text-sm rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] placeholder-[var(--text-muted)]/75 text-ellipsis focus:outline-hidden focus:ring-1 focus:ring-amber-500"
           />
           {searchQuery && (
             <button
@@ -456,7 +527,8 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
         {selectedTag && (
           <div className="mt-2.5 flex items-center gap-2 p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs">
             <span className="font-semibold text-amber-900 dark:text-amber-200">
-              {labels.activeTagFilter} <span className="underline font-bold">{selectedTag}</span>
+              {labels.activeTagFilter}{' '}
+              <span className="underline font-bold">{getLocalizedTag(selectedTag, lang)}</span>
             </span>
             <button
               onClick={() => setSelectedTag(null)}
@@ -575,7 +647,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-500/30 transition-all cursor-pointer"
                       >
                         <Tag className="w-2.5 h-2.5 text-amber-600" />
-                        <span>{tag}</span>
+                        <span>{getLocalizedTag(tag, lang)}</span>
                       </button>
                     ))}
                   </div>
@@ -732,7 +804,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                       <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
                         <span className="font-bold text-amber-700 dark:text-amber-400">
-                          {lang === 'hi' ? '३एक्स (3X): ' : lang === 'pa' ? '3X ਪੋਟੈਂਸੀ: ' : '3X Potency: '}
+                          {lang === 'hi' ? '३एक्स शक्ति: ' : lang === 'pa' ? '੩ਐਕਸ ਸ਼ਕਤੀ: ' : '3X Potency: '}
                         </span>
                         <span className="text-[var(--text-main)]">
                           {currentSalt.constitutionalDosageGuide.potency3X[lang]}
@@ -740,7 +812,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                       </div>
                       <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
                         <span className="font-bold text-amber-700 dark:text-amber-400">
-                          {lang === 'hi' ? '६एक्स मानक (6X Standard): ' : lang === 'pa' ? '6X ਮਿਆਰੀ (Standard): ' : '6X Potency (Standard): '}
+                          {lang === 'hi' ? '६एक्स मानक: ' : lang === 'pa' ? '੬ਐਕਸ ਮਿਆਰੀ: ' : '6X Potency (Standard): '}
                         </span>
                         <span className="text-[var(--text-main)]">
                           {currentSalt.constitutionalDosageGuide.potency6X[lang]}
@@ -748,7 +820,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                       </div>
                       <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
                         <span className="font-bold text-amber-700 dark:text-amber-400">
-                          {lang === 'hi' ? '१२एक्स (12X): ' : lang === 'pa' ? '12X ਪੋਟੈਂਸੀ: ' : '12X Potency: '}
+                          {lang === 'hi' ? '१२एक्स शक्ति: ' : lang === 'pa' ? '੧੨ਐਕਸ ਸ਼ਕਤੀ: ' : '12X Potency: '}
                         </span>
                         <span className="text-[var(--text-main)]">
                           {currentSalt.constitutionalDosageGuide.potency12X[lang]}
@@ -756,7 +828,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                       </div>
                       <div className="p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)]">
                         <span className="font-bold text-amber-700 dark:text-amber-400">
-                          {lang === 'hi' ? '२००एक्स (200X): ' : lang === 'pa' ? '200X ਸੰਵਿਧਾਨਕ: ' : '200X Potency (Constitutional): '}
+                          {lang === 'hi' ? '२००एक्स संवैधानिक: ' : lang === 'pa' ? '੨੦੦ਐਕਸ ਸੰਵਿਧਾਨਕ: ' : '200X Potency (Constitutional): '}
                         </span>
                         <span className="text-[var(--text-main)]">
                           {currentSalt.constitutionalDosageGuide.potency200X[lang]}
@@ -899,7 +971,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                           onClick={() => handleTagClick(tag)}
                           className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-800 dark:text-amber-300 text-[10px] font-bold hover:bg-amber-500/20 cursor-pointer"
                         >
-                          {tag}
+                          {getLocalizedTag(tag, lang)}
                         </button>
                       ))}
                     </div>
@@ -1058,7 +1130,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                     <div className="space-y-1 border-b border-[var(--border-color)] pb-2.5">
                       <div className="flex items-center justify-between">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300">
-                          Folio #{salt.number} • {salt.chemicalFormula}
+                          {lang === 'hi' ? `पत्र #${salt.number}` : lang === 'pa' ? `ਪੱਤਰਾ #${salt.number}` : `Folio #${salt.number}`} • {salt.chemicalFormula}
                         </span>
                         <button
                           onClick={() => {

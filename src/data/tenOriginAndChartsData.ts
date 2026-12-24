@@ -473,7 +473,7 @@ export const CLINICAL_SUMMARY_12: Record<string, SaltClinicalSummaryExtended> = 
     number: 1,
     colorCodeHex: '#1d4ed8',
     colorCodeName: { en: 'Deep Blue', hi: 'गहरा नीला', pa: 'ਗੂੜ੍ਹਾ ਨੀਲਾ' },
-    memoryKeyword: { en: 'Fluor = Flexible', hi: 'लोच (Elasticity)', pa: 'ਲਚਕ (Flexible)' },
+    memoryKeyword: { en: 'Fluor = Flexible', hi: 'लोच व लचीलापन', pa: 'ਲਚਕ ਤੇ ਲਚੀਲਾਪਣ' },
     memoryPhrase: { en: 'Accept what is.', hi: 'जो होना है, उसे स्वीकार करो।', pa: 'ਜੋ ਹੋਣਾ ਹੈ, ਉਸ ਨੂੰ ਸਵੀਕਾਰ ਕਰੋ।' },
     constitutionalDisorder: { en: 'Loss of elasticity in tissues, ligaments and blood vessels.', hi: 'ऊतकों, स्नायुओं और रक्त वाहिकाओं की लोच में कमी।', pa: 'ਟਿਸ਼ੂਆਂ, ਨਸਾਂ ਅਤੇ ਖੂਨ ਨਾੜੀਆਂ ਦੀ ਲਚਕ ਵਿੱਚ ਕਮੀ।' },
     mainOrgans: { en: 'Elastic tissues, blood vessels, skin, tooth enamel, thyroid gland.', hi: 'लोचदार ऊतक, रक्त वाहिकाएं, त्वचा, दांतों का इनेमल, थायरॉइड ग्रंथि।', pa: 'ਲਚਕੀਲੇ ਟਿਸ਼ੂ, ਖੂਨ ਨਾੜੀਆਂ, ਚਮੜੀ, ਦੰਦਾਂ ਦਾ ਇਨੇਮਲ।' },

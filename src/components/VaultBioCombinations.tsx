@@ -19,6 +19,13 @@ import {
   formatSaltLabel,
   resolvePatientDemographics,
 } from '../utils/caseRecordFormatting';
+import {
+  formatLocalizedBcCode,
+  formatLocalizedPotency,
+  getLocalizedSaltShortName,
+  toLocalizedDigits,
+} from '../data/bcMatrixData';
+import { BiocombinationMatrixSection } from './BiocombinationMatrixSection';
 
 interface VaultBioCombinationsProps {
   lang: Language;
@@ -33,6 +40,7 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'matrix' | 'cards'>('matrix');
   const [quickAddedCode, setQuickAddedCode] = useState<string | null>(null);
   const allCombinations = getMergedBioCombinations();
 
@@ -114,11 +122,19 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
     }
   };
 
+  const handleQuickAddByCode = (code: string) => {
+    const list = allCombinations.length ? allCombinations : BIO_COMBINATIONS;
+    const found = list.find((item) => item.code === code);
+    if (found) {
+      void handleQuickAddPrescription(found);
+    }
+  };
+
   const labels = {
     en: {
       vaultTitle: 'Bio-Combinations Codex (BC 1 to BC 28)',
       vaultSub: 'Standard Classical Schüssler Synergy Formulations ✦ 28 Master Combinations',
-      searchPlaceholder: 'Search by condition (e.g. Anemia, Fever, Colic), salt, or BC-1...',
+      searchPlaceholder: 'Search by condition, salt, or BC-1...',
       composition: 'Synergistic Mineral Composition:',
       indications: 'Clinical Indications:',
       dosage: 'Standard Dosage Regimen:',
@@ -126,23 +142,27 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
       quickAdd: '⚡ Quick Add to Rx Book',
       quickAdded: '✓ Added to Rx Book!',
       openSaltInPothi: 'Examine in 12 Pothi',
+      matrixMode: 'Renewal Matrix & Color Wheel',
+      cardsMode: 'Detailed Cards (28)',
     },
     hi: {
-      vaultTitle: 'बायो-कॉम्बिनेशन महा-संहिता (BC 1 से BC 28)',
-      vaultSub: 'प्रामाणिक शुस्लर मिश्रित लवण योग ✦ २८ शास्त्रीय रोग-निवारक कॉम्बिनेशन्स',
-      searchPlaceholder: 'रोग (जैसे बुखार, सिरदर्द, गैस), लवण या BC-1 खोजें...',
-      composition: 'संयुक्त लवण संरचना (Composition):',
+      vaultTitle: 'बायोकॉम्बिनेशन महा-संहिता (बी.सी. १ से २८)',
+      vaultSub: 'प्रामाणिक शूस्लर मिश्रित लवण योग ✦ २८ शास्त्रीय रोग-निवारक संयोजन',
+      searchPlaceholder: 'रोग (बुखार, सिरदर्द, गैस), लवण या बी.सी. १ खोजें...',
+      composition: 'संयुक्त लवण संरचना:',
       indications: 'प्रमुख रोग लक्षण व उपयोग:',
       dosage: 'मानक सेवन विधि व मात्रा:',
       clinicalRationale: 'कोशिकीय संतुलन क्रिया-विधि:',
-      quickAdd: '⚡ पर्चे में दर्ज करें (Quick Add)',
+      quickAdd: '⚡ पर्चे में दर्ज करें',
       quickAdded: '✓ पर्चे में दर्ज हुआ!',
       openSaltInPothi: 'पोथी में लवण देखें',
+      matrixMode: 'नवीनीकरण मैट्रिक्स व रंग चक्र',
+      cardsMode: 'विस्तृत योग कार्ड (२८)',
     },
     pa: {
-      vaultTitle: 'ਬਾਇਓ-ਕੰਬੀਨੇਸ਼ਨ ਮਹਾਂ-ਸੰਹਿਤਾ (BC 1 ਤੋਂ BC 28)',
+      vaultTitle: 'ਬਾਇਓਕੰਬੀਨੇਸ਼ਨ ਮਹਾਂ-ਸੰਹਿਤਾ (ਬੀ.ਸੀ. ੧ ਤੋਂ ੨੮)',
       vaultSub: 'ਪ੍ਰਮਾਣਿਤ ਸ਼ੂਸਲਰ ਮਿਸ਼ਰਤ ਲੂਣ ਯੋਗ ✦ ੨੮ ਰੋਗ-ਨਿਵਾਰਕ ਸੁਮੇਲ',
-      searchPlaceholder: 'ਰੋਗ (ਜਿਵੇਂ ਬੁਖਾਰ, ਦਰਦ, ਗੈਸ) ਜਾਂ BC-1 ਖੋਜੋ...',
+      searchPlaceholder: 'ਰੋਗ (ਬੁਖਾਰ, ਦਰਦ, ਗੈਸ) ਜਾਂ ਬੀ.ਸੀ. ੧ ਖੋਜੋ...',
       composition: 'ਮਿਸ਼ਰਤ ਲੂਣ ਫਾਰਮੂਲਾ:',
       indications: 'ਮੁੱਖ ਲੱਛਣ ਤੇ ਵਰਤੋਂ:',
       dosage: 'ਸੇਵਨ ਵਿਧੀ ਤੇ ਖੁਰਾਕ:',
@@ -150,11 +170,13 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
       quickAdd: '⚡ ਪਰਚੇ ਚ ਸ਼ਾਮਲ ਕਰੋ',
       quickAdded: '✓ ਪਰਚੇ ਚ ਦਰਜ ਹੋ ਗਿਆ!',
       openSaltInPothi: 'ਪੋਥੀ ਚ ਦੇਖੋ',
+      matrixMode: 'ਨਵੀਨੀਕਰਨ ਮੈਟ੍ਰਿਕਸ ਤੇ ਰੰਗ ਚੱਕਰ',
+      cardsMode: 'ਵਿਸਤ੍ਰਿਤ ਯੋਗ ਕਾਰਡ (੨੮)',
     },
   }[lang];
 
   return (
-    <div className="w-full pb-16 space-y-4">
+    <div className="w-full pb-24 space-y-4">
       {/* Top Banner and Vault Headline */}
       <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-xs relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -175,41 +197,90 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
           </span>
         </div>
 
-        {/* Global Search Bar */}
-        <div className="mt-3 relative">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={labels.searchPlaceholder}
-            className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] placeholder-[var(--text-muted)]/70 focus:outline-hidden focus:ring-1 focus:ring-amber-500"
-          />
+        {/* Mode Switcher: Renewal Matrix & Color Wheel vs Detailed Cards */}
+        <div className="mt-3 grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)]">
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('matrix');
+              playChime?.();
+            }}
+            className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+              viewMode === 'matrix'
+                ? 'bg-[var(--accent-primary)] text-white shadow-xs'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{labels.matrixMode}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('cards');
+              playChime?.();
+            }}
+            className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+              viewMode === 'cards'
+                ? 'bg-[var(--accent-primary)] text-white shadow-xs'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">{labels.cardsMode}</span>
+          </button>
         </div>
 
-        {/* Category Pills */}
-        <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          <Filter className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => {
-                setSelectedCategory(cat.id);
-                playChime?.();
-              }}
-              className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold whitespace-nowrap cursor-pointer transition-all ${
-                selectedCategory === cat.id
-                  ? 'bg-amber-700 text-white shadow-xs font-bold'
-                  : 'bg-[var(--bg-card-sub)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-color)]'
-              }`}
-            >
-              {cat.label[lang]}
-            </button>
-          ))}
-        </div>
+        {/* Search Bar & Category Pills (Detailed Cards View) */}
+        {viewMode === 'cards' && (
+          <>
+            <div className="mt-3 relative">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={labels.searchPlaceholder}
+                className="w-full min-h-[40px] pl-9 pr-9 py-2 text-xs sm:text-sm rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[var(--text-main)] placeholder-[var(--text-muted)]/75 text-ellipsis focus:outline-hidden focus:ring-1 focus:ring-amber-500"
+              />
+            </div>
+
+            <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+              <Filter className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => {
+                    setSelectedCategory(cat.id);
+                    playChime?.();
+                  }}
+                  className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold whitespace-nowrap cursor-pointer transition-all ${
+                    selectedCategory === cat.id
+                      ? 'bg-amber-700 text-white shadow-xs font-bold'
+                      : 'bg-[var(--bg-card-sub)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-color)]'
+                  }`}
+                >
+                  {cat.label[lang]}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Bio-Combinations Cards Grid */}
+      {/* VIEW 1: Searchable Biocombination Renewal Matrix & Interactive Functional Color SVG Diagram */}
+      {viewMode === 'matrix' && (
+        <BiocombinationMatrixSection
+          lang={lang}
+          onNavigateVault={onNavigateVault}
+          onQuickAddByCode={handleQuickAddByCode}
+          quickAddedCode={quickAddedCode}
+          playChime={playChime}
+        />
+      )}
+
+      {/* VIEW 2: Bio-Combinations Detailed Cards Grid */}
+      {viewMode === 'cards' && (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {filteredCombinations.map((bc) => (
           <div
@@ -219,11 +290,15 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
             {/* Top row: Code Badge + Title */}
             <div className="space-y-1.5 border-b border-[var(--border-color)] pb-2.5">
               <div className="flex items-center justify-between">
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-black bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-2xs">
-                  {bc.code}
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-gradient-to-r from-amber-600 to-amber-700 text-white shadow-2xs">
+                  {formatLocalizedBcCode(bc.number, lang)}
                 </span>
-                <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                  {lang === 'hi' ? `योग #${bc.number}` : lang === 'pa' ? `ਫਾਰਮੂਲਾ #${bc.number}` : `Formula #${bc.number}`}
+                <span className="text-[10px] text-[var(--text-muted)] font-semibold">
+                  {lang === 'hi'
+                    ? `योग #${toLocalizedDigits(bc.number, 'hi')}`
+                    : lang === 'pa'
+                    ? `ਯੋਗ #${toLocalizedDigits(bc.number, 'pa')}`
+                    : `Formula #${bc.number}`}
                 </span>
               </div>
               <h3 className="text-sm font-bold font-serif text-[var(--text-main)] leading-snug">
@@ -246,8 +321,10 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
                       className="px-2 py-0.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-500/25 text-[10.5px] font-serif font-bold flex items-center gap-1 cursor-pointer transition-colors"
                       title={s?.latinName || comp.saltId}
                     >
-                      <span>{s ? s.latinName : comp.saltId}</span>
-                      <span className="font-mono text-[9.5px] opacity-80">{comp.potency}</span>
+                      <span>{getLocalizedSaltShortName(comp.saltId, lang)}</span>
+                      <span className="text-[9.5px] opacity-85">
+                        {formatLocalizedPotency(comp.potency, lang)}
+                      </span>
                     </button>
                   );
                 })}
@@ -314,6 +391,7 @@ export const VaultBioCombinations: React.FC<VaultBioCombinationsProps> = ({
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 };

@@ -47,7 +47,13 @@ export const DosageBarChart: React.FC<DosageBarChartProps> = ({ lang }) => {
           <span>📊</span>
           <span>{labels.title}</span>
         </h4>
-        <span className="text-[10px] font-mono text-[var(--text-muted)]">Standard 6X Potency</span>
+        <span className="text-[10px] font-mono text-[var(--text-muted)]">
+          {lang === 'hi'
+            ? 'मानक ६एक्स शक्ति'
+            : lang === 'pa'
+            ? 'ਮਿਆਰੀ ੬ਐਕਸ ਸ਼ਕਤੀ'
+            : 'Standard 6X Potency'}
+        </span>
       </div>
 
       <div className="space-y-2.5">
@@ -75,7 +81,7 @@ export const DosageBarChart: React.FC<DosageBarChartProps> = ({ lang }) => {
           <span>⚠️</span>
           <span>
             {lang === 'hi'
-              ? 'शिशु एवं बाल सुरक्षा निर्देश (Pediatric Safety):'
+              ? 'शिशु एवं बाल सुरक्षा निर्देश:'
               : lang === 'pa'
               ? 'ਬਾਲ ਸੁਰੱਖਿਆ ਹਦਾਇਤਾਂ:'
               : 'Pediatric Safety Guidance:'}

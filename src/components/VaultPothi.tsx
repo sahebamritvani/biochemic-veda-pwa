@@ -18,6 +18,7 @@ import {
   ArrowLeftRight,
   Plus,
   X,
+  Compass,
 } from 'lucide-react';
 import { Language, TissueSalt, VaultTab, PatientNotebookEntry } from '../types';
 import { getMergedTissueSalts } from '../utils/adminOverrides';
@@ -35,6 +36,7 @@ import { SaltImage } from './SaltImage';
 import { HolisticSaltSections } from './HolisticSaltSections';
 import { EmergencySafetyBanner } from './EmergencySafetyBanner';
 import { BiochemicFoundationsPanel } from './BiochemicFoundationsPanel';
+import { VaultReferenceLibrary } from './VaultReferenceLibrary';
 
 interface VaultPothiProps {
   lang: Language;
@@ -131,7 +133,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
   const [currentIdx, setCurrentIdx] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<'book' | 'catalog' | 'compare'>('book');
+  const [viewMode, setViewMode] = useState<'book' | 'catalog' | 'compare' | 'reference'>('book');
   const [compareSaltIds, setCompareSaltIds] = useState<string[]>(['calc-fluor', 'silicea']);
   const [flipDirection, setFlipDirection] = useState<'none' | 'next' | 'prev'>('none');
   const [isFlipping, setIsFlipping] = useState(false);
@@ -348,6 +350,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
       quickAdded: '✓ Added to Rx Book!',
       viewInNotebook: 'Open Rx Notebook',
       compareMode: 'Compare Salts',
+      referenceMode: 'Reference Library',
       compareTitle: 'Side-by-Side 12 Tissue Salts Comparison Matrix',
       selectPrompt: 'Select 2 or more salts to compare indications, modalities & potencies:',
       quickPairs: 'Quick Comparisons:',
@@ -379,6 +382,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
       quickAdded: '✓ पर्चे में दर्ज हुआ!',
       viewInNotebook: 'दैनिकी में देखें',
       compareMode: 'लवण तुलना',
+      referenceMode: 'संदर्भ ग्रन्थालय',
       compareTitle: 'द्वादश लवण तुलनात्मक तालिका',
       selectPrompt: 'प्रमुख लक्षणों, घटन-वर्धन व दोषों की तुलना हेतु २ या अधिक लवण चुनें:',
       quickPairs: 'त्वरित तुलना युग्म:',
@@ -410,6 +414,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
       quickAdded: '✓ ਪਰਚੇ ਚ ਦਰਜ ਹੋ ਗਿਆ!',
       viewInNotebook: 'ਡਾਇਰੀ ਚ ਦੇਖੋ',
       compareMode: 'ਲੂਣ ਤੁਲਨਾ',
+      referenceMode: 'ਹਵਾਲਾ ਲਾਇਬ੍ਰੇਰੀ',
       compareTitle: 'ਲੂਣਾਂ ਦੀ ਤੁਲਨਾਤਮਕ ਸਾਰਣੀ',
       selectPrompt: 'ਲੱਛਣਾਂ ਦੀ ਤੁਲਨਾ ਲਈ ੨ ਜਾਂ ਵੱਧ ਲੂਣ ਚੁਣੋ:',
       quickPairs: 'ਤੁਰੰਤ ਤੁਲਨਾ ਜੋੜੇ:',
@@ -494,6 +499,20 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
             >
               <Scale className="w-3.5 h-3.5" />
               <span>{labels.compareMode}</span>
+            </button>
+            <button
+              onClick={() => {
+                setViewMode('reference');
+                playChime?.();
+              }}
+              className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                viewMode === 'reference'
+                  ? 'bg-gradient-to-r from-amber-700 to-amber-800 text-white shadow-xs'
+                  : 'bg-[var(--bg-card-sub)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+            >
+              <Compass className="w-3.5 h-3.5" />
+              <span>{labels.referenceMode}</span>
             </button>
           </div>
         </div>
@@ -1257,6 +1276,16 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
           </div>
         </div>
       )}
+
+      {/* VIEW 4: Illustrated Interactive Reference Library (Pregnancy, Cravings, 24h Body Clock) */}
+      {viewMode === 'reference' && (
+        <VaultReferenceLibrary
+          lang={lang}
+          onNavigateVault={onNavigateVault}
+          playChime={playChime}
+        />
+      )}
+
       <BiochemicFoundationsPanel
         lang={lang}
         onJumpToSalt={(id) => {

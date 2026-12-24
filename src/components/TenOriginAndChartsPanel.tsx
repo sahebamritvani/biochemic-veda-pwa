@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../types';
 import { TISSUE_SALTS } from '../data/saltsData';
+import { VaultReferenceLibrary } from './VaultReferenceLibrary';
 import {
   TEN_ORIGIN_THEORY_STAGES,
   YIN_YANG_NATURE_KEY,
@@ -42,6 +43,7 @@ interface TenOriginAndChartsPanelProps {
 
 type PanelKey =
   | ''
+  | 'illustrated'
   | 'tam'
   | 'cravings'
   | 'potency'
@@ -80,6 +82,7 @@ export const TenOriginAndChartsPanel: React.FC<TenOriginAndChartsPanelProps> = (
       heading: 'Extended Reference Charts Library',
       sub: 'Ten Origin Theory (TAM), Cravings Clinical Guide, Potency Selection, Ayurveda Sangam, System Combinations & Golden Rules — 100% offline, zero raw images.',
       tam: 'Ten Origin Theory (TAM) · 10 Stages & Yin/Yang',
+      illustrated: '3 Illustrated Reference Cards (Pregnancy 1–9, Cravings & 24h Clock)',
       cravings: 'Food Cravings → Tissue Salts & Ayurveda Guide',
       potency: 'Homeopathic Potency Selection (13 Clinical Factors)',
       sangam: 'Ayurveda Sangam · Tridosha, Dhatus & Kabir Vani',
@@ -107,6 +110,7 @@ export const TenOriginAndChartsPanel: React.FC<TenOriginAndChartsPanelProps> = (
       heading: 'विस्तृत संदर्भ चार्ट पुस्तकालय',
       sub: 'दस मूल सिद्धांत, भोजन इच्छा, शक्ति चयन, आयुर्वेद संगम, प्रणाली संयोजन व १० सुनहरे नियम — १००% ऑफ़लाइन।',
       tam: 'दस मूल सिद्धांत · १० अवस्थाएं व संतुलन',
+      illustrated: '३ सचित्र संदर्भ कार्ड (गर्भावस्था १–९, भोजन लालसा व २४-घंटे जैविक घड़ी)',
       cravings: 'भोजन इच्छाएं → ऊतक लवण व आयुर्वेद',
       potency: 'होम्योपैथिक पोटेंसी चयन (13 क्लिनिकल मापदंड)',
       sangam: 'आयुर्वेद संगम · त्रिदोष, धातु व सतगुरु कबीर वाणी',
@@ -134,6 +138,7 @@ export const TenOriginAndChartsPanel: React.FC<TenOriginAndChartsPanelProps> = (
       heading: 'ਵਿਸਤ੍ਰਿਤ ਹਵਾਲਾ ਚਾਰਟ ਲਾਇਬ੍ਰੇਰੀ',
       sub: 'ਦਸ ਮੂਲ ਸਿਧਾਂਤ, ਭੋਜਨ ਇੱਛਾਵਾਂ, ਸ਼ਕਤੀ ਚੋਣ, ਆਯੁਰਵੇਦ ਸੰਗਮ ਤੇ ੧੦ ਸੁਨਹਿਰੀ ਨਿਯਮ — ੧੦੦% ਆਫ਼ਲਾਈਨ।',
       tam: 'ਦਸ ਮੂਲ ਸਿਧਾਂਤ · ੧੦ ਅਵਸਥਾਵਾਂ ਤੇ ਸੰਤੁਲਨ',
+      illustrated: '੩ ਸਚਿੱਤਰ ਹਵਾਲਾ ਕਾਰਡ (ਗਰਭ ਅਵਸਥਾ ੧–੯, ਭੋਜਨ ਲਾਲਸਾ ਤੇ ੨੪-ਘੰਟੇ ਜੈਵਿਕ ਘੜੀ)',
       cravings: 'ਭੋਜਨ ਇੱਛਾਵਾਂ → ਟਿਸ਼ੂ ਲੂਣ ਤੇ ਆਯੁਰਵੇਦ',
       potency: 'ਹੋਮਿਓਪੈਥਿਕ ਪੋਟੈਂਸੀ ਚੋਣ (13 ਮਾਪਦੰਡ)',
       sangam: 'ਆਯੁਰਵੇਦ ਸੰਗਮ · ਤ੍ਰਿਦੋਸ਼, ਧਾਤੂ ਤੇ ਸਤਗੁਰੂ ਕਬੀਰ ਵਾਣੀ',
@@ -188,6 +193,33 @@ export const TenOriginAndChartsPanel: React.FC<TenOriginAndChartsPanelProps> = (
           <span>{labels.heading}</span>
         </h3>
         <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{labels.sub}</p>
+      </div>
+
+      {/* 0. 3 ILLUSTRATED REFERENCE CARDS (Pregnancy 1–9, Cravings & 24h Clock) */}
+      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-sub)] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => toggle('illustrated')}
+          className="w-full min-h-[46px] px-3.5 py-2.5 flex items-center justify-between text-left text-xs font-bold text-[var(--text-main)] hover:bg-amber-500/5 cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-rose-600 shrink-0" />
+            <span className="text-rose-700 dark:text-rose-300 font-bold">{labels.illustrated}</span>
+          </span>
+          {openKey === 'illustrated' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+
+        {openKey === 'illustrated' && (
+          <div className="p-3 pt-1 space-y-2.5">
+            <VaultReferenceLibrary
+              lang={lang}
+              onNavigateVault={(_tab, saltId) => {
+                if (saltId) onJumpToSalt(saltId);
+              }}
+              playChime={playChime}
+            />
+          </div>
+        )}
       </div>
 
       {/* 1. TEN ORIGIN THEORY (TAM) */}

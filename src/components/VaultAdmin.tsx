@@ -27,6 +27,7 @@ import {
   Pill,
   MessageSquareHeart,
   Search,
+  Activity,
 } from 'lucide-react';
 import { Language } from '../types';
 import { TISSUE_SALTS } from '../data/saltsData';
@@ -172,6 +173,7 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
   });
   const [showToken, setShowToken] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isCheckingSync, setIsCheckingSync] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -837,7 +839,7 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
       const fallbackText =
         editLang === 'hi'
           ? isCorsOrNetwork
-            ? 'ब्रोसर सुरक्षा नीति (CORS) के कारण सीधे गिटहब एपीआई कॉल अवरुद्ध है। कृपया ऊपर दिए गए "Download .json" या "Copy JSON" विकल्प का उपयोग करें (आपके स्थानीय बदलाव "Preview Live" द्वारा पहले ही सक्रिय हैं)।'
+            ? 'ब्राउज़र सुरक्षा नीति (CORS) के कारण सीधे गिटहब एपीआई कॉल अवरुद्ध है। कृपया ऊपर दिए गए "Download .json" या "Copy JSON" विकल्प का उपयोग करें (आपके स्थानीय बदलाव "Preview Live" द्वारा पहले ही सक्रिय हैं)।'
             : `गिटहब सिंक विफल: ${errorMsg}`
           : editLang === 'pa'
           ? isCorsOrNetwork
@@ -853,6 +855,107 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
       });
     } finally {
       setIsPublishing(false);
+    }
+  };
+
+  const handleCheckSyncStatus = async () => {
+    const cleanToken = ghToken.trim();
+    const cleanOwner = ghOwner.trim();
+    const cleanRepo = ghRepo.trim();
+    const cleanBranch = ghBranch.trim() || 'main';
+    const cleanPath = ghPath.trim() || 'src/data/admin_overrides.json';
+
+    if (!cleanOwner || !cleanRepo) {
+      setStatusNotice({
+        type: 'error',
+        text:
+          editLang === 'hi'
+            ? 'कृपया स्वामी (Owner) एवं रिपॉजिटरी (Repository) नाम दर्ज करें।'
+            : editLang === 'pa'
+            ? 'ਕਿਰਪਾ ਕਰਕੇ ਮਾਲਕ (Owner) ਅਤੇ ਰਿਪੋਜ਼ਟਰੀ (Repository) ਨਾਮ ਦਰਜ ਕਰੋ।'
+            : 'Please enter both Owner and Repository name.',
+      });
+      return;
+    }
+
+    setIsCheckingSync(true);
+    setStatusNotice(null);
+
+    try {
+      const headers: Record<string, string> = {
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+      };
+      if (cleanToken) {
+        headers.Authorization = `Bearer ${cleanToken}`;
+      }
+
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cleanOwner)}/${encodeURIComponent(cleanRepo)}/contents/${cleanPath
+        .split('/')
+        .map((seg) => encodeURIComponent(seg))
+        .join('/')}?ref=${encodeURIComponent(cleanBranch)}`;
+
+      const res = await fetch(apiUrl, { headers });
+
+      if (res.ok) {
+        const meta = (await res.json()) as { sha?: string; size?: number };
+        const shortSha = meta.sha ? meta.sha.slice(0, 7) : 'ok';
+        const successText =
+          editLang === 'hi'
+            ? `गिटहब कनेक्शन सफल! ${cleanPath} फ़ाइल उपलब्ध है (${cleanBranch} शाखा, SHA: ${shortSha})।`
+            : editLang === 'pa'
+            ? `ਗਿੱਟਹਬ ਕਨੈਕਸ਼ਨ ਸਫ਼ਲ! ${cleanPath} ਫ਼ਾਈਲ ਮੌਜੂਦ ਹੈ (${cleanBranch} ਬ੍ਰਾਂਚ, SHA: ${shortSha})।`
+            : `GitHub connected! Target ${cleanPath} exists on ${cleanBranch} (SHA: ${shortSha}).`;
+        setStatusNotice({ type: 'success', text: successText });
+      } else if (res.status === 404) {
+        const notFoundText =
+          editLang === 'hi'
+            ? `रिपॉजिटरी (${cleanOwner}/${cleanRepo}) उपलब्ध है। लक्ष्य फ़ाइल (${cleanPath}) अभी कमिट नहीं है; कमिट करने पर यह निर्मित हो जाएगी।`
+            : editLang === 'pa'
+            ? `ਰਿਪੋਜ਼ਟਰੀ (${cleanOwner}/${cleanRepo}) ਮਿਲ ਗਈ ਹੈ। ਟੀਚਾ ਫ਼ਾਈਲ (${cleanPath}) ਅਜੇ ਕਮਿਟ ਨਹੀਂ ਹੈ; ਕਮਿਟ ਕਰਨ 'ਤੇ ਇਹ ਬਣ ਜਾਵੇਗੀ।`
+            : `Repository connected! ${cleanPath} is not committed yet; clicking Commit will create it.`;
+        setStatusNotice({ type: 'info', text: notFoundText });
+      } else if (res.status === 401 || res.status === 403) {
+        const authErr =
+          editLang === 'hi'
+            ? `गिटहब प्रमाणीकरण विफल (${res.status})। कृपया टोकन की जांच करें (contents:write अनुमति आवश्यक है)।`
+            : editLang === 'pa'
+            ? `ਗਿੱਟਹਬ ਪ੍ਰਮਾਣੀਕਰਨ ਅਸਫ਼ਲ (${res.status})। ਕਿਰਪਾ ਕਰਕੇ ਟੋਕਨ ਜਾਂਚੋ।`
+            : `GitHub authentication failed (${res.status}). Verify token validity and permissions.`;
+        setStatusNotice({ type: 'error', text: authErr });
+      } else {
+        const otherErr =
+          editLang === 'hi'
+            ? `गिटहब जांच स्थिति कोड: ${res.status}`
+            : editLang === 'pa'
+            ? `ਗਿੱਟਹਬ ਜਾਂਚ ਕੋਡ: ${res.status}`
+            : `GitHub status check returned HTTP ${res.status}`;
+        setStatusNotice({ type: 'error', text: otherErr });
+      }
+    } catch (err) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      const isCorsOrNetwork =
+        errorMsg.includes('Failed to fetch') ||
+        errorMsg.includes('NetworkError') ||
+        errorMsg.includes('CORS') ||
+        errorMsg.includes('Network request failed');
+
+      const fallbackText =
+        editLang === 'hi'
+          ? isCorsOrNetwork
+            ? 'ब्राउज़र सुरक्षा (CORS) के कारण सीधे गिटहब स्टेटस जांच अवरुद्ध है। निश्चिंत रहें, आपके सभी संपादन "Preview Live" द्वारा स्थानीय रूप से पूर्णतः सक्रिय हैं। स्थायी सुरक्षित बैकअप हेतु ऊपर "Download .json" का उपयोग करें।'
+            : `गिटहब जांच विफल: ${errorMsg}`
+          : editLang === 'pa'
+          ? isCorsOrNetwork
+            ? 'ਬ੍ਰਾਊਜ਼ਰ ਸੁਰੱਖਿਆ (CORS) ਕਾਰਨ ਸਿੱਧੀ ਗਿੱਟਹਬ ਸਥਿਤੀ ਜਾਂਚ ਬਲੌਕ ਹੈ। ਤੁਹਾਡੇ ਸਾਰੇ ਬਦਲਾਅ "Preview Live" ਰਾਹੀਂ ਐਕਟਿਵ ਹਨ। ਬੈਕਅੱਪ ਲਈ "Download .json" ਵਰਤੋ।'
+            : `ਗਿੱਟਹਬ ਜਾਂਚ ਅਸਫ਼ਲ: ${errorMsg}`
+          : isCorsOrNetwork
+          ? 'Browser direct GitHub check blocked by CORS policy. Your edits remain fully active locally via "Preview Live". Use "Download .json" above for permanent storage.'
+          : `GitHub check failed: ${errorMsg}`;
+
+      setStatusNotice({ type: 'info', text: fallbackText });
+    } finally {
+      setIsCheckingSync(false);
     }
   };
 
@@ -1682,9 +1785,19 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                   <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
-                        <h3 className="text-sm font-bold font-serif">1-Click JSON Export</h3>
+                        <h3 className="text-sm font-bold font-serif">
+                          {editLang === 'hi'
+                            ? 'एक-क्लिक जेसन (JSON) निर्यात'
+                            : editLang === 'pa'
+                            ? 'ਇੱਕ-ਕਲਿੱਕ ਜੇਸਨ (JSON) ਐਕਸਪੋਰਟ'
+                            : '1-Click JSON Export'}
+                        </h3>
                         <p className="text-[11px] text-[var(--text-muted)]">
-                          Save into <code className="font-mono">src/data/admin_overrides.json</code> or export a full pre-loaded backup.
+                          {editLang === 'hi'
+                            ? 'src/data/admin_overrides.json में सुरक्षित करें अथवा पूर्ण बैकअप निर्यात करें।'
+                            : editLang === 'pa'
+                            ? 'src/data/admin_overrides.json ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਕਰੋ ਜਾਂ ਪੂਰਾ ਬੈਕਅੱਪ ਐਕਸਪੋਰਟ ਕਰੋ।'
+                            : 'Save into src/data/admin_overrides.json or export a full pre-loaded backup.'}
                         </p>
                       </div>
                       <label className="flex items-center gap-2 text-[11px] font-semibold cursor-pointer shrink-0">
@@ -1694,7 +1807,13 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                           onChange={(e) => setExportFullSnapshot(e.target.checked)}
                           className="w-4 h-4 accent-amber-600"
                         />
-                        <span>Include full pre-loaded snapshot</span>
+                        <span>
+                          {editLang === 'hi'
+                            ? 'सम्पूर्ण डेटा स्नैपशॉट शामिल करें'
+                            : editLang === 'pa'
+                            ? 'ਪੂਰਾ ਡੇਟਾ ਸਨੈਪਸ਼ਾਟ ਸ਼ਾਮਲ ਕਰੋ'
+                            : 'Include full pre-loaded snapshot'}
+                        </span>
                       </label>
                     </div>
 
@@ -1705,7 +1824,19 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                         className="min-h-[40px] px-4 rounded-xl bg-teal-800 hover:bg-teal-900 text-white font-bold flex items-center gap-1.5 cursor-pointer"
                       >
                         {copiedJson ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                        <span>{copiedJson ? 'Copied JSON!' : 'Copy Updated JSON'}</span>
+                        <span>
+                          {copiedJson
+                            ? editLang === 'hi'
+                              ? 'जेसन प्रतिलिपि हुई!'
+                              : editLang === 'pa'
+                              ? 'ਜੇਸਨ ਕਾਪੀ ਹੋਈ!'
+                              : 'Copied JSON!'
+                            : editLang === 'hi'
+                            ? 'अद्यतन जेसन कॉपी करें'
+                            : editLang === 'pa'
+                            ? 'ਨਵੀਨਤਮ ਜੇਸਨ ਕਾਪੀ ਕਰੋ'
+                            : 'Copy Updated JSON'}
+                        </span>
                       </button>
                       <button
                         type="button"
@@ -1713,7 +1844,13 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                         className="min-h-[40px] px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold flex items-center gap-1.5 cursor-pointer"
                       >
                         <Download className="w-4 h-4" />
-                        <span>Download .json</span>
+                        <span>
+                          {editLang === 'hi'
+                            ? '.json फ़ाइल डाउनलोड करें'
+                            : editLang === 'pa'
+                            ? '.json ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ ਕਰੋ'
+                            : 'Download .json'}
+                        </span>
                       </button>
                       <button
                         type="button"
@@ -1721,7 +1858,13 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                         className="min-h-[40px] px-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-semibold flex items-center gap-1.5 cursor-pointer"
                       >
                         <Upload className="w-4 h-4" />
-                        <span>Import .json File</span>
+                        <span>
+                          {editLang === 'hi'
+                            ? '.json फ़ाइल आयात करें'
+                            : editLang === 'pa'
+                            ? '.json ਫ਼ਾਈਲ ਇੰਪੋਰਟ ਕਰੋ'
+                            : 'Import .json File'}
+                        </span>
                       </button>
                     </div>
 
@@ -1735,7 +1878,13 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
 
                   {/* Paste JSON Import */}
                   <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-2">
-                    <h4 className="font-bold text-xs">Paste JSON to Import</h4>
+                    <h4 className="font-bold text-xs">
+                      {editLang === 'hi'
+                        ? 'आयात हेतु जेसन (JSON) चिपकाएं'
+                        : editLang === 'pa'
+                        ? 'ਇੰਪੋਰਟ ਲਈ ਜੇਸਨ (JSON) ਪੇਸਟ ਕਰੋ'
+                        : 'Paste JSON to Import'}
+                    </h4>
                     <textarea
                       rows={3}
                       value={pasteJsonText}
@@ -1749,7 +1898,11 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                       onClick={() => handleImportJsonText(pasteJsonText, 'pasted JSON')}
                       className="min-h-[38px] px-4 rounded-xl bg-[var(--accent-primary)] text-white font-bold disabled:opacity-45 cursor-pointer"
                     >
-                      Validate & Apply Pasted JSON
+                      {editLang === 'hi'
+                        ? 'सत्यापित कर लागू करें'
+                        : editLang === 'pa'
+                        ? 'ਪ੍ਰਮਾਣਿਤ ਕਰਕੇ ਲਾਗੂ ਕਰੋ'
+                        : 'Validate & Apply Pasted JSON'}
                     </button>
                   </div>
 
@@ -1762,7 +1915,13 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                     >
                       <span className="flex items-center gap-2">
                         <UploadCloud className="w-4 h-4 text-amber-600" />
-                        <span>Direct GitHub Commit (Optional Permanent Sync)</span>
+                        <span>
+                          {editLang === 'hi'
+                            ? 'सीधा गिटहब कमिट व सिंक (वैकल्पिक स्थायी बैकअप)'
+                            : editLang === 'pa'
+                            ? 'ਸਿੱਧਾ ਗਿੱਟਹਬ ਕਮਿਟ ਤੇ ਸਿੰਕ (ਵਿਕਲਪਿਕ ਸਥਾਈ ਬੈਕਅੱਪ)'
+                            : 'Direct GitHub Commit (Optional Permanent Sync)'}
+                        </span>
                       </span>
                       {githubOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </button>
@@ -1770,15 +1929,39 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                     {githubOpen && (
                       <div className="p-3.5 pt-1 border-t border-[var(--border-color)] space-y-3 text-xs">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          <FieldInput label="Owner" value={ghOwner} onChange={setGhOwner} mono />
-                          <FieldInput label="Repository" value={ghRepo} onChange={setGhRepo} mono />
-                          <FieldInput label="Branch" value={ghBranch} onChange={setGhBranch} mono />
-                          <FieldInput label="File Path" value={ghPath} onChange={setGhPath} mono />
+                          <FieldInput
+                            label={editLang === 'hi' ? 'स्वामी (Owner)' : editLang === 'pa' ? 'ਮਾਲਕ (Owner)' : 'Owner'}
+                            value={ghOwner}
+                            onChange={setGhOwner}
+                            mono
+                          />
+                          <FieldInput
+                            label={editLang === 'hi' ? 'रिपॉजिटरी (Repository)' : editLang === 'pa' ? 'ਰਿਪੋਜ਼ਟਰੀ (Repository)' : 'Repository'}
+                            value={ghRepo}
+                            onChange={setGhRepo}
+                            mono
+                          />
+                          <FieldInput
+                            label={editLang === 'hi' ? 'शाखा (Branch)' : editLang === 'pa' ? 'ਬ੍ਰਾਂਚ (Branch)' : 'Branch'}
+                            value={ghBranch}
+                            onChange={setGhBranch}
+                            mono
+                          />
+                          <FieldInput
+                            label={editLang === 'hi' ? 'फ़ाइल पथ (Path)' : editLang === 'pa' ? 'ਫ਼ਾਈਲ ਪਥ (Path)' : 'File Path'}
+                            value={ghPath}
+                            onChange={setGhPath}
+                            mono
+                          />
                         </div>
 
                         <div>
                           <label className="block text-[11px] text-[var(--text-muted)] mb-1">
-                            GitHub Personal Access Token (ghp_...)
+                            {editLang === 'hi'
+                              ? 'गिटहब पर्सनल एक्सेस टोकन (ghp_...)'
+                              : editLang === 'pa'
+                              ? 'ਗਿੱਟਹਬ ਪਰਸਨਲ ਐਕਸੈਸ ਟੋਕਨ (ghp_...)'
+                              : 'GitHub Personal Access Token (ghp_...)'}
                           </label>
                           <div className="flex items-center gap-2">
                             <input
@@ -1799,24 +1982,69 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          disabled={isPublishing}
-                          onClick={handlePublishToGitHub}
-                          className="w-full min-h-[42px] px-4 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55"
-                        >
-                          {isPublishing ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              <span>Committing to GitHub...</span>
-                            </>
-                          ) : (
-                            <>
-                              <UploadCloud className="w-4 h-4" />
-                              <span>Commit & Sync to GitHub</span>
-                            </>
-                          )}
-                        </button>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                          <button
+                            type="button"
+                            disabled={isCheckingSync || isPublishing}
+                            onClick={handleCheckSyncStatus}
+                            className="min-h-[42px] px-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-amber-400 text-[var(--text-main)] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55 transition-colors"
+                          >
+                            {isCheckingSync ? (
+                              <>
+                                <Loader2 className="w-4 h-4 animate-spin text-amber-600" />
+                                <span>
+                                  {editLang === 'hi'
+                                    ? 'जांच हो रही है...'
+                                    : editLang === 'pa'
+                                    ? 'ਜਾਂਚ ਹੋ ਰਹੀ ਹੈ...'
+                                    : 'Checking Status...'}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <Activity className="w-4 h-4 text-amber-600" />
+                                <span>
+                                  {editLang === 'hi'
+                                    ? 'सिंक स्थिति जांचें'
+                                    : editLang === 'pa'
+                                    ? 'ਸਿੰਕ ਸਥਿਤੀ ਜਾਂਚੋ'
+                                    : 'Check Sync Status'}
+                                </span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={isPublishing || isCheckingSync}
+                            onClick={handlePublishToGitHub}
+                            className="min-h-[42px] px-4 rounded-xl bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55 transition-colors"
+                          >
+                            {isPublishing ? (
+                              <>
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                <span>
+                                  {editLang === 'hi'
+                                    ? 'कमिट हो रहा है...'
+                                    : editLang === 'pa'
+                                    ? 'ਕਮਿਟ ਹੋ ਰਿਹਾ ਹੈ...'
+                                    : 'Committing...'}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <UploadCloud className="w-4 h-4" />
+                                <span>
+                                  {editLang === 'hi'
+                                    ? 'गिटहब पर कमिट करें'
+                                    : editLang === 'pa'
+                                    ? 'ਗਿੱਟਹਬ ਤੇ ਕਮਿਟ ਕਰੋ'
+                                    : 'Commit & Sync to GitHub'}
+                                </span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -1830,11 +2058,25 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                       <div>
                         <h4 className="text-xs font-bold flex items-center gap-1.5">
                           <Lock className="w-3.5 h-3.5 text-amber-600" />
-                          <span>Owner Access PIN</span>
+                          <span>
+                            {editLang === 'hi'
+                              ? 'स्वामी सुरक्षा पिन'
+                              : editLang === 'pa'
+                              ? 'ਮਾਲਕ ਸੁਰੱਖਿਆ ਪਿੰਨ'
+                              : 'Owner Access PIN'}
+                          </span>
                         </h4>
                         <p className="text-[11px] text-[var(--text-muted)]">
                           {customPin
-                            ? 'Custom PIN is active on this device.'
+                            ? editLang === 'hi'
+                              ? 'इस उपकरण पर व्यक्तिगत पिन सक्रिय है।'
+                              : editLang === 'pa'
+                              ? 'ਇਸ ਡਿਵਾਈਸ ਉੱਤੇ ਨਿੱਜੀ ਪਿੰਨ ਸਰਗਰਮ ਹੈ।'
+                              : 'Custom PIN is active on this device.'
+                            : editLang === 'hi'
+                            ? 'मानक स्वामी पिन (7777) उपयोग में है।'
+                            : editLang === 'pa'
+                            ? 'ਮਿਆਰੀ ਮਾਲਕ ਪਿੰਨ (7777) ਵਰਤੋਂ ਵਿੱਚ ਹੈ।'
                             : 'Using default owner PIN (7777).'}
                         </p>
                       </div>
@@ -1844,7 +2086,11 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                           onClick={handleResetCustomPin}
                           className="min-h-[32px] px-3 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-[11px] font-semibold cursor-pointer self-start sm:self-auto"
                         >
-                          Reset to Default
+                          {editLang === 'hi'
+                            ? 'मानक पर पुनर्स्थापित करें'
+                            : editLang === 'pa'
+                            ? 'ਮੂਲ ਪਿੰਨ ਮੁੜ ਲਾਗੂ ਕਰੋ'
+                            : 'Reset to Default'}
                         </button>
                       )}
                     </div>
@@ -1852,7 +2098,11 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <div>
                         <label className="block text-[11px] text-[var(--text-muted)] mb-1">
-                          New PIN / Passphrase
+                          {editLang === 'hi'
+                            ? 'नया पिन / पासफ़्रेज़'
+                            : editLang === 'pa'
+                            ? 'ਨਵਾਂ ਪਿੰਨ / ਪਾਸਫਰੇਜ਼'
+                            : 'New PIN / Passphrase'}
                         </label>
                         <div className="flex items-center gap-1.5">
                           <input
@@ -1863,7 +2113,13 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                             autoComplete="new-password"
                             autoCapitalize="none"
                             spellCheck={false}
-                            placeholder="Min 4 characters"
+                            placeholder={
+                              editLang === 'hi'
+                                ? 'न्यूनतम ४ अक्षर'
+                                : editLang === 'pa'
+                                ? 'ਘੱਟੋ-ਘੱਟ ੪ ਅੱਖਰ'
+                                : 'Min 4 characters'
+                            }
                             className="flex-1 px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono"
                           />
                           <button
@@ -1878,7 +2134,11 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                       </div>
                       <div>
                         <label className="block text-[11px] text-[var(--text-muted)] mb-1">
-                          Confirm New PIN
+                          {editLang === 'hi'
+                            ? 'नए पिन की पुष्टि करें'
+                            : editLang === 'pa'
+                            ? 'ਨਵੇਂ ਪਿੰਨ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ'
+                            : 'Confirm New PIN'}
                         </label>
                         <input
                           type={showNewPin ? 'text' : 'password'}
@@ -1888,7 +2148,13 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                           autoComplete="new-password"
                           autoCapitalize="none"
                           spellCheck={false}
-                          placeholder="Repeat new PIN"
+                          placeholder={
+                            editLang === 'hi'
+                              ? 'नया पिन पुनः दर्ज करें'
+                              : editLang === 'pa'
+                              ? 'ਨਵਾਂ ਪਿੰਨ ਦੁਬਾਰਾ ਦਰਜ ਕਰੋ'
+                              : 'Repeat new PIN'
+                          }
                           className="w-full px-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono"
                         />
                       </div>
@@ -1899,7 +2165,11 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                       disabled={!newPinDraft.trim() || !confirmPinDraft.trim()}
                       className="min-h-[38px] px-4 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold disabled:opacity-45 cursor-pointer"
                     >
-                      Save Custom PIN
+                      {editLang === 'hi'
+                        ? 'नया पिन सुरक्षित करें'
+                        : editLang === 'pa'
+                        ? 'ਨਵਾਂ ਪਿੰਨ ਸੁਰੱਖਿਅਤ ਕਰੋ'
+                        : 'Save Custom PIN'}
                     </button>
                   </form>
                 </div>

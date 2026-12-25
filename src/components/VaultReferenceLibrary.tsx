@@ -32,16 +32,18 @@ import {
   NEWBORN_CARE_ITEMS,
   CONCEPTION_DEFICIENCY_EXAMPLES,
   CRAVINGS_MASTER_LIST,
-  CRAVINGS_MASTER_LIST as _CRAVINGS_MASTER_LIST_UNUSED,
   CRAVING_CLINICAL_CASES,
   ORGAN_CLOCK_12_HOURS,
-  PANCHA_MAHABHUTA_LIST,
   EMOTIONAL_SHIFT_MAP,
   MORNING_TO_NIGHT_SCHEDULE,
   PregnancyMonthItem,
-  OrganClockItem,
-  PanchaMahabhutaElement,
 } from '../data/referenceLibraryData';
+import {
+  FaceDiagnosisMapSvg,
+  TongueCoatingMapSvg,
+  BodyClock5ElementsWheelSvg,
+  getPureSaltShortName,
+} from './ReferenceSvgDiagrams';
 import {
   YIN_YANG_PAIRS_DATA,
   CELLULAR_SYSTEM_STAGES,
@@ -63,9 +65,11 @@ interface VaultReferenceLibraryProps {
 }
 
 type ActiveCardTab =
+  | 'face'
+  | 'tongue'
+  | 'bodyclock'
   | 'pregnancy'
   | 'cravings'
-  | 'bodyclock'
   | 'yinyang'
   | 'cellular'
   | 'decision'
@@ -122,15 +126,17 @@ export const VaultReferenceLibrary: React.FC<VaultReferenceLibraryProps> = ({
 
   const labels = {
     en: {
-      libraryTitle: 'Illustrated Clinical Reference Library (7 Master Cards)',
-      librarySub: 'Interactive Timelines, Yin-Yang Pairings, Cellular Systems, Clinical Decision Trees & 13 Essential Minerals Compendium',
-      tabPregnancy: '1. Pregnancy 1–9',
-      tabCravings: '2. Cravings & Lifestyle',
+      libraryTitle: 'Illustrated Clinical Reference Library (9 Master Cards)',
+      librarySub: 'Interactive Face & Tongue Diagrams, 24h Organ Clock Wheel, Timelines, Yin-Yang Pairings, Cellular Systems, Decision Trees & 13 Minerals',
+      tabFace: '1. Face Map',
+      tabTongue: '2. Tongue Map',
       tabBodyClock: '3. 24h Clock & Elements',
-      tabYinYang: '4. Yin-Yang Pairing Atlas',
-      tabCellular: '5. 4-Stage Cellular System',
-      tabDecision: '6. Clinical Decision Tree',
-      tabMinerals: '7. 13 Essential Minerals & Potencies',
+      tabPregnancy: '4. Pregnancy 1–9',
+      tabCravings: '5. Cravings & Lifestyle',
+      tabYinYang: '6. Yin-Yang Pairs',
+      tabCellular: '7. 4-Stage Cellular',
+      tabDecision: '8. Decision Tree',
+      tabMinerals: '9. 13 Minerals & Potencies',
       jumpSalt: 'View in 12 Tissue Salts Pothi',
       monthPrefix: 'Month',
       trimesterPrefix: 'Trimester',
@@ -143,44 +149,48 @@ export const VaultReferenceLibrary: React.FC<VaultReferenceLibraryProps> = ({
       monthTimelineTitle: 'Month 1–9 Tissue Salts Gestational Pathway',
     },
     hi: {
-      libraryTitle: 'चित्रित क्लिनिकल संदर्भ ग्रन्थालय (७ मास्टर कार्ड)',
-      librarySub: 'समय-रेखा, यिन-यांग जोड़ियाँ, कोशिकीय प्रणाली, क्लिनिकल निर्णय वृक्ष एवं १३ आवश्यक खनिज संकलन',
-      tabPregnancy: '१. गर्भावस्था १–९',
-      tabCravings: '२. भोजन व लालसा',
+      libraryTitle: 'सचित्र संदर्भ पुस्तकालय (९ मास्टर कार्ड)',
+      librarySub: 'चेहरा व जीभ सचित्र मानचित्र, २४-घंटे जीवन-घड़ी, गर्भावस्था समय-रेखा, यिन-यांग जोड़ियाँ, कोशिकीय प्रणाली, निर्णय वृक्ष एवं १३ खनिज',
+      tabFace: '१. चेहरा मानचित्र',
+      tabTongue: '२. जीभ मानचित्र',
       tabBodyClock: '३. २४घंटे घड़ी व तत्व',
-      tabYinYang: '४. यिन-यांग लवण युग्म',
-      tabCellular: '५. ४-चरणीय कोशिकीय प्रणाली',
-      tabDecision: '६. क्लिनिकल निर्णय वृक्ष',
-      tabMinerals: '७. १३ आवश्यक खनिज व पोटेंसी',
+      tabPregnancy: '४. गर्भावस्था १–९',
+      tabCravings: '५. भोजन व लालसा',
+      tabYinYang: '६. यिन-यांग युग्म',
+      tabCellular: '७. ४-चरणीय प्रणाली',
+      tabDecision: '८. निर्णय वृक्ष',
+      tabMinerals: '९. १३ खनिज व शक्ति',
       jumpSalt: 'द्वादश लवण पोथी में देखें',
       monthPrefix: 'माह',
       trimesterPrefix: 'त्रैमासिक',
       conceptionSection: 'गर्भाधान से जन्म तक ९-माह लवण निर्माण एवं जन्मजात संवैधानिक अंतर',
       newbornSection: 'नवजात शिशु देखरेख (बाल स्वास्थ्य के ५ प्रमुख चरण)',
-      casesSection: '४ प्रामाणिक क्लिनिकल उदाहरण (रोगी स्वास्थ्य लाभ अभिलेख)',
+      casesSection: '४ प्रामाणिक उदाहरण (स्वास्थ्य लाभ अभिलेख)',
       elementsTitle: 'पंचमहाभूत चक्र एवं शारीरिक धातु संतुलन',
       emotionsTitle: 'भावनात्मक संतुलन परिवर्तन एवं ऊतक लवण विधान',
       scheduleTitle: 'प्रातः से रात्रि प्राकृतिक दिनचर्या एवं लवण सेवन समय-सारणी',
       monthTimelineTitle: 'माह १–९ ऊतक लवण गर्भावधि पथ',
     },
     pa: {
-      libraryTitle: 'ਚਿੱਤਰਿਤ ਕਲੀਨਿਕਲ ਹਵਾਲਾ ਲਾਇਬ੍ਰੇਰੀ (੭ ਮਾਸਟਰ ਕਾਰਡ)',
-      librarySub: 'ਸਮਾਂ-ਰੇਖਾ, ਯਿਨ-ਯਾਂਗ ਜੋੜੇ, ਸੈੱਲ ਪ੍ਰਣਾਲੀ, ਕਲੀਨਿਕਲ ਫ਼ੈਸਲਾ ਰੁੱਖ ਅਤੇ ੧੩ ਜ਼ਰੂਰੀ ਖਣਿਜ ਸੰਗ੍ਰਹਿ',
-      tabPregnancy: '੧. ਗਰਭ ਅਵਸਥਾ ੧–੯',
-      tabCravings: '੨. ਭੋਜਨ ਤੇ ਲਾਲਸਾ',
+      libraryTitle: 'ਸਚਿੱਤਰ ਹਵਾਲਾ ਲਾਇਬ੍ਰੇਰੀ (੯ ਮਾਸਟਰ ਕਾਰਡ)',
+      librarySub: 'ਚਿਹਰਾ ਤੇ ਜੀਭ ਨਕਸ਼ੇ, ੨੪-ਘੰਟੇ ਜੀਵਨ-ਘੜੀ, ਗਰਭ ਅਵਸਥਾ ਸਮਾਂ-ਰੇਖਾ, ਯਿਨ-ਯਾਂਗ ਜੋੜੇ, ਸੈੱਲ ਪ੍ਰਣਾਲੀ, ਫ਼ੈਸਲਾ ਰੁੱਖ ਅਤੇ ੧੩ ਖਣਿਜ',
+      tabFace: '੧. ਚਿਹਰਾ ਨਕਸ਼ਾ',
+      tabTongue: '੨. ਜੀਭ ਨਕਸ਼ਾ',
       tabBodyClock: '੩. ੨੪ਘੰਟੇ ਘੜੀ ਤੇ ਤੱਤ',
-      tabYinYang: '੪. ਯਿਨ-ਯਾਂਗ ਲੂਣ ਜੋੜੇ',
-      tabCellular: '੫. ੪-ਪੜਾਵੀ ਸੈੱਲ ਪ੍ਰਣਾਲੀ',
-      tabDecision: '੬. ਕਲੀਨਿਕਲ ਫ਼ੈਸਲਾ ਰੁੱਖ',
-      tabMinerals: '੭. ੧੩ ਜ਼ਰੂਰੀ ਖਣਿਜ ਤੇ ਸ਼ਕਤੀ',
+      tabPregnancy: '੪. ਗਰਭ ਅਵਸਥਾ ੧–੯',
+      tabCravings: '੫. ਭੋਜਨ ਤੇ ਲਾਲਸਾ',
+      tabYinYang: '੬. ਯਿਨ-ਯਾਂਗ ਜੋੜੇ',
+      tabCellular: '੭. ੪-ਪੜਾਵੀ ਪ੍ਰਣਾਲੀ',
+      tabDecision: '੮. ਫ਼ੈਸਲਾ ਰੁੱਖ',
+      tabMinerals: '੯. ੧੩ ਖਣਿਜ ਤੇ ਸ਼ਕਤੀ',
       jumpSalt: 'ਬਾਰਾਂ ਲੂਣ ਪੋਥੀ ਚ ਦੇਖੋ',
       monthPrefix: 'ਮਹੀਨਾ',
       trimesterPrefix: 'ਤਿਮਾਹੀ',
       conceptionSection: 'ਗਰਭ ਧਾਰਨ ਤੋਂ ਜਨਮ ਤੱਕ ੯-ਮਹੀਨੇ ਲੂਣ ਨਿਰਮਾਣ ਅਤੇ ਕੁਦਰਤੀ ਕਮੀ',
       newbornSection: 'ਨਵਜੰਮੇ ਬਾਲ ਦੀ ਸੰਭਾਲ (ਬਾਲ ਸਿਹਤ ਦੇ ੫ ਮੁੱਖ ਪੜਾਅ)',
-      casesSection: '੪ ਪ੍ਰਮਾਣਿਤ ਕਲੀਨਿਕਲ ਉਦਾਹਰਣਾਂ (ਮਰੀਜ਼ ਸੁਧਾਰ ਰਿਕਾਰਡ)',
+      casesSection: '੪ ਪ੍ਰਮਾਣਿਤ ਉਦਾਹਰਣਾਂ (ਸਿਹਤ ਸੁਧਾਰ ਰਿਕਾਰਡ)',
       elementsTitle: 'ਪੰਚਮਹਾਭੂਤ ਚੱਕਰ ਅਤੇ ਸਰੀਰਕ ਧਾਤੂ ਸੰਤੁਲਨ',
-      emotionsTitle: 'भावनात्मक संतुलन परिवर्तन एवं ऊतक लवण विधान',
+      emotionsTitle: 'ਭਾਵਨਾਤਮਕ ਸੰਤੁਲਨ ਬਦਲਾਅ ਅਤੇ ਟਿਸ਼ੂ ਲੂਣ ਵਿਧੀ',
       scheduleTitle: 'ਸਵੇਰ ਤੋਂ ਰਾਤ ਕੁਦਰਤੀ ਰੁਟੀਨ ਅਤੇ ਲੂਣ ਸੇਵਨ ਸਮਾਂ-ਸਾਰਣੀ',
       monthTimelineTitle: 'ਮਹੀਨੇ ੧–੯ ਟਿਸ਼ੂ ਲੂਣ ਗਰਭ ਮਾਰਗ',
     },
@@ -190,16 +200,6 @@ export const VaultReferenceLibrary: React.FC<VaultReferenceLibraryProps> = ({
   const currentMonthData: PregnancyMonthItem = useMemo(() => {
     return PREGNANCY_MONTH_SALTS.find((m) => m.month === selectedMonth) || PREGNANCY_MONTH_SALTS[0];
   }, [selectedMonth]);
-
-  // Selected Organ Data
-  const currentOrganData: OrganClockItem = useMemo(() => {
-    return ORGAN_CLOCK_12_HOURS.find((o) => o.hourRange === selectedHourRange) || ORGAN_CLOCK_12_HOURS[0];
-  }, [selectedHourRange]);
-
-  // Selected Element Data
-  const currentElementData: PanchaMahabhutaElement = useMemo(() => {
-    return PANCHA_MAHABHUTA_LIST.find((e) => e.id === selectedElementId) || PANCHA_MAHABHUTA_LIST[0];
-  }, [selectedElementId]);
 
   // Filtered Cravings
   const filteredCravings = useMemo(() => {
@@ -254,16 +254,18 @@ export const VaultReferenceLibrary: React.FC<VaultReferenceLibraryProps> = ({
             </div>
           </div>
           <span className="self-start sm:self-auto px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-teal-500/15 text-teal-800 dark:text-teal-300 border border-teal-500/25">
-            {lang === 'hi' ? '७ सचित्र मास्टर कार्ड' : lang === 'pa' ? '੭ ਸਚਿੱਤਰ ਮਾਸਟਰ ਕਾਰਡ' : '7 Illustrated Cards'}
+            {lang === 'hi' ? '९ सचित्र मास्टर कार्ड' : lang === 'pa' ? '੯ ਸਚਿੱਤਰ ਮਾਸਟਰ ਕਾਰਡ' : '9 Illustrated Cards'}
           </span>
         </div>
 
-        {/* 7 Main Card Switchers (Scrollable or Grid) */}
-        <div className="mt-3.5 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
+        {/* 9 Main Card Switchers */}
+        <div className="mt-3.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
           {[
+            { id: 'face', label: labels.tabFace, icon: Eye },
+            { id: 'tongue', label: labels.tabTongue, icon: Droplets },
+            { id: 'bodyclock', label: labels.tabBodyClock, icon: Clock },
             { id: 'pregnancy', label: labels.tabPregnancy, icon: Baby },
             { id: 'cravings', label: labels.tabCravings, icon: Utensils },
-            { id: 'bodyclock', label: labels.tabBodyClock, icon: Clock },
             { id: 'yinyang', label: labels.tabYinYang, icon: Scale },
             { id: 'cellular', label: labels.tabCellular, icon: Layers },
             { id: 'decision', label: labels.tabDecision, icon: Compass },
@@ -292,6 +294,28 @@ export const VaultReferenceLibrary: React.FC<VaultReferenceLibraryProps> = ({
           })}
         </div>
       </div>
+
+      {/* ============================================================ */}
+      {/* CARD 1: CELL SALT FACE DIAGNOSIS MAP SVG                     */}
+      {/* ============================================================ */}
+      {activeCardTab === 'face' && (
+        <FaceDiagnosisMapSvg
+          lang={lang}
+          onJumpToSalt={(saltId) => onNavigateVault('pothi', saltId)}
+          playChime={playChime}
+        />
+      )}
+
+      {/* ============================================================ */}
+      {/* CARD 2: TONGUE COATING CONFIRMATION SVG                      */}
+      {/* ============================================================ */}
+      {activeCardTab === 'tongue' && (
+        <TongueCoatingMapSvg
+          lang={lang}
+          onJumpToSalt={(saltId) => onNavigateVault('pothi', saltId)}
+          playChime={playChime}
+        />
+      )}
 
       {/* ============================================================ */}
       {/* CARD 1: PREGNANCY MONTH 1–9 & TRIMESTER GUIDE                */}
@@ -532,50 +556,124 @@ export const VaultReferenceLibrary: React.FC<VaultReferenceLibraryProps> = ({
       {/* ============================================================ */}
       {activeCardTab === 'bodyclock' && (
         <div className="space-y-4">
+          <BodyClock5ElementsWheelSvg
+            lang={lang}
+            onJumpToSalt={(saltId) => onNavigateVault('pothi', saltId)}
+            playChime={playChime}
+            selectedHourRange={selectedHourRange}
+            onSelectHourRange={setSelectedHourRange}
+            selectedElementId={selectedElementId}
+            onSelectElementId={setSelectedElementId}
+          />
+
+          {/* 12 Organ Windows Reference Cards */}
           <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] shadow-xs space-y-3">
             <h4 className="text-sm sm:text-base font-bold font-serif text-[var(--text-main)] flex items-center gap-2 border-b border-[var(--border-color)] pb-3">
               <Clock className="w-4 h-4 text-teal-600" />
-              <span>
-                {lang === 'hi'
-                  ? '२४-घंटे प्राकृतिक जैविक घड़ी एवं पंचमहाभूत चक्र'
-                  : lang === 'pa'
-                  ? '੨੪-ਘੰਟੇ ਕੁਦਰਤੀ ਜੈਵਿਕ ਘੜੀ ਅਤੇ ਪੰਚਮਹਾਭੂਤ ਚੱਕਰ'
-                  : '24-Hour Circadian Organ Clock & 5 Elements'}
-              </span>
+              <span>{labels.elementsTitle}</span>
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-              {ORGAN_CLOCK_12_HOURS.map((org) => (
-                <div
-                  key={org.hourRange}
-                  className="p-3 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-1.5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono font-bold text-xs px-2 py-0.5 rounded-md bg-teal-700 text-white">
-                      {org.hourRange}
-                    </span>
-                    <span className="text-[11px] font-bold" style={{ color: org.color }}>
-                      {org.elementName[lang]}
-                    </span>
+              {ORGAN_CLOCK_12_HOURS.map((org) => {
+                const isSelected = org.hourRange === selectedHourRange;
+                return (
+                  <div
+                    key={org.hourRange}
+                    onClick={() => {
+                      setSelectedHourRange(org.hourRange);
+                      setSelectedElementId(org.elementId);
+                      playChime?.();
+                    }}
+                    className={`p-3 rounded-xl border space-y-1.5 cursor-pointer transition-all ${
+                      isSelected
+                        ? 'bg-amber-500/10 border-amber-500 shadow-xs'
+                        : 'bg-[var(--bg-card-sub)] border-[var(--border-color)] hover:border-amber-400'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono font-bold text-xs px-2 py-0.5 rounded-md bg-teal-700 text-white">
+                        {toLocDigits(org.hourRange, lang)}
+                      </span>
+                      <span className="text-[11px] font-bold" style={{ color: org.color }}>
+                        {org.elementName[lang]}
+                      </span>
+                    </div>
+                    <h5 className="text-xs font-bold text-[var(--text-main)]">
+                      {org.organName[lang]}
+                    </h5>
+                    <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                      {org.peakAction[lang]}
+                    </p>
+                    <div className="pt-1 flex items-center justify-between text-xs">
+                      <span className="font-bold text-amber-700 dark:text-amber-300">
+                        {getPureSaltShortName(org.primarySaltId, lang)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onNavigateVault('pothi', org.primarySaltId);
+                        }}
+                        className="text-[11px] text-amber-700 dark:text-amber-300 font-semibold hover:underline cursor-pointer"
+                      >
+                        {labels.jumpSalt}
+                      </button>
+                    </div>
                   </div>
-                  <h5 className="text-xs font-bold text-[var(--text-main)]">
-                    {org.organName[lang]}
-                  </h5>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    {org.peakAction[lang]}
-                  </p>
-                  <div className="pt-1 flex items-center justify-between text-xs">
-                    <span className="font-mono font-bold text-amber-700">{org.primarySaltId}</span>
-                    <button
-                      type="button"
-                      onClick={() => onNavigateVault('pothi', org.primarySaltId)}
-                      className="text-[11px] text-amber-700 font-semibold hover:underline cursor-pointer"
-                    >
-                      {labels.jumpSalt}
-                    </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Emotional Balance & Morning-to-Night Schedule */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-2.5">
+              <h4 className="text-sm font-bold font-serif text-[var(--text-main)] border-b border-[var(--border-color)] pb-2">
+                {labels.emotionsTitle}
+              </h4>
+              <div className="space-y-2">
+                {EMOTIONAL_SHIFT_MAP.map((emo, idx) => (
+                  <div key={idx} className="p-2.5 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs space-y-1">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="font-bold text-rose-700 dark:text-rose-300">{emo.imbalanceEmotion[lang]}</span>
+                      <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">→ {emo.balancedState[lang]}</span>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-muted)]">{emo.guidance[lang]}</p>
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {[emo.primarySaltId, emo.synergySaltId].map((sid) => (
+                        <button
+                          key={sid}
+                          type="button"
+                          onClick={() => onNavigateVault('pothi', sid)}
+                          className="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-500/12 text-amber-800 dark:text-amber-300 hover:underline cursor-pointer"
+                        >
+                          {getPureSaltShortName(sid, lang)}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-2.5">
+              <h4 className="text-sm font-bold font-serif text-[var(--text-main)] border-b border-[var(--border-color)] pb-2">
+                {labels.scheduleTitle}
+              </h4>
+              <div className="space-y-2">
+                {MORNING_TO_NIGHT_SCHEDULE.map((slot, idx) => (
+                  <div key={idx} className="p-2.5 rounded-xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-xs space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-teal-700 dark:text-teal-300">
+                        {toLocDigits(slot.timeWindow, lang)}
+                      </span>
+                      <span className="font-bold text-[var(--text-main)]">{slot.periodName[lang]}</span>
+                    </div>
+                    <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">{slot.saltProtocol[lang]}</p>
+                    <p className="text-[11px] text-[var(--text-muted)]">{slot.lifestyleGuideline[lang]}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -891,7 +989,7 @@ export const VaultReferenceLibrary: React.FC<VaultReferenceLibraryProps> = ({
                         onClick={() => onNavigateVault('pothi', chosenOpt.recommendedSaltId)}
                         className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0 cursor-pointer"
                       >
-                        {chosenOpt.recommendedSaltId} ({chosenOpt.potency})
+                        {getPureSaltShortName(chosenOpt.recommendedSaltId, lang)} ({toLocDigits(chosenOpt.potency, lang)})
                       </button>
                     </div>
                   </div>
@@ -914,9 +1012,9 @@ export const VaultReferenceLibrary: React.FC<VaultReferenceLibraryProps> = ({
                       <button
                         type="button"
                         onClick={() => onNavigateVault('pothi', muc.saltId)}
-                        className="font-mono font-bold text-teal-700 dark:text-teal-300 hover:underline cursor-pointer"
+                        className="font-bold text-teal-700 dark:text-teal-300 hover:underline cursor-pointer"
                       >
-                        {muc.saltId}
+                        {getPureSaltShortName(muc.saltId, lang)}
                       </button>
                     </div>
                   ))}
@@ -939,9 +1037,9 @@ export const VaultReferenceLibrary: React.FC<VaultReferenceLibraryProps> = ({
                             key={sid}
                             type="button"
                             onClick={() => onNavigateVault('pothi', sid)}
-                            className="px-2 py-0.5 rounded bg-[var(--bg-card-sub)] border border-[var(--border-color)] font-mono text-[10px] font-bold text-[var(--text-main)] hover:border-amber-400 cursor-pointer"
+                            className="px-2 py-0.5 rounded bg-[var(--bg-card-sub)] border border-[var(--border-color)] text-[10.5px] font-bold text-[var(--text-main)] hover:border-amber-400 cursor-pointer"
                           >
-                            {sid}
+                            {getPureSaltShortName(sid, lang)}
                           </button>
                         ))}
                       </div>

@@ -10,10 +10,18 @@ import {
   ListChecks,
   AlertTriangle,
   Heart,
+  Eye,
+  Droplets,
+  Clock,
 } from 'lucide-react';
 import { Language } from '../types';
-import { TISSUE_SALTS } from '../data/saltsData';
 import { VaultReferenceLibrary } from './VaultReferenceLibrary';
+import {
+  FaceDiagnosisMapSvg,
+  TongueCoatingMapSvg,
+  BodyClock5ElementsWheelSvg,
+  getPureSaltShortName,
+} from './ReferenceSvgDiagrams';
 import {
   TEN_ORIGIN_THEORY_STAGES,
   YIN_YANG_NATURE_KEY,
@@ -43,6 +51,9 @@ interface TenOriginAndChartsPanelProps {
 
 type PanelKey =
   | ''
+  | 'face_svg'
+  | 'tongue_svg'
+  | 'clock_svg'
   | 'illustrated'
   | 'tam'
   | 'cravings'
@@ -72,17 +83,17 @@ export const TenOriginAndChartsPanel: React.FC<TenOriginAndChartsPanelProps> = (
     playChime?.();
   };
 
-  const saltShortName = (id: string) => {
-    const found = TISSUE_SALTS.find((s) => s.id === id);
-    return found ? found.latinName : id;
-  };
+  const saltShortName = (id: string) => getPureSaltShortName(id, lang);
 
   const labels = {
     en: {
       heading: 'Extended Reference Charts Library',
       sub: 'Ten Origin Theory (TAM), Cravings Clinical Guide, Potency Selection, Ayurveda Sangam, System Combinations & Golden Rules — 100% offline, zero raw images.',
+      faceSvg: 'Cell Salt Face Diagnosis Map (Interactive Diagram)',
+      tongueSvg: 'Tongue Coating Confirmation Map (Interactive Diagram)',
+      clockSvg: '24-Hour Body Clock & 5 Elements Wheel (Interactive Diagram)',
       tam: 'Ten Origin Theory (TAM) · 10 Stages & Yin/Yang',
-      illustrated: '3 Illustrated Reference Cards (Pregnancy 1–9, Cravings & 24h Clock)',
+      illustrated: '9 Illustrated Reference Cards (Face, Tongue, Pregnancy 1–9, Cravings & 24h Clock)',
       cravings: 'Food Cravings → Tissue Salts & Ayurveda Guide',
       potency: 'Homeopathic Potency Selection (13 Clinical Factors)',
       sangam: 'Ayurveda Sangam · Tridosha, Dhatus & Kabir Vani',
@@ -108,57 +119,63 @@ export const TenOriginAndChartsPanel: React.FC<TenOriginAndChartsPanelProps> = (
     },
     hi: {
       heading: 'विस्तृत संदर्भ चार्ट पुस्तकालय',
-      sub: 'दस मूल सिद्धांत, भोजन इच्छा, शक्ति चयन, आयुर्वेद संगम, प्रणाली संयोजन व १० सुनहरे नियम — १००% ऑफ़लाइन।',
+      sub: 'सचित्र ऑफ़लाइन रेखाचित्र, दस मूल सिद्धांत, भोजन इच्छा, शक्ति चयन, आयुर्वेद संगम, प्रणाली संयोजन व १० सुनहरे नियम — १००% ऑफ़लाइन।',
+      faceSvg: 'चेहरे से ऊतक लवण पहचान (सचित्र मानचित्र)',
+      tongueSvg: 'जीभ की परत से लवण पुष्टि (सचित्र मानचित्र)',
+      clockSvg: '२४-घंटे की जीवन-घड़ी एवं पंचतत्व चक्र (सचित्र पहिया)',
       tam: 'दस मूल सिद्धांत · १० अवस्थाएं व संतुलन',
-      illustrated: '३ सचित्र संदर्भ कार्ड (गर्भावस्था १–९, भोजन लालसा व २४-घंटे जैविक घड़ी)',
+      illustrated: '९ सचित्र संदर्भ कार्ड (चेहरा, जीभ, गर्भावस्था १–९, भोजन लालसा व २४-घंटे घड़ी)',
       cravings: 'भोजन इच्छाएं → ऊतक लवण व आयुर्वेद',
-      potency: 'होम्योपैथिक पोटेंसी चयन (13 क्लिनिकल मापदंड)',
+      potency: 'होम्योपैथिक शक्ति चयन (१३ क्लिनिकल मापदंड)',
       sangam: 'आयुर्वेद संगम · त्रिदोष, धातु व सतगुरु कबीर वाणी',
       conditions: 'रोग प्रणाली एवं कोशिकीय लवण संयोजन',
-      handbook: '5-चरणीय निर्णय वृक्ष, 10 सुनहरे नियम व दैनिक समय',
+      handbook: '५-चरणीय निर्णय वृक्ष, १० सुनहरे नियम व दैनिक समय',
       all: 'सभी',
       tongueConf: 'जीभ से पुष्टि',
       mindDir: 'मानसिक दिशा',
-      clinicalCases: 'त्वरित क्लिनिकल उदाहरण',
+      clinicalCases: 'त्वरित उदाहरण',
       factorCol: 'मापदंड',
-      highCol: 'उच्च (1M–LM)',
-      medCol: 'मध्यम (30C/200C)',
-      lowCol: 'निम्न (3X–30X)',
+      highCol: 'उच्च (१एम–एलएम)',
+      medCol: 'मध्यम (३०सी/२००सी)',
+      lowCol: 'निम्न (३एक्स–३०एक्स)',
       tridoshaTitle: 'त्रिदोष संतुलन',
       dhatuTitle: 'धातु पोषण के अनुसार',
       principlesTitle: 'आयुर्वेदिक शुद्धि सिद्धांत',
       kabirTitle: 'सतगुरु कबीर साहेब वाणी संदेश',
       recallTitle: 'सरल समूहों में याद रखें',
       firstSaltTitle: 'सबसे पहले कौन सा लवण',
-      goldenRulesTitle: '10 सुनहरे नियम',
+      goldenRulesTitle: '१० सुनहरे नियम',
       timingTitle: 'दैनिक समय सारणी',
       redFlagsTitle: 'इन स्थितियों में तुरंत डॉक्टर से मिलें:',
     },
     pa: {
       heading: 'ਵਿਸਤ੍ਰਿਤ ਹਵਾਲਾ ਚਾਰਟ ਲਾਇਬ੍ਰੇਰੀ',
-      sub: 'ਦਸ ਮੂਲ ਸਿਧਾਂਤ, ਭੋਜਨ ਇੱਛਾਵਾਂ, ਸ਼ਕਤੀ ਚੋਣ, ਆਯੁਰਵੇਦ ਸੰਗਮ ਤੇ ੧੦ ਸੁਨਹਿਰੀ ਨਿਯਮ — ੧੦੦% ਆਫ਼ਲਾਈਨ।',
+      sub: 'ਸਚਿੱਤਰ ਆਫ਼ਲਾਈਨ ਨਕਸ਼ੇ, ਦਸ ਮੂਲ ਸਿਧਾਂਤ, ਭੋਜਨ ਇੱਛਾਵਾਂ, ਸ਼ਕਤੀ ਚੋਣ, ਆਯੁਰਵੇਦ ਸੰਗਮ ਤੇ ੧੦ ਸੁਨਹਿਰੀ ਨਿਯਮ — ੧੦੦% ਆਫ਼ਲਾਈਨ।',
+      faceSvg: 'ਚਿਹਰੇ ਤੋਂ ਟਿਸ਼ੂ ਲੂਣ ਪਛਾਣ (ਸਚਿੱਤਰ ਨਕਸ਼ਾ)',
+      tongueSvg: 'ਜੀਭ ਦੀ ਪਰਤ ਤੋਂ ਲੂਣ ਪੁਸ਼ਟੀ (ਸਚਿੱਤਰ ਨਕਸ਼ਾ)',
+      clockSvg: '੨੪-ਘੰਟੇ ਦੀ ਜੀਵਨ-ਘੜੀ ਅਤੇ ਪੰਚਤੱਤ ਚੱਕਰ (ਸਚਿੱਤਰ ਪਹੀਆ)',
       tam: 'ਦਸ ਮੂਲ ਸਿਧਾਂਤ · ੧੦ ਅਵਸਥਾਵਾਂ ਤੇ ਸੰਤੁਲਨ',
-      illustrated: '੩ ਸਚਿੱਤਰ ਹਵਾਲਾ ਕਾਰਡ (ਗਰਭ ਅਵਸਥਾ ੧–੯, ਭੋਜਨ ਲਾਲਸਾ ਤੇ ੨੪-ਘੰਟੇ ਜੈਵਿਕ ਘੜੀ)',
+      illustrated: '੯ ਸਚਿੱਤਰ ਹਵਾਲਾ ਕਾਰਡ (ਚਿਹਰਾ, ਜੀਭ, ਗਰਭ ਅਵਸਥਾ ੧–੯, ਲਾਲਸਾ ਤੇ ੨੪-ਘੰਟੇ ਘੜੀ)',
       cravings: 'ਭੋਜਨ ਇੱਛਾਵਾਂ → ਟਿਸ਼ੂ ਲੂਣ ਤੇ ਆਯੁਰਵੇਦ',
-      potency: 'ਹੋਮਿਓਪੈਥਿਕ ਪੋਟੈਂਸੀ ਚੋਣ (13 ਮਾਪਦੰਡ)',
+      potency: 'ਹੋਮਿਓਪੈਥਿਕ ਸ਼ਕਤੀ ਚੋਣ (੧੩ ਮਾਪਦੰਡ)',
       sangam: 'ਆਯੁਰਵੇਦ ਸੰਗਮ · ਤ੍ਰਿਦੋਸ਼, ਧਾਤੂ ਤੇ ਸਤਗੁਰੂ ਕਬੀਰ ਵਾਣੀ',
       conditions: 'ਪ੍ਰਣਾਲੀ ਅਨੁਸਾਰ ਲੂਣਾਂ ਦੇ ਸੰਯੋਜਨ',
-      handbook: '5-ਪੜਾਵੀ ਫ਼ੈਸਲਾ ਰੁੱਖ, 10 ਸੁਨਹਿਰੀ ਨਿਯਮ ਤੇ ਸਮਾਂ',
+      handbook: '੫-ਪੜਾਵੀ ਫ਼ੈਸਲਾ ਰੁੱਖ, ੧੦ ਸੁਨਹਿਰੀ ਨਿਯਮ ਤੇ ਸਮਾਂ',
       all: 'ਸਾਰੇ',
       tongueConf: 'ਜੀਭ ਨਾਲ ਪੁਸ਼ਟੀ',
       mindDir: 'ਮਾਨਸਿਕ ਦਿਸ਼ਾ',
-      clinicalCases: 'ਤੁਰੰਤ ਕਲੀਨੀਕਲ ਉਦਾਹਰਣਾਂ',
+      clinicalCases: 'ਤੁਰੰਤ ਉਦਾਹਰਣਾਂ',
       factorCol: 'ਮਾਪਦੰਡ',
-      highCol: 'ਉੱਚ (1M–LM)',
-      medCol: 'ਦਰਮਿਆਨੀ (30C/200C)',
-      lowCol: 'ਹੇਠਲੀ (3X–30X)',
+      highCol: 'ਉੱਚ (੧ਐਮ–ਐਲਐਮ)',
+      medCol: 'ਦਰਮਿਆਨੀ (੩੦ਸੀ/੨੦੦ਸੀ)',
+      lowCol: 'ਹੇਠਲੀ (੩ਐਕਸ–੩੦ਐਕਸ)',
       tridoshaTitle: 'ਤ੍ਰਿਦੋਸ਼ ਸੰਤੁਲਨ',
       dhatuTitle: 'ਧਾਤੂ ਪੋਸ਼ਣ ਅਨੁਸਾਰ',
       principlesTitle: 'ਆਯੁਰਵੇਦਿਕ ਸ਼ੁੱਧੀ ਸਿਧਾਂਤ',
       kabirTitle: 'ਸਤਗੁਰੂ ਕਬੀਰ ਸਾਹੇਬ ਵਾਣੀ ਸੰਦੇਸ਼',
       recallTitle: 'ਸੌਖੇ ਸਮੂਹਾਂ ਵਿੱਚ ਯਾਦ ਰੱਖੋ',
       firstSaltTitle: 'ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਲੂਣ',
-      goldenRulesTitle: '10 ਸੁਨਹਿਰੀ ਨਿਯਮ',
+      goldenRulesTitle: '੧੦ ਸੁਨਹਿਰੀ ਨਿਯਮ',
       timingTitle: 'ਰੋਜ਼ਾਨਾ ਸਮਾਂ ਸਾਰਣੀ',
       redFlagsTitle: 'ਇਨ੍ਹਾਂ ਹਾਲਾਤਾਂ ਵਿੱਚ ਤੁਰੰਤ ਡਾਕਟਰ ਕੋਲ ਜਾਓ:',
     },
@@ -195,7 +212,70 @@ export const TenOriginAndChartsPanel: React.FC<TenOriginAndChartsPanelProps> = (
         <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{labels.sub}</p>
       </div>
 
-      {/* 0. 3 ILLUSTRATED REFERENCE CARDS (Pregnancy 1–9, Cravings & 24h Clock) */}
+      {/* A. INTERACTIVE FACE DIAGNOSIS MAP SVG */}
+      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-sub)] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => toggle('face_svg')}
+          className="w-full min-h-[46px] px-3.5 py-2.5 flex items-center justify-between text-left text-xs font-bold text-[var(--text-main)] hover:bg-amber-500/5 cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <Eye className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <span>{labels.faceSvg}</span>
+          </span>
+          {openKey === 'face_svg' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+
+        {openKey === 'face_svg' && (
+          <div className="p-3 pt-1">
+            <FaceDiagnosisMapSvg lang={lang} onJumpToSalt={onJumpToSalt} playChime={playChime} />
+          </div>
+        )}
+      </div>
+
+      {/* B. INTERACTIVE TONGUE COATING CONFIRMATION SVG */}
+      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-sub)] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => toggle('tongue_svg')}
+          className="w-full min-h-[46px] px-3.5 py-2.5 flex items-center justify-between text-left text-xs font-bold text-[var(--text-main)] hover:bg-amber-500/5 cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <Droplets className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{labels.tongueSvg}</span>
+          </span>
+          {openKey === 'tongue_svg' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+
+        {openKey === 'tongue_svg' && (
+          <div className="p-3 pt-1">
+            <TongueCoatingMapSvg lang={lang} onJumpToSalt={onJumpToSalt} playChime={playChime} />
+          </div>
+        )}
+      </div>
+
+      {/* C. INTERACTIVE 24-HOUR BODY CLOCK & 5 ELEMENTS WHEEL SVG */}
+      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-sub)] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => toggle('clock_svg')}
+          className="w-full min-h-[46px] px-3.5 py-2.5 flex items-center justify-between text-left text-xs font-bold text-[var(--text-main)] hover:bg-amber-500/5 cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+            <span>{labels.clockSvg}</span>
+          </span>
+          {openKey === 'clock_svg' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+
+        {openKey === 'clock_svg' && (
+          <div className="p-3 pt-1">
+            <BodyClock5ElementsWheelSvg lang={lang} onJumpToSalt={onJumpToSalt} playChime={playChime} />
+          </div>
+        )}
+      </div>
+
+      {/* 0. ILLUSTRATED REFERENCE CARDS */}
       <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-sub)] overflow-hidden">
         <button
           type="button"

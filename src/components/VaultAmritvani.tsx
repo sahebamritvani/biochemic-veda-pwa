@@ -112,6 +112,12 @@ interface VaultAmritvaniProps {
 export const VaultAmritvani: React.FC<VaultAmritvaniProps> = ({ lang, playChime }) => {
   const [vanis, setVanis] = useState<VaniItem[]>(() => getCombinedAmritvaniList());
 
+  useEffect(() => {
+    const refreshVanis = () => setVanis(getCombinedAmritvaniList());
+    window.addEventListener('biochem_overrides_updated', refreshVanis);
+    return () => window.removeEventListener('biochem_overrides_updated', refreshVanis);
+  }, []);
+
   const [dayOffset, setDayOffset] = useState<number>(0);
   const [todayKey, setTodayKey] = useState<string>(() => getLocalDateKey(0));
   const [showAllLibrary, setShowAllLibrary] = useState<boolean>(false);

@@ -303,7 +303,16 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Single strictly-concealed admin trigger: 7 rapid taps within 4s on drawer v1.0.0
+  // Single strictly-concealed admin trigger: 7 rapid taps within 4s on drawer/footer v1.0.0
+  useEffect(() => {
+    const openAdmin = () => {
+      setDrawerOpen(false);
+      setAdminOpen(true);
+    };
+    window.addEventListener('biochem_open_admin', openAdmin);
+    return () => window.removeEventListener('biochem_open_admin', openAdmin);
+  }, []);
+
   const handleVersionTap = () => {
     const now = Date.now();
     const recent = versionTapTimesRef.current.filter((t) => now - t <= 4000);
@@ -578,7 +587,11 @@ export default function App() {
           )}
 
           {activeTab === 'amritvani' && (
-            <VaultAmritvani lang={lang} playChime={playChime} />
+            <VaultAmritvani
+              key={`amritvani-${overridesVersion}`}
+              lang={lang}
+              playChime={playChime}
+            />
           )}
 
           {activeTab === 'notebook' && (
@@ -658,7 +671,11 @@ export default function App() {
         </Suspense>
 
         {/* Sacred Anchor Footer inside document flow */}
-        <Footer lang={lang} onOpenInfo={openInfoSection} />
+        <Footer
+          lang={lang}
+          onOpenInfo={openInfoSection}
+          onVersionTap={handleVersionTap}
+        />
       </main>
 
       {/* Clean Full-Height Side Menu Drawer with Smooth Slide Motion & Fluid Scrolling */}

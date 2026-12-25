@@ -578,8 +578,34 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                   }`}
                 >
                   <span>#{salt.number}</span>
-                  <span className="truncate max-w-[80px]">
-                    {salt.latinName.split(' ')[0]}
+                  <span className="truncate max-w-[90px]">
+                    {lang === 'hi'
+                      ? salt.number === 1 ? 'कैल्क फ्लोर'
+                      : salt.number === 2 ? 'कैल्क फॉस'
+                      : salt.number === 3 ? 'कैल्क सल्फ'
+                      : salt.number === 4 ? 'फेरम फॉस'
+                      : salt.number === 5 ? 'काली म्यूर'
+                      : salt.number === 6 ? 'काली फॉस'
+                      : salt.number === 7 ? 'काली सल्फ'
+                      : salt.number === 8 ? 'मैग्नेशिया'
+                      : salt.number === 9 ? 'नैट्रम मूर'
+                      : salt.number === 10 ? 'नैट्रम फॉस'
+                      : salt.number === 11 ? 'नैट्रम सल्फ'
+                      : 'सिलीशिया'
+                      : lang === 'pa'
+                      ? salt.number === 1 ? 'ਕੈਲਕ ਫ਼ਲੋਰ'
+                      : salt.number === 2 ? 'ਕੈਲਕ ਫ਼ਾਸ'
+                      : salt.number === 3 ? 'ਕੈਲਕ ਸਲਫ਼'
+                      : salt.number === 4 ? 'ਫ਼ੇਰਮ ਫ਼ਾਸ'
+                      : salt.number === 5 ? 'ਕਾਲੀ ਮਿਊਰ'
+                      : salt.number === 6 ? 'ਕਾਲੀ ਫ਼ਾਸ'
+                      : salt.number === 7 ? 'ਕਾਲੀ ਸਲਫ਼'
+                      : salt.number === 8 ? 'ਮੈਗਨੇਸ਼ੀਆ'
+                      : salt.number === 9 ? 'ਨੈਟ੍ਰਮ ਮੂਰ'
+                      : salt.number === 10 ? 'ਨੈਟ੍ਰਮ ਫ਼ਾਸ'
+                      : salt.number === 11 ? 'ਨੈਟ੍ਰਮ ਸਲਫ਼'
+                      : 'ਸਿਲੀਸ਼ੀਆ'
+                      : salt.latinName.split(' ')[0]}
                   </span>
                   {isMarked && <span className="text-amber-300 text-[10px]">★</span>}
                 </button>

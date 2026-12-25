@@ -1,3 +1,4 @@
+import bundledOverrides from './admin_overrides.json';
 import { LocalizedString } from '../types';
 import { getDatewiseRotatingIndex } from '../utils/dailyRotation';
 
@@ -10,7 +11,7 @@ export interface VaniItem {
   isCustom?: boolean;
 }
 
-const CUSTOM_VANIS_STORAGE_KEY = 'biochem_custom_vanis_v2';
+export const CUSTOM_VANIS_STORAGE_KEY = 'biochem_custom_vanis_v2';
 
 export const DAILY_AMRITVANI_30: VaniItem[] = [
   {
@@ -705,27 +706,73 @@ export const DAILY_AMRITVANI_30: VaniItem[] = [
   },
 ];
 
-export function getCombinedAmritvaniList(): VaniItem[] {
+function isValidVaniItem(item: unknown): item is VaniItem {
+  if (!item || typeof item !== 'object') return false;
+  const v = item as Record<string, unknown>;
+  return Boolean(
+    typeof v.id === 'string' &&
+      v.id.trim() &&
+      v.title &&
+      typeof v.title === 'object' &&
+      v.vaniText &&
+      typeof v.vaniText === 'object' &&
+      v.bhavarth &&
+      typeof v.bhavarth === 'object' &&
+      v.healthWisdom &&
+      typeof v.healthWisdom === 'object'
+  );
+}
+
+export function loadCustomAmritvaniEntries(): VaniItem[] {
+  const byId = new Map<string, VaniItem>();
+  const rawBundled = (bundledOverrides as { customVanis?: unknown[] })?.customVanis;
+  if (Array.isArray(rawBundled)) {
+    for (const item of rawBundled) {
+      if (isValidVaniItem(item)) {
+        byId.set(item.id, { ...item, isCustom: true });
+      }
+    }
+  }
   try {
     const raw = localStorage.getItem(CUSTOM_VANIS_STORAGE_KEY);
-    if (!raw) return DAILY_AMRITVANI_30;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return DAILY_AMRITVANI_30;
-    const validCustom = parsed.filter(
-      (item): item is VaniItem =>
-        Boolean(
-          item &&
-            typeof item.id === 'string' &&
-            item.title &&
-            item.vaniText &&
-            item.bhavarth &&
-            item.healthWisdom
-        )
-    );
-    return [...DAILY_AMRITVANI_30, ...validCustom];
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (isValidVaniItem(item)) {
+            byId.set(item.id, { ...item, isCustom: true });
+          }
+        }
+      }
+    }
   } catch {
-    return DAILY_AMRITVANI_30;
+    // ignore storage errors
   }
+  return Array.from(byId.values());
+}
+
+export function saveCustomAmritvaniEntries(entries: VaniItem[]): void {
+  try {
+    const cleaned = entries.filter(isValidVaniItem).map((item) => ({
+      ...item,
+      isCustom: true,
+    }));
+    if (cleaned.length > 0) {
+      localStorage.setItem(CUSTOM_VANIS_STORAGE_KEY, JSON.stringify(cleaned));
+    } else {
+      localStorage.removeItem(CUSTOM_VANIS_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getCombinedAmritvaniList(): VaniItem[] {
+  const custom = loadCustomAmritvaniEntries();
+  if (custom.length === 0) return DAILY_AMRITVANI_30;
+  const seen = new Set(DAILY_AMRITVANI_30.map((v) => v.id));
+  const uniqueCustom = custom.filter((v) => !seen.has(v.id));
+  return [...DAILY_AMRITVANI_30, ...uniqueCustom];
 }
 
 export function getDailyAmritvani(

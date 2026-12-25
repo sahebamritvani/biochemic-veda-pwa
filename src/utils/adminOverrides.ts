@@ -10,6 +10,12 @@ import { TISSUE_SALTS } from '../data/saltsData';
 import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
 import { FACIAL_SIGNS } from '../data/facialSignsData';
 import { TONGUE_SIGNS, TongueSignIndicator } from '../data/tongueSignsData';
+import {
+  VaniItem,
+  CUSTOM_VANIS_STORAGE_KEY,
+  loadCustomAmritvaniEntries,
+  saveCustomAmritvaniEntries,
+} from '../data/amritvaniData';
 
 export const ADMIN_OVERRIDES_STORAGE_KEY = 'biochem_admin_overrides_v1';
 
@@ -101,6 +107,7 @@ export interface AdminOverridesPayload {
   tongueSigns?: Record<string, AdminTongueSignOverride>;
   dosageGuidelines?: AdminDosageGuidelines;
   assistantRules?: AdminAssistantRule[];
+  customVanis?: VaniItem[];
   customAnnouncements?: PartialLocalized;
 }
 
@@ -297,12 +304,48 @@ function normalizeOverrides(raw: unknown): AdminOverridesPayload {
   return raw as AdminOverridesPayload;
 }
 
+function coerceLocalizedString(raw: unknown, fallback = ''): LocalizedString {
+  if (typeof raw === 'string') {
+    const s = raw.trim() || fallback;
+    return { en: s, hi: s, pa: s };
+  }
+  if (raw && typeof raw === 'object') {
+    const r = raw as Record<string, unknown>;
+    const en = typeof r.en === 'string' ? r.en : typeof r.hi === 'string' ? r.hi : typeof r.pa === 'string' ? r.pa : fallback;
+    const hi = typeof r.hi === 'string' ? r.hi : en;
+    const pa = typeof r.pa === 'string' ? r.pa : hi;
+    return { en, hi, pa };
+  }
+  return { en: fallback, hi: fallback, pa: fallback };
+}
+
+function sanitizeCustomVanisList(rawList: unknown[]): VaniItem[] {
+  return rawList
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item, idx) => ({
+      id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `custom_vani_${Date.now()}_${idx}`,
+      title: coerceLocalizedString(item.title, 'Amrit Vani'),
+      vaniText: coerceLocalizedString(item.vaniText),
+      bhavarth: coerceLocalizedString(item.bhavarth),
+      healthWisdom: coerceLocalizedString(item.healthWisdom),
+      isCustom: true,
+    }))
+    .filter((v) => v.vaniText.en.trim() || v.vaniText.hi.trim() || v.vaniText.pa.trim());
+}
+
 export function validateOverridesPayload(raw: unknown): {
   ok: boolean;
   payload?: AdminOverridesPayload;
   error?: string;
 } {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+  if (Array.isArray(raw)) {
+    const vanis = sanitizeCustomVanisList(raw);
+    if (vanis.length === 0) {
+      return { ok: false, error: 'JSON array did not contain valid Amrit Vani entries.' };
+    }
+    return { ok: true, payload: { version: 2, customVanis: vanis } };
+  }
+  if (!raw || typeof raw !== 'object') {
     return { ok: false, error: 'JSON root must be an object ({ ... }).' };
   }
   const obj = raw as Record<string, unknown>;
@@ -322,7 +365,16 @@ export function validateOverridesPayload(raw: unknown): {
   if (obj.assistantRules !== undefined && !Array.isArray(obj.assistantRules)) {
     return { ok: false, error: 'Field "assistantRules" must be an array.' };
   }
-  return { ok: true, payload: obj as AdminOverridesPayload };
+  if (obj.customVanis !== undefined && !Array.isArray(obj.customVanis)) {
+    return { ok: false, error: 'Field "customVanis" must be an array.' };
+  }
+  const payload: AdminOverridesPayload = {
+    ...(obj as AdminOverridesPayload),
+    ...(Array.isArray(obj.customVanis)
+      ? { customVanis: sanitizeCustomVanisList(obj.customVanis) }
+      : {}),
+  };
+  return { ok: true, payload };
 }
 
 export function loadLocalPreviewOverrides(): AdminOverridesPayload | null {
@@ -342,13 +394,23 @@ export function saveLocalPreviewOverrides(payload: AdminOverridesPayload): void 
     updatedAt: new Date().toISOString(),
   };
   localStorage.setItem(ADMIN_OVERRIDES_STORAGE_KEY, JSON.stringify(clean));
+  if (payload.customVanis !== undefined) {
+    saveCustomAmritvaniEntries(payload.customVanis);
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('biochem_overrides_updated'));
+  }
 }
 
 export function clearLocalPreviewOverrides(): void {
   try {
     localStorage.removeItem(ADMIN_OVERRIDES_STORAGE_KEY);
+    localStorage.removeItem(CUSTOM_VANIS_STORAGE_KEY);
   } catch {
     // ignore
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('biochem_overrides_updated'));
   }
 }
 
@@ -361,7 +423,19 @@ export function clearLocalPreviewOverrides(): void {
 export function getActiveAdminOverrides(): AdminOverridesPayload {
   const bundled = normalizeOverrides(bundledOverrides);
   const local = loadLocalPreviewOverrides();
-  if (!local) return bundled;
+  const deviceCustomVanis = loadCustomAmritvaniEntries();
+
+  const mergedVanisMap = new Map<string, VaniItem>();
+  for (const v of bundled.customVanis || []) mergedVanisMap.set(v.id, v);
+  for (const v of deviceCustomVanis) mergedVanisMap.set(v.id, v);
+  for (const v of local?.customVanis || []) mergedVanisMap.set(v.id, v);
+  const mergedCustomVanis = Array.from(mergedVanisMap.values());
+
+  if (!local) {
+    return mergedCustomVanis.length > 0
+      ? { ...bundled, customVanis: mergedCustomVanis }
+      : bundled;
+  }
 
   return {
     version: local.version ?? bundled.version ?? 2,
@@ -390,6 +464,7 @@ export function getActiveAdminOverrides(): AdminOverridesPayload {
       local.assistantRules !== undefined
         ? local.assistantRules
         : bundled.assistantRules,
+    ...(mergedCustomVanis.length > 0 ? { customVanis: mergedCustomVanis } : {}),
     customAnnouncements: {
       ...(bundled.customAnnouncements || {}),
       ...(local.customAnnouncements || {}),
@@ -676,6 +751,11 @@ export function buildFullPreloadedOverrides(
     };
   });
 
+  const customVanis =
+    draft.customVanis && draft.customVanis.length > 0
+      ? draft.customVanis
+      : loadCustomAmritvaniEntries();
+
   return {
     version: 2,
     updatedAt: new Date().toISOString(),
@@ -688,6 +768,7 @@ export function buildFullPreloadedOverrides(
       draft.assistantRules && draft.assistantRules.length > 0
         ? draft.assistantRules
         : DEFAULT_ASSISTANT_RULE_PRESETS,
+    ...(customVanis.length > 0 ? { customVanis } : {}),
     ...(draft.customAnnouncements
       ? { customAnnouncements: draft.customAnnouncements }
       : {}),
@@ -701,6 +782,7 @@ export function countOverrideChanges(payload: AdminOverridesPayload): {
   tongue: number;
   dosage: number;
   rules: number;
+  vanis: number;
   total: number;
 } {
   const salts = Object.keys(payload.salts || {}).length;
@@ -709,6 +791,7 @@ export function countOverrideChanges(payload: AdminOverridesPayload): {
   const tongue = Object.keys(payload.tongueSigns || {}).length;
   const dosage = Object.keys(payload.dosageGuidelines || {}).length;
   const rules = payload.assistantRules ? payload.assistantRules.length : 0;
+  const vanis = (payload.customVanis || []).length;
   return {
     salts,
     bcs,
@@ -716,6 +799,7 @@ export function countOverrideChanges(payload: AdminOverridesPayload): {
     tongue,
     dosage,
     rules,
-    total: salts + bcs + face + tongue + dosage + rules,
+    vanis,
+    total: salts + bcs + face + tongue + dosage + rules + vanis,
   };
 }

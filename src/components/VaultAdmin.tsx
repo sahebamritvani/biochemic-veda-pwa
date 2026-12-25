@@ -28,12 +28,15 @@ import {
   MessageSquareHeart,
   Search,
   Activity,
+  BookOpen,
+  Code2,
 } from 'lucide-react';
 import { Language } from '../types';
 import { TISSUE_SALTS } from '../data/saltsData';
 import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
 import { FACIAL_SIGNS } from '../data/facialSignsData';
 import { TONGUE_SIGNS } from '../data/tongueSignsData';
+import { VaniItem } from '../data/amritvaniData';
 import {
   AdminAssistantRule,
   AdminBioCombinationOverride,
@@ -60,7 +63,7 @@ interface VaultAdminProps {
   onOverridesUpdated?: () => void;
 }
 
-type AdminSectionTab = 'salts' | 'bcs' | 'face' | 'tongue' | 'dosage' | 'rules' | 'json';
+type AdminSectionTab = 'salts' | 'bcs' | 'face' | 'tongue' | 'dosage' | 'rules' | 'vanis' | 'json';
 
 const DEFAULT_OWNER_PINS = ['7777'];
 const CUSTOM_PIN_STORAGE_KEY = 'biochem_admin_custom_pin';
@@ -145,10 +148,12 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
   const [selectedFaceId, setSelectedFaceId] = useState<string>(FACIAL_SIGNS[0].id);
   const [selectedTongueId, setSelectedTongueId] = useState<string>(TONGUE_SIGNS[0].id);
   const [selectedRuleIdx, setSelectedRuleIdx] = useState<number>(0);
+  const [selectedVaniIdx, setSelectedVaniIdx] = useState<number>(0);
   const [filterQuery, setFilterQuery] = useState<string>('');
 
-  // JSON Export / Import State
+  // JSON / Code Export & Import State
   const [exportFullSnapshot, setExportFullSnapshot] = useState<boolean>(false);
+  const [exportFormat, setExportFormat] = useState<'json' | 'code'>('json');
   const [copiedJson, setCopiedJson] = useState<boolean>(false);
   const [pasteJsonText, setPasteJsonText] = useState<string>('');
   const fileImportRef = useRef<HTMLInputElement | null>(null);
@@ -220,6 +225,22 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
   const exportJsonString = useMemo(
     () => JSON.stringify(exportPayload, null, 2) + '\n',
     [exportPayload]
+  );
+
+  const exportCodeString = useMemo(
+    () =>
+      `// Biochemic Veda — Exported Admin Data (${new Date().toISOString().slice(0, 10)})\n` +
+      `// Paste JSON payload into src/data/admin_overrides.json\n` +
+      `export const ADMIN_OVERRIDES_EXPORT = ${JSON.stringify(exportPayload, null, 2)} as const;\n`,
+    [exportPayload]
+  );
+
+  const exportDisplayText = exportFormat === 'code' ? exportCodeString : exportJsonString;
+
+  // Custom Amrit Vani list from draft overrides
+  const customVanisList: VaniItem[] = useMemo(
+    () => draftOverrides.customVanis || [],
+    [draftOverrides.customVanis]
   );
 
   // Ensure rules list is always pre-populated for editing
@@ -627,6 +648,69 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
     );
   };
 
+  // --- CUSTOM AMRIT VANI UPDATERS ---
+  const safeVaniIdx = Math.min(selectedVaniIdx, Math.max(0, customVanisList.length - 1));
+  const currentVani: VaniItem | undefined = customVanisList[safeVaniIdx];
+
+  const handleAddCustomVani = () => {
+    const newVani: VaniItem = {
+      id: `custom_vani_${Date.now()}`,
+      title: {
+        en: 'Satguru Kabir Amrit Vani',
+        hi: 'सतगुरु कबीर साहेब अमृत वाणी',
+        pa: 'ਸਤਗੁਰੂ ਕਬੀਰ ਸਾਹੇਬ ਅੰਮ੍ਰਿਤ ਬਾਣੀ',
+      },
+      vaniText: {
+        en: 'Satyanaam sumiran sada, Satguru charan adhaar.',
+        hi: 'सत्यनाम सुमिरन सदा, सतगुरु चरण अधार॥',
+        pa: 'ਸਤਯਨਾਮ ਸਿਮਰਨ ਸਦਾ, ਸਤਗੁਰੂ ਚਰਨ ਅਧਾਰ॥',
+      },
+      bhavarth: {
+        en: 'Constant remembrance of Satyanaam and Satguru Saheb brings inner stillness.',
+        hi: 'सत्यनाम और सतगुरु साहेब का स्मरण मन को असीम शांति प्रदान करता है।',
+        pa: 'ਸਤਯਨਾਮ ਅਤੇ ਸਤਗੁਰੂ ਸਾਹੇਬ ਦਾ ਸਿਮਰਨ ਮਨ ਨੂੰ ਅਡੋਲ ਸ਼ਾਂਤੀ ਦਿੰਦਾ ਹੈ।',
+      },
+      healthWisdom: {
+        en: 'Calm awareness eases nervous fatigue and supports cellular harmony.',
+        hi: 'शांत चिंतन स्नायु थकान दूर कर कोशिकीय संतुलन को सुदृढ़ बनाता है।',
+        pa: 'ਸ਼ਾਂਤ ਚਿੰਤਨ ਨਸਾਂ ਦੀ ਥਕਾਵਟ ਘਟਾ ਕੇ ਸੈੱਲਾਂ ਦਾ ਸੰਤੁਲਨ ਬਣਾਈ ਰੱਖਦਾ ਹੈ।',
+      },
+      isCustom: true,
+    };
+    setDraftOverrides((prev) => ({
+      ...prev,
+      customVanis: [...(prev.customVanis || []), newVani],
+    }));
+    setSelectedVaniIdx(customVanisList.length);
+  };
+
+  const handleUpdateVaniField = (
+    field: 'title' | 'vaniText' | 'bhavarth' | 'healthWisdom',
+    value: string
+  ) => {
+    setDraftOverrides((prev) => {
+      const list = [...(prev.customVanis || [])];
+      const target = list[safeVaniIdx];
+      if (!target) return prev;
+      list[safeVaniIdx] = {
+        ...target,
+        [field]: {
+          ...target[field],
+          [editLang]: value,
+        },
+      };
+      return { ...prev, customVanis: list };
+    });
+  };
+
+  const handleDeleteVani = (idx: number) => {
+    setDraftOverrides((prev) => ({
+      ...prev,
+      customVanis: (prev.customVanis || []).filter((_, i) => i !== idx),
+    }));
+    setSelectedVaniIdx(Math.max(0, idx - 1));
+  };
+
   // --- ACTIONS ---
   const handleSaveLocalPreview = () => {
     try {
@@ -634,12 +718,22 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
       onOverridesUpdated?.();
       setStatusNotice({
         type: 'success',
-        text: 'Live local preview applied! Changes are now visible across Pothi, Bio-Comb, Face, Tongue & Veda Assistant.',
+        text:
+          editLang === 'hi'
+            ? 'स्थानीय उपकरण पूर्वावलोकन लागू हो गया! सभी परिवर्तन पोथी, संयोजन, चेहरा, जीभ व अमृत वाणी में तुरंत दिखाई देंगे।'
+            : editLang === 'pa'
+            ? 'ਸਥਾਨਕ ਡਿਵਾਈਸ ਝਲਕ ਲਾਗੂ ਹੋ ਗਈ ਹੈ! ਸਾਰੇ ਬਦਲਾਅ ਪੋਥੀ, ਸੰਯੋਜਨ, ਚਿਹਰਾ, ਜੀਭ ਅਤੇ ਅੰਮ੍ਰਿਤ ਬਾਣੀ ਵਿੱਚ ਤੁਰੰਤ ਦਿਸਣਗੇ।'
+            : 'Live local preview applied! Changes are now visible across Pothi, Bio-Comb, Face, Tongue, Amrit Vani & Veda Assistant.',
       });
     } catch {
       setStatusNotice({
         type: 'error',
-        text: 'Failed to save local preview overrides.',
+        text:
+          editLang === 'hi'
+            ? 'स्थानीय डेटा सहेजने में त्रुटि हुई।'
+            : editLang === 'pa'
+            ? 'ਸਥਾਨਕ ਡੇਟਾ ਸੰਭਾਲਣ ਵਿੱਚ ਗਲਤੀ ਆਈ।'
+            : 'Failed to save local preview overrides.',
       });
     }
   };
@@ -650,25 +744,44 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
     onOverridesUpdated?.();
     setStatusNotice({
       type: 'info',
-      text: 'Local preview cleared. App restored to bundled src/data/ defaults.',
+      text:
+        editLang === 'hi'
+          ? 'स्थानीय परिवर्तन हटा दिए गए। ऐप मूल डेटा पर पुनर्स्थापित हो गया।'
+          : editLang === 'pa'
+          ? 'ਸਥਾਨਕ ਬਦਲਾਅ ਹਟਾ ਦਿੱਤੇ ਗਏ। ਐਪ ਮੂਲ ਡੇਟਾ ਉੱਤੇ ਵਾਪਸ ਆ ਗਈ।'
+          : 'Local preview cleared. App restored to bundled default records.',
     });
   };
 
   const handleCopyJson = async () => {
     try {
-      await navigator.clipboard.writeText(exportJsonString);
+      await navigator.clipboard.writeText(exportDisplayText);
       setCopiedJson(true);
       setStatusNotice({
         type: 'success',
-        text: exportFullSnapshot
-          ? 'Full pre-loaded snapshot JSON copied to clipboard!'
-          : 'Overrides JSON copied to clipboard! Paste into src/data/admin_overrides.json.',
+        text:
+          editLang === 'hi'
+            ? exportFormat === 'code'
+              ? 'कोड प्रतिलिपि हो गया! इसे गूगल एआई स्टूडियो से गिटहब पर सहेजें।'
+              : 'संरचित डेटा प्रतिलिपि हो गया! इसे गूगल एआई स्टूडियो के माध्यम से गिटहब पर सहेजें।'
+            : editLang === 'pa'
+            ? exportFormat === 'code'
+              ? 'ਕੋਡ ਕਾਪੀ ਹੋ ਗਿਆ! ਇਸਨੂੰ ਗੂਗਲ ਏਆਈ ਸਟੂਡੀਓ ਰਾਹੀਂ ਗਿੱਟਹਬ ਤੇ ਭੇਜੋ।'
+              : 'ਡੇਟਾ ਕਾਪੀ ਹੋ ਗਿਆ! ਇਸਨੂੰ ਗੂਗਲ ਏਆਈ ਸਟੂਡੀਓ ਰਾਹੀਂ ਗਿੱਟਹਬ ਤੇ ਸਾਂਝਾ ਕਰੋ।'
+            : exportFormat === 'code'
+            ? 'Exported Code copied to clipboard! Paste into Google AI Studio to push to GitHub.'
+            : 'Exported JSON copied to clipboard! Paste into Google AI Studio (src/data/admin_overrides.json) to push live to GitHub.',
       });
       setTimeout(() => setCopiedJson(false), 2500);
     } catch {
       setStatusNotice({
         type: 'error',
-        text: 'Clipboard access blocked. Please use Download .json instead.',
+        text:
+          editLang === 'hi'
+            ? 'क्लिपबोर्ड अनुमति नहीं मिली। कृपया नीचे से संचिका उतारें।'
+            : editLang === 'pa'
+            ? 'ਕਲਿੱਪਬੋਰਡ ਦੀ ਇਜਾਜ਼ਤ ਨਹੀਂ ਮਿਲੀ। ਕਿਰਪਾ ਕਰਕੇ ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ ਕਰੋ।'
+            : 'Clipboard access blocked. Please use Download .json instead.',
       });
     }
   };
@@ -690,12 +803,22 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
       URL.revokeObjectURL(url);
       setStatusNotice({
         type: 'success',
-        text: `Downloaded ${filename} cleanly.`,
+        text:
+          editLang === 'hi'
+            ? `संचिका (${filename}) सफलतापूर्वक उतारी गई।`
+            : editLang === 'pa'
+            ? `ਫ਼ਾਈਲ (${filename}) ਸਫਲਤਾਪੂਰਵਕ ਡਾਊਨਲੋਡ ਹੋ ਗਈ।`
+            : `Downloaded ${filename} cleanly.`,
       });
     } catch {
       setStatusNotice({
         type: 'error',
-        text: 'Could not trigger JSON download.',
+        text:
+          editLang === 'hi'
+            ? 'संचिका डाउनलोड नहीं हो सकी।'
+            : editLang === 'pa'
+            ? 'ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀ।'
+            : 'Could not trigger JSON download.',
       });
     }
   };
@@ -705,21 +828,71 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
       const parsed = JSON.parse(rawText);
       const check = validateOverridesPayload(parsed);
       if (!check.ok || !check.payload) {
-        setStatusNotice({ type: 'error', text: check.error || 'Invalid JSON structure.' });
+        setStatusNotice({
+          type: 'error',
+          text:
+            editLang === 'hi'
+              ? 'आयातित डेटा संरचना मान्य नहीं है।'
+              : editLang === 'pa'
+              ? 'ਇੰਪੋਰਟ ਕੀਤਾ ਡੇਟਾ ਢਾਂਚਾ ਸਹੀ ਨਹੀਂ ਹੈ।'
+              : check.error || 'Invalid JSON structure.',
+        });
         return;
       }
-      setDraftOverrides(check.payload);
-      saveLocalPreviewOverrides(check.payload);
+      const mergedImported: AdminOverridesPayload = {
+        ...draftOverrides,
+        ...check.payload,
+        salts: { ...(draftOverrides.salts || {}), ...(check.payload.salts || {}) },
+        bioCombinations: {
+          ...(draftOverrides.bioCombinations || {}),
+          ...(check.payload.bioCombinations || {}),
+        },
+        facialSigns: {
+          ...(draftOverrides.facialSigns || {}),
+          ...(check.payload.facialSigns || {}),
+        },
+        tongueSigns: {
+          ...(draftOverrides.tongueSigns || {}),
+          ...(check.payload.tongueSigns || {}),
+        },
+        dosageGuidelines: {
+          ...(draftOverrides.dosageGuidelines || {}),
+          ...(check.payload.dosageGuidelines || {}),
+        },
+        ...(check.payload.customVanis
+          ? {
+              customVanis: Array.from(
+                new Map(
+                  [...(draftOverrides.customVanis || []), ...check.payload.customVanis].map(
+                    (v) => [v.id, v]
+                  )
+                ).values()
+              ),
+            }
+          : {}),
+      };
+      setDraftOverrides(mergedImported);
+      saveLocalPreviewOverrides(mergedImported);
       onOverridesUpdated?.();
       setPasteJsonText('');
       setStatusNotice({
         type: 'success',
-        text: `Imported ${sourceLabel} & applied live preview!`,
+        text:
+          editLang === 'hi'
+            ? 'डेटा सफलतापूर्वक आयात कर इस उपकरण पर तुरंत लागू कर दिया गया!'
+            : editLang === 'pa'
+            ? 'ਡੇਟਾ ਸਫਲਤਾਪੂਰਵਕ ਇੰਪੋਰਟ ਕਰਕੇ ਇਸ ਡਿਵਾਈਸ ਤੇ ਤੁਰੰਤ ਲਾਗੂ ਕਰ ਦਿੱਤਾ ਗਿਆ!'
+            : `Imported ${sourceLabel} & applied live preview!`,
       });
     } catch {
       setStatusNotice({
         type: 'error',
-        text: 'Invalid JSON syntax. Please verify the file/text is valid JSON.',
+        text:
+          editLang === 'hi'
+            ? 'डेटा प्रारूप त्रुटिपूर्ण है। कृपया मान्य संरचित डेटा जाँचें।'
+            : editLang === 'pa'
+            ? 'ਡੇਟਾ ਫਾਰਮੈਟ ਗ਼ਲਤ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ ਸਹੀ ਡੇਟਾ ਜਾਂਚੋ।'
+            : 'Invalid JSON syntax. Please verify the file/text is valid JSON.',
       });
     }
   };
@@ -965,13 +1138,53 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
     icon: React.FC<{ className?: string }>;
     badge?: number;
   }> = [
-    { id: 'salts', label: '12 Salts', icon: Leaf, badge: changeCounts.salts || undefined },
-    { id: 'bcs', label: 'BC 1–28', icon: Layers, badge: changeCounts.bcs || undefined },
-    { id: 'face', label: 'Face Signs', icon: ScanFace, badge: changeCounts.face || undefined },
-    { id: 'tongue', label: 'Tongue Signs', icon: Sparkles, badge: changeCounts.tongue || undefined },
-    { id: 'dosage', label: 'Dosage', icon: Pill, badge: changeCounts.dosage || undefined },
-    { id: 'rules', label: 'Veda Rules', icon: MessageSquareHeart, badge: changeCounts.rules || undefined },
-    { id: 'json', label: 'JSON Sync', icon: FileJson },
+    {
+      id: 'salts',
+      label: editLang === 'hi' ? '१२ लवण' : editLang === 'pa' ? '੧੨ ਲੂਣ' : '12 Salts',
+      icon: Leaf,
+      badge: changeCounts.salts || undefined,
+    },
+    {
+      id: 'bcs',
+      label: editLang === 'hi' ? 'संयोजन १–२८' : editLang === 'pa' ? 'ਸੰਯੋਜਨ ੧–੨੮' : 'BC 1–28',
+      icon: Layers,
+      badge: changeCounts.bcs || undefined,
+    },
+    {
+      id: 'face',
+      label: editLang === 'hi' ? 'चेहरा संकेत' : editLang === 'pa' ? 'ਚਿਹਰਾ ਸੰਕੇਤ' : 'Face Signs',
+      icon: ScanFace,
+      badge: changeCounts.face || undefined,
+    },
+    {
+      id: 'tongue',
+      label: editLang === 'hi' ? 'जीभ संकेत' : editLang === 'pa' ? 'ਜੀਭ ਸੰਕੇਤ' : 'Tongue Signs',
+      icon: Sparkles,
+      badge: changeCounts.tongue || undefined,
+    },
+    {
+      id: 'dosage',
+      label: editLang === 'hi' ? 'मात्रा नियम' : editLang === 'pa' ? 'ਮਾਤਰਾ ਨਿਯਮ' : 'Dosage',
+      icon: Pill,
+      badge: changeCounts.dosage || undefined,
+    },
+    {
+      id: 'rules',
+      label: editLang === 'hi' ? 'वेद नियम' : editLang === 'pa' ? 'ਵੇਦ ਨਿਯਮ' : 'Veda Rules',
+      icon: MessageSquareHeart,
+      badge: changeCounts.rules || undefined,
+    },
+    {
+      id: 'vanis',
+      label: editLang === 'hi' ? 'अमृत वाणी' : editLang === 'pa' ? 'ਅੰਮ੍ਰਿਤ ਬਾਣੀ' : 'Amrit Vani',
+      icon: BookOpen,
+      badge: changeCounts.vanis || undefined,
+    },
+    {
+      id: 'json',
+      label: editLang === 'hi' ? 'निर्यात / आयात' : editLang === 'pa' ? 'ਐਕਸਪੋਰਟ / ਇੰਪੋਰਟ' : 'Export / Import',
+      icon: FileJson,
+    },
   ];
 
   const q = filterQuery.trim().toLowerCase();
@@ -1034,12 +1247,21 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold font-serif truncate">
-                {isUnlocked ? 'Biochemic Veda — Clinical Data Editor' : pinModalText.restrictedTitle}
+                {isUnlocked
+                  ? editLang === 'hi'
+                    ? 'जैव-चिकित्सा वेद — विशेष डेटा संपादक'
+                    : editLang === 'pa'
+                    ? 'ਜੈਵਿਕ ਚਿਕਿਤਸਾ ਵੇਦ — ਵਿਸ਼ੇਸ਼ ਡੇਟਾ ਸੰਪਾਦਕ'
+                    : 'Biochemic Veda — Clinical Data Editor'
+                  : pinModalText.restrictedTitle}
               </h2>
               {isUnlocked && (
                 <p className="text-[11px] text-[var(--text-muted)] truncate">
-                  Pre-loaded offline workspace · {TISSUE_SALTS.length} Salts · {BIO_COMBINATIONS.length} BCs · {FACIAL_SIGNS.length} Face · {TONGUE_SIGNS.length} Tongue
-                  {changeCounts.total > 0 ? ` · ${changeCounts.total} edited` : ''}
+                  {editLang === 'hi'
+                    ? `ऑफ़लाइन कार्यक्षेत्र · ${TISSUE_SALTS.length} लवण · ${BIO_COMBINATIONS.length} संयोजन · ${customVanisList.length} अमृत वाणी${changeCounts.total > 0 ? ` · ${changeCounts.total} संपादित` : ''}`
+                    : editLang === 'pa'
+                    ? `ਆਫ਼ਲਾਈਨ ਕਾਰਜਖੇਤਰ · ${TISSUE_SALTS.length} ਲੂਣ · ${BIO_COMBINATIONS.length} ਸੰਯੋਜਨ · ${customVanisList.length} ਅੰਮ੍ਰਿਤ ਬਾਣੀ${changeCounts.total > 0 ? ` · ${changeCounts.total} ਸੰਪਾਦਿਤ` : ''}`
+                    : `Pre-loaded offline workspace · ${TISSUE_SALTS.length} Salts · ${BIO_COMBINATIONS.length} BCs · ${customVanisList.length} Custom Vani${changeCounts.total > 0 ? ` · ${changeCounts.total} edited` : ''}`}
                 </p>
               )}
             </div>
@@ -1778,43 +2000,211 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                 </div>
               )}
 
-              {/* ========== TAB 7: JSON EXPORT / IMPORT & GITHUB SYNC ========== */}
+              {/* ========== TAB 7: CUSTOM AMRIT VANI ENTRIES ========== */}
+              {activeTab === 'vanis' && (
+                <div className="space-y-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {customVanisList.length === 0 ? (
+                        <span className="text-[11px] text-[var(--text-muted)] py-1.5">
+                          {editLang === 'hi'
+                            ? 'अभी कोई अतिरिक्त अमृत वाणी प्रविष्टि नहीं है। नई वाणी जोड़ें या डेटा आयात करें।'
+                            : editLang === 'pa'
+                            ? 'ਅਜੇ ਕੋਈ ਵਾਧੂ ਅੰਮ੍ਰਿਤ ਬਾਣੀ ਦਰਜ ਨਹੀਂ ਹੈ। ਨਵੀਂ ਬਾਣੀ ਜੋੜੋ ਜਾਂ ਡੇਟਾ ਇੰਪੋਰਟ ਕਰੋ।'
+                            : 'No custom Amrit Vani entries yet. Add one below or import from JSON.'}
+                        </span>
+                      ) : (
+                        customVanisList.map((v, idx) => (
+                          <button
+                            key={v.id}
+                            type="button"
+                            onClick={() => setSelectedVaniIdx(idx)}
+                            className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold cursor-pointer ${
+                              idx === safeVaniIdx
+                                ? 'bg-amber-600 text-white border-amber-700'
+                                : 'bg-[var(--bg-card-sub)] border-[var(--border-color)]'
+                            }`}
+                          >
+                            {v.title[editLang] || v.title.hi || v.title.en}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleAddCustomVani}
+                      className="min-h-[34px] px-3 rounded-xl bg-teal-800 text-white text-xs font-bold flex items-center gap-1 cursor-pointer shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>
+                        {editLang === 'hi'
+                          ? 'नई अमृत वाणी जोड़ें'
+                          : editLang === 'pa'
+                          ? 'ਨਵੀਂ ਅੰਮ੍ਰਿਤ ਬਾਣੀ ਜੋੜੋ'
+                          : 'Add Custom Vani'}
+                      </span>
+                    </button>
+                  </div>
+
+                  {currentVani && (
+                    <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3">
+                      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-color)] pb-2">
+                        <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                          {editLang === 'hi'
+                            ? 'पावन वर्तनी: सतगुरु · सत्यनाम · साहेब'
+                            : editLang === 'pa'
+                            ? 'ਪਵਿੱਤਰ ਸ਼ਬਦ: ਸਤਗੁਰੂ · ਸਤਯਨਾਮ · ਸਾਹੇਬ'
+                            : 'Sacred Spelling: Satguru · Satyanaam · Saheb'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteVani(safeVaniIdx)}
+                          className="min-h-[30px] px-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>
+                            {editLang === 'hi' ? 'हटाएं' : editLang === 'pa' ? 'ਹਟਾਓ' : 'Delete'}
+                          </span>
+                        </button>
+                      </div>
+
+                      <FieldInput
+                        label={
+                          editLang === 'hi'
+                            ? 'वाणी शीर्षक (हिन्दी)'
+                            : editLang === 'pa'
+                            ? 'ਬਾਣੀ ਸਿਰਲੇਖ (ਪੰਜਾਬੀ)'
+                            : 'Vani Title (EN)'
+                        }
+                        value={currentVani.title[editLang] ?? ''}
+                        onChange={(v) => handleUpdateVaniField('title', v)}
+                      />
+                      <FieldArea
+                        label={
+                          editLang === 'hi'
+                            ? 'मूल दोहा / वाणी पाठ (हिन्दी)'
+                            : editLang === 'pa'
+                            ? 'ਮੂਲ ਦੋਹਾ / ਬਾਣੀ ਪਾਠ (ਪੰਜਾਬੀ)'
+                            : 'Sacred Couplet / Vani Text (EN)'
+                        }
+                        rows={2}
+                        value={currentVani.vaniText[editLang] ?? ''}
+                        onChange={(v) => handleUpdateVaniField('vaniText', v)}
+                      />
+                      <FieldArea
+                        label={
+                          editLang === 'hi'
+                            ? 'सरल भावार्थ (हिन्दी)'
+                            : editLang === 'pa'
+                            ? 'ਸਰਲ ਭਾਵਅਰਥ (ਪੰਜਾਬੀ)'
+                            : 'Inner Meaning / Bhavarth (EN)'
+                        }
+                        rows={2}
+                        value={currentVani.bhavarth[editLang] ?? ''}
+                        onChange={(v) => handleUpdateVaniField('bhavarth', v)}
+                      />
+                      <FieldArea
+                        label={
+                          editLang === 'hi'
+                            ? 'आरोग्य व स्वास्थ्य चिंतन (हिन्दी)'
+                            : editLang === 'pa'
+                            ? 'ਸਿਹਤ ਤੇ ਤੰਦਰੁਸਤੀ ਸੂਝ (ਪੰਜਾਬੀ)'
+                            : 'Health & Cellular Wisdom (EN)'
+                        }
+                        rows={2}
+                        value={currentVani.healthWisdom[editLang] ?? ''}
+                        onChange={(v) => handleUpdateVaniField('healthWisdom', v)}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ========== TAB 8: TWO-WAY EXPORT DATA (JSON / CODE) & IMPORT JSON ========== */}
               {activeTab === 'json' && (
                 <div className="space-y-4 text-xs">
+                  {/* Pure Trilingual APK-to-GitHub Workflow Instruction Note */}
+                  <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/35 text-[var(--text-main)] space-y-1.5">
+                    <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-300">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>
+                        {editLang === 'hi'
+                          ? 'स्थानीय उपकरण एवं वैश्विक प्रकाशन निर्देश'
+                          : editLang === 'pa'
+                          ? 'ਸਥਾਨਕ ਡਿਵਾਈਸ ਅਤੇ ਵਿਸ਼ਵ-ਵਿਆਪੀ ਪ੍ਰਕਾਸ਼ਨ ਸੂਚਨਾ'
+                          : 'Device-Local APK Storage & Global Release Note'}
+                      </span>
+                    </div>
+                    <p className="text-[11.5px] leading-relaxed text-[var(--text-main)]">
+                      {editLang === 'hi'
+                        ? 'इस मोबाइल ऐप में जोड़े गए ऊतक लवण के विशेष नोट्स, बायोकॉम्बिनेशन संयोजन या अमृत वाणी प्रविष्टियाँ केवल इसी स्थानीय उपकरण पर सुरक्षित रहती हैं, जब तक कि आप इन्हें नीचे से डेटा प्रतिलिपि या डेटा संचिका रूप में निर्यात करके गूगल एआई स्टूडियो के माध्यम से गिटहब पर वैश्विक जीवंत प्रकाशन हेतु न भेजें।'
+                        : editLang === 'pa'
+                        ? 'ਇਸ ਮੋਬਾਈਲ ਐਪ ਵਿੱਚ ਸਹੇਜੇ ਗਏ ਟਿਸ਼ੂ ਲੂਣ ਦੇ ਨੋਟਸ, ਬਾਇਓ-ਕੰਬੀਨੇਸ਼ਨ ਜਾਂ ਅੰਮ੍ਰਿਤ ਬਾਣੀ ਦੀਆਂ ਐਂਟਰੀਆਂ ਕੇਵਲ ਇਸੇ ਸਥਾਨਕ ਡਿਵਾਈਸ ਉੱਤੇ ਰਹਿੰਦੀਆਂ ਹਨ, ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਇਨ੍ਹਾਂ ਨੂੰ ਹੇਠਾਂ ਦਿੱਤੇ ਬਟਨਾਂ ਰਾਹੀਂ ਡੇਟਾ ਕਾਪੀ ਜਾਂ ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ ਕਰਕੇ ਗੂਗਲ ਏਆਈ ਸਟੂਡੀਓ ਰਾਹੀਂ ਗਿੱਟਹਬ ਤੇ ਲਾਈਵ ਪ੍ਰਕਾਸ਼ਨ ਲਈ ਨਹੀਂ ਭੇਜਦੇ।'
+                        : 'Entries saved inside this APK (custom Tissue Salt notes, Bio-Combination edits, or Amrit Vani entries) stay strictly on this local device until you Export Data (Copy JSON or Download .json) and push them via Google AI Studio to GitHub for global live release.'}
+                    </p>
+                  </div>
+
                   {/* Export Controls */}
                   <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-bold font-serif">
                           {editLang === 'hi'
-                            ? 'एक-क्लिक जेसन (JSON) निर्यात'
+                            ? 'डेटा निर्यात (प्रतिलिपि / संचिका डाउनलोड)'
                             : editLang === 'pa'
-                            ? 'ਇੱਕ-ਕਲਿੱਕ ਜੇਸਨ (JSON) ਐਕਸਪੋਰਟ'
-                            : '1-Click JSON Export'}
+                            ? 'ਡੇਟਾ ਐਕਸਪੋਰਟ (ਕਾਪੀ / ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ)'
+                            : 'Export Data (JSON / Code)'}
                         </h3>
                         <p className="text-[11px] text-[var(--text-muted)]">
                           {editLang === 'hi'
-                            ? 'src/data/admin_overrides.json में सुरक्षित करें अथवा पूर्ण बैकअप निर्यात करें।'
+                            ? 'सभी अनुकूलित लवण नोट्स, संयोजन व अमृत वाणी एक साथ निर्यात करें।'
                             : editLang === 'pa'
-                            ? 'src/data/admin_overrides.json ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਕਰੋ ਜਾਂ ਪੂਰਾ ਬੈਕਅੱਪ ਐਕਸਪੋਰਟ ਕਰੋ।'
-                            : 'Save into src/data/admin_overrides.json or export a full pre-loaded backup.'}
+                            ? 'ਸਾਰੇ ਖਾਸ ਲੂਣ ਨੋਟਸ, ਸੰਯੋਜਨ ਅਤੇ ਅੰਮ੍ਰਿਤ ਬਾਣੀ ਇਕੱਠੇ ਐਕਸਪੋਰਟ ਕਰੋ।'
+                            : 'Export custom Tissue Salt notes, Bio-Combinations, and Amrit Vani entries together.'}
                         </p>
                       </div>
-                      <label className="flex items-center gap-2 text-[11px] font-semibold cursor-pointer shrink-0">
-                        <input
-                          type="checkbox"
-                          checked={exportFullSnapshot}
-                          onChange={(e) => setExportFullSnapshot(e.target.checked)}
-                          className="w-4 h-4 accent-amber-600"
-                        />
-                        <span>
-                          {editLang === 'hi'
-                            ? 'सम्पूर्ण डेटा स्नैपशॉट शामिल करें'
-                            : editLang === 'pa'
-                            ? 'ਪੂਰਾ ਡੇਟਾ ਸਨੈਪਸ਼ਾਟ ਸ਼ਾਮਲ ਕਰੋ'
-                            : 'Include full pre-loaded snapshot'}
-                        </span>
-                      </label>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <div className="inline-flex p-0.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)]">
+                          <button
+                            type="button"
+                            onClick={() => setExportFormat('json')}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                              exportFormat === 'json'
+                                ? 'bg-amber-600 text-white'
+                                : 'text-[var(--text-muted)]'
+                            }`}
+                          >
+                            {editLang === 'hi' ? 'डेटा प्रारूप' : editLang === 'pa' ? 'ਡੇਟਾ ਰੂਪ' : 'JSON'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setExportFormat('code')}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
+                              exportFormat === 'code'
+                                ? 'bg-amber-600 text-white'
+                                : 'text-[var(--text-muted)]'
+                            }`}
+                          >
+                            <Code2 className="w-3 h-3" />
+                            <span>{editLang === 'hi' ? 'कोड प्रारूप' : editLang === 'pa' ? 'ਕੋਡ ਰੂਪ' : 'Code'}</span>
+                          </button>
+                        </div>
+                        <label className="flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={exportFullSnapshot}
+                            onChange={(e) => setExportFullSnapshot(e.target.checked)}
+                            className="w-4 h-4 accent-amber-600"
+                          />
+                          <span>
+                            {editLang === 'hi'
+                              ? 'सम्पूर्ण डेटा शामिल करें'
+                              : editLang === 'pa'
+                              ? 'ਪੂਰਾ ਡੇਟਾ ਸ਼ਾਮਲ ਕਰੋ'
+                              : 'Full snapshot'}
+                          </span>
+                        </label>
+                      </div>
                     </div>
 
                     <div className="flex flex-wrap gap-2">
@@ -1827,15 +2217,21 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                         <span>
                           {copiedJson
                             ? editLang === 'hi'
-                              ? 'जेसन प्रतिलिपि हुई!'
+                              ? 'प्रतिलिपि हो गई!'
                               : editLang === 'pa'
-                              ? 'ਜੇਸਨ ਕਾਪੀ ਹੋਈ!'
-                              : 'Copied JSON!'
+                              ? 'ਕਾਪੀ ਹੋ ਗਿਆ!'
+                              : 'Copied!'
                             : editLang === 'hi'
-                            ? 'अद्यतन जेसन कॉपी करें'
+                            ? exportFormat === 'code'
+                              ? 'डेटा निर्यात (कोड प्रतिलिपि)'
+                              : 'डेटा निर्यात (प्रतिलिपि करें)'
                             : editLang === 'pa'
-                            ? 'ਨਵੀਨਤਮ ਜੇਸਨ ਕਾਪੀ ਕਰੋ'
-                            : 'Copy Updated JSON'}
+                            ? exportFormat === 'code'
+                              ? 'ਡੇਟਾ ਐਕਸਪੋਰਟ (ਕੋਡ ਕਾਪੀ)'
+                              : 'ਡੇਟਾ ਐਕਸਪੋਰਟ (ਕਾਪੀ ਕਰੋ)'
+                            : exportFormat === 'code'
+                            ? 'Export Data (Copy Code)'
+                            : 'Export Data (Copy JSON)'}
                         </span>
                       </button>
                       <button
@@ -1846,24 +2242,10 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                         <Download className="w-4 h-4" />
                         <span>
                           {editLang === 'hi'
-                            ? '.json फ़ाइल डाउनलोड करें'
+                            ? 'डेटा फ़ाइल डाउनलोड करें'
                             : editLang === 'pa'
-                            ? '.json ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ ਕਰੋ'
+                            ? 'ਡੇਟਾ ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ ਕਰੋ'
                             : 'Download .json'}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => fileImportRef.current?.click()}
-                        className="min-h-[40px] px-4 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-semibold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Upload className="w-4 h-4" />
-                        <span>
-                          {editLang === 'hi'
-                            ? '.json फ़ाइल आयात करें'
-                            : editLang === 'pa'
-                            ? '.json ਫ਼ਾਈਲ ਇੰਪੋਰਟ ਕਰੋ'
-                            : 'Import .json File'}
                         </span>
                       </button>
                     </div>
@@ -1871,25 +2253,47 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                     <textarea
                       readOnly
                       rows={8}
-                      value={exportJsonString}
+                      value={exportDisplayText}
                       className="w-full p-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono text-[11px] leading-relaxed"
                     />
                   </div>
 
-                  {/* Paste JSON Import */}
-                  <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-2">
-                    <h4 className="font-bold text-xs">
-                      {editLang === 'hi'
-                        ? 'आयात हेतु जेसन (JSON) चिपकाएं'
-                        : editLang === 'pa'
-                        ? 'ਇੰਪੋਰਟ ਲਈ ਜੇਸਨ (JSON) ਪੇਸਟ ਕਰੋ'
-                        : 'Paste JSON to Import'}
-                    </h4>
+                  {/* Two-Way Import JSON (Upload File OR Paste Text) */}
+                  <div className="p-3.5 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="font-bold text-xs">
+                        {editLang === 'hi'
+                          ? 'डेटा आयात (फ़ाइल चुनें या पाठ चिपकाएं)'
+                          : editLang === 'pa'
+                          ? 'ਡੇਟਾ ਇੰਪੋਰਟ (ਫ਼ਾਈਲ ਚੁਣੋ ਜਾਂ ਪੇਸਟ ਕਰੋ)'
+                          : 'Import JSON (Paste or Upload .json)'}
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() => fileImportRef.current?.click()}
+                        className="min-h-[36px] px-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] hover:border-amber-500 font-semibold flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Upload className="w-3.5 h-3.5 text-amber-600" />
+                        <span>
+                          {editLang === 'hi'
+                            ? 'फ़ाइल से आयात करें'
+                            : editLang === 'pa'
+                            ? 'ਫ਼ਾਈਲ ਤੋਂ ਇੰਪੋਰਟ ਕਰੋ'
+                            : 'Upload .json File'}
+                        </span>
+                      </button>
+                    </div>
                     <textarea
                       rows={3}
                       value={pasteJsonText}
                       onChange={(e) => setPasteJsonText(e.target.value)}
-                      placeholder='Paste exported JSON ({ "version": 2, "salts": { ... } }) here...'
+                      placeholder={
+                        editLang === 'hi'
+                          ? 'निर्यातित डेटा (लवण नोट्स, संयोजन या अमृत वाणी) यहाँ चिपकाएं...'
+                          : editLang === 'pa'
+                          ? 'ਐਕਸਪੋਰਟ ਕੀਤਾ ਡੇਟਾ (ਲੂਣ ਨੋਟਸ, ਸੰਯੋਜਨ ਜਾਂ ਅੰਮ੍ਰਿਤ ਬਾਣੀ) ਇੱਥੇ ਪੇਸਟ ਕਰੋ...'
+                          : 'Paste exported JSON ({ "salts": {...}, "bioCombinations": {...}, "customVanis": [...] }) here...'
+                      }
                       className="w-full p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] font-mono text-[11px]"
                     />
                     <button
@@ -1899,10 +2303,10 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                       className="min-h-[38px] px-4 rounded-xl bg-[var(--accent-primary)] text-white font-bold disabled:opacity-45 cursor-pointer"
                     >
                       {editLang === 'hi'
-                        ? 'सत्यापित कर लागू करें'
+                        ? 'डेटा आयात करें व लागू करें'
                         : editLang === 'pa'
-                        ? 'ਪ੍ਰਮਾਣਿਤ ਕਰਕੇ ਲਾਗੂ ਕਰੋ'
-                        : 'Validate & Apply Pasted JSON'}
+                        ? 'ਡੇਟਾ ਇੰਪੋਰਟ ਤੇ ਲਾਗੂ ਕਰੋ'
+                        : 'Import JSON'}
                     </button>
                   </div>
 
@@ -2185,7 +2589,13 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                   className="min-h-[38px] px-3.5 rounded-xl bg-teal-800 hover:bg-teal-900 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>Preview Live</span>
+                  <span>
+                    {editLang === 'hi'
+                      ? 'तुरंत लागू करें'
+                      : editLang === 'pa'
+                      ? 'ਤੁਰੰਤ ਲਾਗੂ ਕਰੋ'
+                      : 'Preview Live'}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -2193,18 +2603,50 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                   className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset</span>
+                  <span>
+                    {editLang === 'hi'
+                      ? 'पुनर्स्थापित करें'
+                      : editLang === 'pa'
+                      ? 'ਮੂਲ ਰੂਪ'
+                      : 'Reset'}
+                  </span>
                 </button>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={() => setActiveTab('json')}
+                  className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>
+                    {editLang === 'hi'
+                      ? 'डेटा आयात'
+                      : editLang === 'pa'
+                      ? 'ਡੇਟਾ ਇੰਪੋਰਟ'
+                      : 'Import JSON'}
+                  </span>
+                </button>
+                <button
+                  type="button"
                   onClick={handleCopyJson}
                   className="min-h-[38px] px-3 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   {copiedJson ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedJson ? 'Copied' : 'Copy JSON'}</span>
+                  <span>
+                    {copiedJson
+                      ? editLang === 'hi'
+                        ? 'प्रतिलिपि हुई'
+                        : editLang === 'pa'
+                        ? 'ਕਾਪੀ ਹੋਇਆ'
+                        : 'Copied'
+                      : editLang === 'hi'
+                      ? 'डेटा प्रतिलिपि'
+                      : editLang === 'pa'
+                      ? 'ਡੇਟਾ ਕਾਪੀ'
+                      : 'Copy JSON / Code'}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -2212,7 +2654,13 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                   className="min-h-[38px] px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Export .json</span>
+                  <span>
+                    {editLang === 'hi'
+                      ? 'फ़ाइल उतारें'
+                      : editLang === 'pa'
+                      ? 'ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ'
+                      : 'Download .json'}
+                  </span>
                 </button>
               </div>
             </div>

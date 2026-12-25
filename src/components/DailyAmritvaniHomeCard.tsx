@@ -34,9 +34,11 @@ export const DailyAmritvaniHomeCard: React.FC<DailyAmritvaniHomeCardProps> = ({
   const [todayKey, setTodayKey] = useState(() => getLocalDateKey(0));
   const [isSpeaking, setIsSpeaking] = useState(false);
 
-  const vanis = React.useMemo(() => getCombinedAmritvaniList(), []);
+  const [vanis, setVanis] = useState(() => getCombinedAmritvaniList());
 
   useEffect(() => {
+    const refreshVanis = () => setVanis(getCombinedAmritvaniList());
+    window.addEventListener('biochem_overrides_updated', refreshVanis);
     let timeoutId: ReturnType<typeof setTimeout>;
     const scheduleMidnight = () => {
       timeoutId = setTimeout(() => {
@@ -50,11 +52,13 @@ export const DailyAmritvaniHomeCard: React.FC<DailyAmritvaniHomeCardProps> = ({
       if (document.visibilityState === 'visible') {
         const current = getLocalDateKey(0);
         setTodayKey((prev) => (prev !== current ? current : prev));
+        refreshVanis();
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
+      window.removeEventListener('biochem_overrides_updated', refreshVanis);
       clearTimeout(timeoutId);
       document.removeEventListener('visibilitychange', handleVisibility);
       stopTts();

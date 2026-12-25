@@ -957,9 +957,9 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
               />
               <span>
                 {lang === 'hi'
-                  ? 'क्लिनिकल सारांश, मानसिक-आध्यात्मिक संकेत व TAM'
+                  ? 'चिकित्सकीय सारांश, मानसिक-आध्यात्मिक संकेत व दस मूल सिद्धांत'
                   : lang === 'pa'
-                  ? 'ਕਲੀਨੀਕਲ ਸਾਰ, ਮਾਨਸਿਕ ਸੰਕੇਤ ਤੇ TAM'
+                  ? 'ਕਲੀਨੀਕਲ ਸਾਰ, ਮਾਨਸਿਕ ਸੰਕੇਤ ਤੇ ਦਸ ਮੂਲ ਸਿਧਾਂਤ'
                   : 'Clinical Summary, Ayurveda Sangam & TAM Stage'}
               </span>
             </span>

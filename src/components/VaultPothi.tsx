@@ -665,6 +665,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                       themeColor={currentSalt.themeColor}
                       className="w-full h-full object-contain drop-shadow-md transition-transform duration-500 group-hover:scale-105"
                       loading="eager"
+                      lang={lang}
                     />
                   </div>
 
@@ -972,6 +973,7 @@ export const VaultPothi: React.FC<VaultPothiProps> = ({
                             saltNumber={salt.number}
                             themeColor={salt.themeColor}
                             className="w-full h-full object-contain"
+                            lang={lang}
                           />
                         </div>
                         <div>

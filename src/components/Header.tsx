@@ -319,7 +319,7 @@ export const Header: React.FC<HeaderProps> = ({
               />
 
               <div className="min-w-0">
-                <h1 className="text-xs sm:text-sm md:text-base font-black font-serif tracking-wide text-amber-100 leading-tight">
+                <h1 className="text-[11px] sm:text-xs md:text-sm lg:text-base font-black font-serif tracking-wide text-amber-100 leading-tight whitespace-normal sm:whitespace-nowrap break-words">
                   {labels.appName}
                 </h1>
                 <p className="text-[10px] sm:text-xs text-amber-200/85 leading-tight">

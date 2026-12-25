@@ -9,8 +9,8 @@ interface ScrollToTopButtonProps {
   lang?: Language;
 }
 
-const DEFAULT_BOTTOM = 156;
-const DEFAULT_RIGHT = 14;
+const DEFAULT_BOTTOM = 48;
+const DEFAULT_RIGHT = 12;
 
 export const ScrollToTopButton: React.FC<ScrollToTopButtonProps> = ({
   showInTabs,
@@ -123,21 +123,21 @@ export const ScrollToTopButton: React.FC<ScrollToTopButtonProps> = ({
       <button
         type="button"
         onClick={scrollToTop}
-        className="w-9 h-9 flex items-center justify-center text-amber-200 hover:bg-white/10 active:scale-90 transition-colors cursor-pointer"
+        className="w-8 h-8 flex items-center justify-center text-amber-200 hover:bg-white/10 active:scale-90 transition-colors cursor-pointer"
         title={lang === 'hi' ? 'ऊपर जाएं' : lang === 'pa' ? 'ਉੱਪਰ ਜਾਓ' : 'Scroll to Top'}
         aria-label={lang === 'hi' ? 'ऊपर जाएं' : lang === 'pa' ? 'ਉੱਪਰ ਜਾਓ' : 'Scroll to Top'}
       >
-        <ArrowUp className="w-4 h-4" />
+        <ArrowUp className="w-3.5 h-3.5" />
       </button>
-      <div className="w-5 h-px bg-amber-400/35" />
+      <div className="w-4 h-px bg-amber-400/35" />
       <button
         type="button"
         onClick={scrollToBottom}
-        className="w-9 h-9 flex items-center justify-center text-amber-200 hover:bg-white/10 active:scale-90 transition-colors cursor-pointer"
+        className="w-8 h-8 flex items-center justify-center text-amber-200 hover:bg-white/10 active:scale-90 transition-colors cursor-pointer"
         title={lang === 'hi' ? 'नीचे जाएं' : lang === 'pa' ? 'ਹੇਠਾਂ ਜਾਓ' : 'Scroll to Bottom'}
         aria-label={lang === 'hi' ? 'नीचे जाएं' : lang === 'pa' ? 'ਹੇਠਾਂ ਜਾਓ' : 'Scroll to Bottom'}
       >
-        <ArrowDown className="w-4 h-4" />
+        <ArrowDown className="w-3.5 h-3.5" />
       </button>
     </div>
   );

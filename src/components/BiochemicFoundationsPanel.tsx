@@ -24,7 +24,6 @@ import {
   NEW_ERA_COMBINATIONS,
   TRITURATION_AND_DOSING,
   VERIFIED_QUIZ_QUESTIONS,
-  VERIFIED_SOURCE_AUDIT,
 } from '../data/biochemicFoundationsData';
 import { isTtsSupported, speakText, stopTts } from '../utils/speechTts';
 
@@ -34,7 +33,7 @@ interface BiochemicFoundationsPanelProps {
   playChime?: () => void;
 }
 
-type SectionKey = 'history' | 'chemistry' | 'combos' | 'spectrum' | 'quiz' | 'audit';
+type SectionKey = 'history' | 'chemistry' | 'combos' | 'spectrum' | 'quiz';
 
 const UI_COPY = {
   eyebrow: {
@@ -712,67 +711,6 @@ export const BiochemicFoundationsPanel: React.FC<BiochemicFoundationsPanelProps>
                           )}
                         </div>
                       )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* 6. Private Source Verification Audit */}
-        <div
-          className="rounded-xl border overflow-hidden"
-          style={{ borderColor: 'var(--border-color)' }}
-        >
-          {renderHeader(
-            'audit',
-            <ShieldCheck size={18} />,
-            UI_COPY.secAudit[lang],
-            lang === 'hi'
-              ? '६ स्रोत सत्यापित · ० मूल फाइलें सार्वजनिक'
-              : lang === 'pa'
-              ? '6 ਸਰੋਤ ਪ੍ਰਮਾਣਿਤ · 0 ਫਾਈਲਾਂ ਜਨਤਕ'
-              : '6 Sources Audited · 0 Raw Files Exposed'
-          )}
-          {openSection === 'audit' && (
-            <div className="px-4 pb-5 pt-2 space-y-3">
-              <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
-                {UI_COPY.auditIntro[lang]}
-              </p>
-              <div className="space-y-2.5">
-                {VERIFIED_SOURCE_AUDIT.map((src) => {
-                  const statusStyle =
-                    src.status === 'rejected'
-                      ? { color: '#b91c1c', borderColor: 'rgba(185,28,28,0.35)', bg: 'rgba(185,28,28,0.06)' }
-                      : src.status === 'partial_corrected'
-                        ? { color: '#b45309', borderColor: 'rgba(180,83,9,0.35)', bg: 'rgba(180,83,9,0.06)' }
-                        : { color: '#15803d', borderColor: 'rgba(21,128,61,0.35)', bg: 'rgba(21,128,61,0.06)' };
-                  return (
-                    <div
-                      key={src.id}
-                      className="rounded-xl border p-3.5 space-y-1.5"
-                      style={{ backgroundColor: 'var(--bg-card-sub)', borderColor: 'var(--border-color)' }}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="font-semibold text-xs sm:text-sm">{src.sourceLabel[lang]}</div>
-                        <span
-                          className="text-[11px] font-bold px-2 py-0.5 rounded border"
-                          style={{
-                            color: statusStyle.color,
-                            borderColor: statusStyle.borderColor,
-                            backgroundColor: statusStyle.bg,
-                          }}
-                        >
-                          {src.statusLabel[lang]}
-                        </span>
-                      </div>
-                      <p className="text-xs leading-relaxed">
-                        <strong>{UI_COPY.extractedLabel[lang]}:</strong> {src.extracted[lang]}
-                      </p>
-                      <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                        <strong>{UI_COPY.excludedLabel[lang]}:</strong> {src.excluded[lang]}
-                      </p>
                     </div>
                   );
                 })}

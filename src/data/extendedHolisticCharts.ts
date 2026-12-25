@@ -63,7 +63,7 @@ export interface PracticalWellnessKit {
 export interface PrivateChartKnowledgeRecord {
   chartId: string;
   topic: LocalizedString;
-  sourceLabel: string; // text-only identifier; raw .webp images are NEVER exposed publicly
+  sourceLabel: LocalizedString | string; // text-only identifier; raw .webp images are NEVER exposed publicly
   verifiedFacts: LocalizedString[];
   linkedSaltIds: string[];
   status: 'verified';
@@ -416,7 +416,11 @@ export const PRIVATE_CHART_KNOWLEDGE_SLOTS: PrivateChartKnowledgeRecord[] = [
       hi: 'मूल १२ टिश्यू सॉल्ट व १०-चार्ट समग्र संहिता',
       pa: 'ਮੂਲ 12 ਟਿਸ਼ੂ ਸਾਲਟ ਤੇ 10-ਚਾਰਟ ਸੰਪੂਰਨ ਸਾਰ',
     },
-    sourceLabel: 'Verified Dr. W.H. Schüssler Classic Reference',
+    sourceLabel: {
+      en: 'Verified Dr. W.H. Schüssler Classic Reference',
+      hi: 'डॉ. शूस्लर शास्त्रीय संदर्भ ग्रंथ',
+      pa: 'ਡਾ. ਸ਼ੂਸਲਰ ਸ਼ਾਸਤਰੀ ਸੰਦਰਭ ਗ੍ਰੰਥ',
+    },
     verifiedFacts: [
       {
         en: 'All 12 salts, chemical formulas (3 Calc + 3 Kali + 3 Nat + Ferr Phos, Mag Phos, Silicea), potencies (3X/6X/12X/200X), and BC 1–28 integrated.',

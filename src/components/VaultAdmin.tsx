@@ -30,6 +30,7 @@ import {
   Activity,
   BookOpen,
   Code2,
+  ShieldCheck,
 } from 'lucide-react';
 import { Language } from '../types';
 import { TISSUE_SALTS } from '../data/saltsData';
@@ -37,6 +38,8 @@ import { BIO_COMBINATIONS } from '../data/bioCombinationsData';
 import { FACIAL_SIGNS } from '../data/facialSignsData';
 import { TONGUE_SIGNS } from '../data/tongueSignsData';
 import { VaniItem } from '../data/amritvaniData';
+import { VERIFIED_SOURCE_AUDIT } from '../data/biochemicFoundationsData';
+import { PRIVATE_CHART_KNOWLEDGE_SLOTS } from '../data/extendedHolisticCharts';
 import {
   AdminAssistantRule,
   AdminBioCombinationOverride,
@@ -63,7 +66,7 @@ interface VaultAdminProps {
   onOverridesUpdated?: () => void;
 }
 
-type AdminSectionTab = 'salts' | 'bcs' | 'face' | 'tongue' | 'dosage' | 'rules' | 'vanis' | 'json';
+type AdminSectionTab = 'salts' | 'bcs' | 'face' | 'tongue' | 'dosage' | 'rules' | 'vanis' | 'json' | 'audit';
 
 const DEFAULT_OWNER_PINS = ['7777'];
 const CUSTOM_PIN_STORAGE_KEY = 'biochem_admin_custom_pin';
@@ -1184,6 +1187,11 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
       id: 'json',
       label: editLang === 'hi' ? 'निर्यात / आयात' : editLang === 'pa' ? 'ਐਕਸਪੋਰਟ / ਇੰਪੋਰਟ' : 'Export / Import',
       icon: FileJson,
+    },
+    {
+      id: 'audit',
+      label: editLang === 'hi' ? 'सत्यापन ऑडिट' : editLang === 'pa' ? 'ਤਸਦੀਕ ਆਡਿਟ' : 'Source Audit',
+      icon: ShieldCheck,
     },
   ];
 
@@ -2576,6 +2584,142 @@ export const VaultAdmin: React.FC<VaultAdminProps> = ({
                         : 'Save Custom PIN'}
                     </button>
                   </form>
+                </div>
+              )}
+
+              {activeTab === 'audit' && (
+                <div className="space-y-6">
+                  {/* Part 1: Verified Source Reference Audit */}
+                  <div className="p-4 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                      <div>
+                        <h3 className="text-sm font-bold text-[var(--text-main)]">
+                          {editLang === 'hi'
+                            ? 'निजी संदर्भ सत्यापन ऑडिट (कोई फ़ाइल सार्वजनिक नहीं)'
+                            : editLang === 'pa'
+                            ? 'ਨਿੱਜੀ ਹਵਾਲਾ ਤਸਦੀਕ ਆਡਿਟ (ਕੋਈ ਫਾਈਲ ਜਨਤਕ ਨਹੀਂ)'
+                            : 'Private Reference Verification Audit (Zero Raw Files)'}
+                        </h3>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {editLang === 'hi'
+                            ? '६ शास्त्रीय स्रोत प्रलेख · आंतरिक विकास व सत्यापन हेतु केवल व्यवस्थापक दृश्य।'
+                            : editLang === 'pa'
+                            ? '6 ਸ਼ਾਸਤਰੀ ਸਰੋਤ ਦਸਤਾਵੇਜ਼ · ਸਿਰਫ਼ ਪ੍ਰਸ਼ਾਸਕ ਦ੍ਰਿਸ਼।'
+                            : '6 classical sources audited · Admin verification view only.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 pt-1">
+                      {VERIFIED_SOURCE_AUDIT.map((src) => {
+                        const statusStyle =
+                          src.status === 'rejected'
+                            ? { color: '#b91c1c', borderColor: 'rgba(185,28,28,0.35)', bg: 'rgba(185,28,28,0.06)' }
+                            : src.status === 'partial_corrected'
+                            ? { color: '#b45309', borderColor: 'rgba(180,83,9,0.35)', bg: 'rgba(180,83,9,0.06)' }
+                            : { color: '#15803d', borderColor: 'rgba(21,128,61,0.35)', bg: 'rgba(21,128,61,0.06)' };
+                        return (
+                          <div
+                            key={src.id}
+                            className="rounded-xl border p-3.5 space-y-1.5"
+                            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-color)' }}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="font-semibold text-xs sm:text-sm text-[var(--text-main)]">
+                                {src.sourceLabel[editLang]}
+                              </div>
+                              <span
+                                className="text-[11px] font-bold px-2 py-0.5 rounded border"
+                                style={{
+                                  color: statusStyle.color,
+                                  borderColor: statusStyle.borderColor,
+                                  backgroundColor: statusStyle.bg,
+                                }}
+                              >
+                                {src.statusLabel[editLang]}
+                              </span>
+                            </div>
+                            <p className="text-xs leading-relaxed text-[var(--text-main)]">
+                              <strong>
+                                {editLang === 'hi'
+                                  ? 'स्वीकृत ज्ञान:'
+                                  : editLang === 'pa'
+                                  ? 'ਪ੍ਰਮਾਣਿਤ ਗਿਆਨ:'
+                                  : 'Extracted Facts:'}
+                              </strong>{' '}
+                              {src.extracted[editLang]}
+                            </p>
+                            <p className="text-xs leading-relaxed text-[var(--text-muted)]">
+                              <strong>
+                                {editLang === 'hi'
+                                  ? 'अस्वीकृत या संशोधित:'
+                                  : editLang === 'pa'
+                                  ? 'ਰੱਦ ਜਾਂ ਸੁਧਾਰਿਆ:'
+                                  : 'Excluded / Corrected:'}
+                              </strong>{' '}
+                              {src.excluded[editLang]}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Part 2: Private Chart Knowledge Registry */}
+                  <div className="p-4 rounded-2xl bg-[var(--bg-card-sub)] border border-[var(--border-color)] space-y-3">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                      <div>
+                        <h3 className="text-sm font-bold text-[var(--text-main)]">
+                          {editLang === 'hi'
+                            ? 'निजी चार्ट ज्ञान रजिस्ट्री (कोई मूल इमेज सार्वजनिक नहीं)'
+                            : editLang === 'pa'
+                            ? 'ਨਿੱਜੀ ਚਾਰਟ ਗਿਆਨ ਰਜਿਸਟਰੀ (ਕੋਈ ਮੂਲ ਇਮੇਜ ਜਨਤਕ ਨਹੀਂ)'
+                            : 'Private Chart Knowledge Registry (Zero Raw Images Exposed)'}
+                        </h3>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {editLang === 'hi'
+                            ? '१० आंतरिक संदर्भ चार्ट स्लॉट · संपूर्ण ज्ञान कोड रूप में सुरक्षित।'
+                            : editLang === 'pa'
+                            ? '10 ਅੰਦਰੂਨੀ ਸੰਦਰਭ ਚਾਰਟ ਸਲਾਟ · ਸੰਪੂਰਨ ਗਿਆਨ ਕੋਡ ਰੂਪ ਵਿੱਚ ਸੁਰੱਖਿਅਤ।'
+                            : '10 internal reference chart slots · audited text-only status.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 pt-1">
+                      {PRIVATE_CHART_KNOWLEDGE_SLOTS.map((rec) => {
+                        const sourceText =
+                          typeof rec.sourceLabel === 'object' && rec.sourceLabel !== null
+                            ? (rec.sourceLabel as any)[editLang] || (rec.sourceLabel as any).en
+                            : rec.sourceLabel;
+                        return (
+                          <div
+                            key={rec.chartId}
+                            className="p-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-2 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-sm text-[var(--text-main)]">
+                                {rec.topic[editLang]}
+                              </span>
+                              <span className="shrink-0 px-2.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30">
+                                {editLang === 'hi' ? 'सत्यापित' : editLang === 'pa' ? 'ਤਸਦੀਕਸ਼ੁਦਾ' : 'Verified'}
+                              </span>
+                            </div>
+                            <div className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                              {sourceText}
+                            </div>
+                            {rec.verifiedFacts.map((fact, idx) => (
+                              <p key={idx} className="text-xs text-[var(--text-main)] leading-relaxed">
+                                {fact[editLang]}
+                              </p>
+                            ))}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

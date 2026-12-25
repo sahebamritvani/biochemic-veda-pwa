@@ -472,7 +472,7 @@ export default function App() {
       />
 
       {/* Main Container Stage */}
-      <main className="flex-1 max-w-4xl w-full mx-auto px-2.5 sm:px-4 pt-3 pb-24 sm:pb-20">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-2.5 sm:px-4 pt-3 pb-28 sm:pb-24">
         {/* Clean Contextual Sub-Bar for Grouped Tabs */}
         {isPothiGroup && (
           <div className="mb-3 grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]">

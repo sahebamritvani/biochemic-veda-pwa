@@ -1774,7 +1774,7 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
 
   const launcherStyle: React.CSSProperties = launcherPos
     ? { left: `${launcherPos.x}px`, top: `${launcherPos.y}px`, touchAction: 'none' }
-    : { left: '10px', bottom: '10px', touchAction: 'none' };
+    : { left: '12px', bottom: '48px', touchAction: 'none' };
 
   return (
     <>
@@ -1794,11 +1794,11 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
           playChime?.();
         }}
         style={launcherStyle}
-        className="fixed z-40 flex flex-col items-center gap-0.5 select-none cursor-grab active:cursor-grabbing group opacity-92 hover:opacity-100 transition-opacity"
+        className="fixed z-40 flex flex-col items-center gap-0.5 select-none cursor-grab active:cursor-grabbing group opacity-90 hover:opacity-100 transition-opacity"
         aria-label={t.title}
         title={`${t.title} · ${t.dragHint}`}
       >
-        <span className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[var(--bg-card)]/95 border-2 border-amber-500/80 shadow-lg flex items-center justify-center overflow-hidden p-0.5 transition-transform group-hover:scale-105 group-active:scale-95">
+        <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[var(--bg-card)]/95 border border-amber-500/80 shadow-md flex items-center justify-center overflow-hidden p-0.5 transition-transform group-hover:scale-105 group-active:scale-95">
           <img
             src="/images/biochemic-lotus-mortar-3d.png"
             alt={t.launcher}
@@ -1806,7 +1806,7 @@ export const BiochemicAssistant: React.FC<BiochemicAssistantProps> = ({
             className="w-full h-full object-contain rounded-full pointer-events-none"
           />
         </span>
-        <span className="px-1.5 py-0.5 rounded-md bg-teal-950/92 text-amber-200 border border-amber-400/55 text-[8.5px] sm:text-[9px] font-bold leading-none shadow-sm whitespace-nowrap flex items-center gap-0.5">
+        <span className="px-1.5 py-0.5 rounded-md bg-teal-950/92 text-amber-200 border border-amber-400/55 text-[8px] sm:text-[8.5px] font-bold leading-none shadow-xs whitespace-nowrap flex items-center gap-0.5">
           <GripHorizontal className="w-2.5 h-2.5 opacity-75" />
           <span>{t.launcher}</span>
         </span>

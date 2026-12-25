@@ -30,7 +30,6 @@ import {
 import {
   FIVE_ELEMENTS_HERBS_DATA,
   PREGNANCY_MONTH_GUIDES,
-  PRIVATE_CHART_KNOWLEDGE_SLOTS,
   FOUR_STAGE_SYSTEM,
   MIND_MAP_MNEMONICS,
   QUICK_PAIR_COMBINATIONS,
@@ -73,7 +72,6 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
   const [showStagesMindMap, setShowStagesMindMap] = useState<boolean>(false);
   const [showDailyKits, setShowDailyKits] = useState<boolean>(false);
   const [showMatrix, setShowMatrix] = useState<boolean>(false);
-  const [showRegistry, setShowRegistry] = useState<boolean>(false);
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
 
   const data = HOLISTIC_SALTS_DATA[saltId];
@@ -1094,48 +1092,6 @@ export const HolisticSaltSections: React.FC<HolisticSaltSectionsProps> = ({
         onJumpToSalt={onJumpToSalt}
         playChime={playChime}
       />
-
-      {/* Private Chart Knowledge Registry (Text-Only Status, Zero Raw Images Exposed) */}
-      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-sub)] overflow-hidden">
-        <button
-          type="button"
-          onClick={() => {
-            setShowRegistry((v) => !v);
-            playChime?.();
-          }}
-          className="w-full min-h-[44px] px-3.5 py-2 flex items-center justify-between text-[11px] font-bold text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
-        >
-          <span className="flex items-center gap-2">
-            <Database className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
-            <span>{titles.registryBtn}</span>
-          </span>
-          {showRegistry ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </button>
-
-        {showRegistry && (
-          <div className="p-3 pt-1 space-y-2">
-            {PRIVATE_CHART_KNOWLEDGE_SLOTS.map((rec) => (
-              <div
-                key={rec.chartId}
-                className="p-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-1 text-[11px]"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-[var(--text-main)]">{rec.topic[lang]}</span>
-                  <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-800 dark:text-emerald-300">
-                    {titles.registryStatusVerified}
-                  </span>
-                </div>
-                <div className="text-[10px] text-[var(--text-muted)]">{rec.sourceLabel}</div>
-                {rec.verifiedFacts.map((fact, idx) => (
-                  <p key={idx} className="text-[11px] text-[var(--text-main)] leading-relaxed">
-                    {fact[lang]}
-                  </p>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
     </div>
   );
 };

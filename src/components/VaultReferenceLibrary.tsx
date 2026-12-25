@@ -435,21 +435,7 @@ export const VaultReferenceLibrary: React.FC<VaultReferenceLibraryProps> = ({
                         fontSize="9.5"
                         fontWeight={isSelected ? '800' : '600'}
                       >
-                        {item.saltId === 'calc-fluor'
-                          ? 'Calc Fluor'
-                          : item.saltId === 'mag-phos'
-                          ? 'Mag Phos'
-                          : item.saltId === 'ferr-phos'
-                          ? 'Ferr Phos'
-                          : item.saltId === 'calc-phos'
-                          ? 'Calc Phos'
-                          : item.saltId === 'kali-phos'
-                          ? 'Kali Phos'
-                          : item.saltId === 'nat-sulph'
-                          ? 'Nat Sulph'
-                          : item.saltId === 'kali-mur'
-                          ? 'Kali Mur'
-                          : 'Nat Mur'}
+                        {getPureSaltShortName(item.saltId, lang)}
                       </text>
                     </g>
                   );

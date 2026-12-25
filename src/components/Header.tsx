@@ -43,6 +43,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   const labels = {
     hi: {
+      appTitleLine1: 'जैव-चिकित्सा वेद',
+      appTitleLine2: 'संदर्भ चार्ट पुस्तकालय',
       appName: 'जैव-चिकित्सा वेद • संदर्भ चार्ट पुस्तकालय',
       subtitle: 'द्वादश ऊतक लवण ग्रन्थालय',
       menu: 'मेनू खोलें',
@@ -63,6 +65,8 @@ export const Header: React.FC<HeaderProps> = ({
       clinic: 'रात्री क्लीनिक',
     },
     pa: {
+      appTitleLine1: 'ਜੈਵਿਕ ਚਿਕਿਤਸਾ ਵੇਦ',
+      appTitleLine2: 'ਸੰਦਰਭ ਚਾਰਟ ਲਾਇਬ੍ਰੇਰੀ',
       appName: 'ਜੈਵਿਕ ਚਿਕਿਤਸਾ ਵੇਦ • ਸੰਦਰਭ ਚਾਰਟ ਲਾਇਬ੍ਰੇਰੀ',
       subtitle: 'ਬਾਰਾਂ ਜੈਵਿਕ ਲੂਣ ਗ੍ਰੰਥਾਲਿਆ',
       menu: 'ਮੇਨੂ ਖੋਲ੍ਹੋ',
@@ -83,6 +87,8 @@ export const Header: React.FC<HeaderProps> = ({
       clinic: 'ਰਾਤਰੀ ਕਲੀਨਿਕ',
     },
     en: {
+      appTitleLine1: 'Biochemic Veda',
+      appTitleLine2: 'Reference Chart Library',
       appName: 'Biochemic Veda • Reference Chart Library',
       subtitle: '12 Tissue Salts Reading Pothi',
       menu: 'Open Menu',
@@ -318,12 +324,13 @@ export const Header: React.FC<HeaderProps> = ({
                 className="w-11 h-11 rounded-full border border-amber-400/50 bg-emerald-900 object-contain shrink-0 shadow-xs"
               />
 
-              <div className="min-w-0">
-                <h1 className="text-[11px] sm:text-xs md:text-sm lg:text-base font-black font-serif tracking-wide text-amber-100 leading-tight whitespace-normal sm:whitespace-nowrap break-words">
-                  {labels.appName}
+              <div className="min-w-0 flex flex-col justify-center">
+                <h1 className="text-xs sm:text-sm md:text-base font-black font-serif tracking-wide text-amber-100 leading-tight">
+                  {labels.appTitleLine1}
                 </h1>
-                <p className="text-[10px] sm:text-xs text-amber-200/85 leading-tight">
-                  {labels.subtitle}
+                <p className="text-[10px] sm:text-xs font-semibold text-amber-200/90 leading-tight flex items-center gap-1.5 flex-wrap">
+                  <span>{labels.appTitleLine2}</span>
+                  <span className="hidden md:inline text-amber-300/70">· {labels.subtitle}</span>
                 </p>
               </div>
             </div>
